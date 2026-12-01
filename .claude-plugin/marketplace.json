@@ -6910,18 +6910,18 @@
         "kotlin",
         "testing"
       ],
-      "updatedAt": "2026-11-29T00:00:42.212Z"
+      "updatedAt": "2026-11-30T00:00:52.415Z"
     },
     {
       "name": "http4k",
       "source": "./plugins/http4k",
       "description": "http4k Kotlin HTTP toolkit - Server as a Function",
-      "version": "6.65.0.0-ee",
+      "version": "6.66.0.0-ee",
       "author": {
         "url": "https://http4k.org",
         "name": "http4k"
       },
-      "updatedAt": "2026-11-24T00:03:42.720Z"
+      "updatedAt": "2026-12-01T00:00:13.113Z"
     },
     {
       "name": "unity",
