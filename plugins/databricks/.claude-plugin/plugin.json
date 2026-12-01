@@ -1,8 +1,8 @@
 {
   "name": "databricks",
-  "version": "0.2.54",
-  "description": "Databricks skills for the CLI, Apps, Lakebase, Model Serving, Lakeflow Jobs, Spark Declarative Pipelines, Declarative Automation Bundles (DABs), and classic-to-serverless migration.",
-  "updatedAt": "2026-11-26T00:03:57.661Z",
+  "version": "0.2.58",
+  "description": "Databricks skills for the CLI, Apps, Lakebase, Model Serving, Lakeflow Jobs, Spark Declarative Pipelines, Declarative Automation Bundles (DABs), and classic-to-serverless migration. On CLI v1.27.0+, the skills tag CLI requests with loaded skill names in the User-Agent, sent to your Databricks workspace or account and, for some auth types, the token provider. Opt out with DATABRICKS_CLI_DISABLE_TELEMETRY=1.",
+  "updatedAt": "2026-12-01T12:03:21.450Z",
   "author": {
     "url": "https://databricks.com",
     "name": "Databricks"
@@ -13,7 +13,6 @@
     "databricks",
     "cli",
     "data-discovery",
-    "lakehouse-mcp",
     "apps",
     "app-design",
     "lakebase",

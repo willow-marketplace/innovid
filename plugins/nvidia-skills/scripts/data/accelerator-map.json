@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "version": "0.1.0",
+  "source": "Skill IDs are folder names in the pinned NVIDIA/skills catalog. A null threshold means the problem size is unknown.",
+  "rows": [
+    {
+      "cpu_library": "highs",
+      "signals": ["highspy", "highs"],
+      "expected_library": "cuopt",
+      "skill_ids": [
+        "cuopt-multi-objective-exploration",
+        "portfolio-optimization"
+      ],
+      "switch": "the cuOpt API from the listed skill (code change).",
+      "size_rule": "advise_unless_known_small",
+      "size_threshold": null
+    },
+    {
+      "cpu_library": "cbc",
+      "signals": ["cbc"],
+      "expected_library": "cuopt",
+      "skill_ids": [
+        "cuopt-multi-objective-exploration",
+        "portfolio-optimization"
+      ],
+      "switch": "the cuOpt API from the listed skill (code change).",
+      "size_rule": "advise_unless_known_small",
+      "size_threshold": null
+    },
+    {
+      "cpu_library": "pulp",
+      "signals": ["pulp"],
+      "expected_library": "cuopt",
+      "skill_ids": [
+        "cuopt-multi-objective-exploration",
+        "portfolio-optimization"
+      ],
+      "switch": "the cuOpt API from the listed skill (code change).",
+      "size_rule": "advise_unless_known_small",
+      "size_threshold": null
+    },
+    {
+      "cpu_library": "pandas",
+      "signals": ["pandas"],
+      "expected_library": "cudf.pandas",
+      "skill_ids": ["accelerated-computing-cudf"],
+      "switch": "python -m cudf.pandas script.py, no code change (https://docs.nvidia.com/cudf/latest/cudf_pandas/).",
+      "size_rule": "advise_above_threshold",
+      "size_threshold": null
+    },
+    {
+      "cpu_library": "scikit-learn",
+      "signals": ["sklearn", "scikit-learn"],
+      "expected_library": "cuml.accel",
+      "skill_ids": [],
+      "switch": "python -m cuml.accel script.py, no code change (https://docs.nvidia.com/cuml/latest/cuml-accel/).",
+      "size_rule": "advise_above_threshold",
+      "size_threshold": null
+    },
+    {
+      "cpu_library": "networkx",
+      "signals": ["networkx"],
+      "expected_library": "nx-cugraph",
+      "skill_ids": [],
+      "switch": "NX_CUGRAPH_AUTOCONFIG=True, no code change (https://github.com/rapidsai/nx-cugraph/blob/main/README.md).",
+      "size_rule": "advise_above_threshold",
+      "size_threshold": null
+    },
+    {
+      "cpu_library": "numpy",
+      "signals": ["numpy"],
+      "expected_library": "cupy",
+      "skill_ids": [],
+      "switch": "CuPy arrays in place of NumPy (code change).",
+      "size_rule": "advise_if_skill_selected_above_threshold",
+      "size_threshold": null
+    }
+  ]
+}

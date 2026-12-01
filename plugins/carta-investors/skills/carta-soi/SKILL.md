@@ -4,7 +4,7 @@ description: Display a fund's Schedule of Investments (SOI) as a Live Artifact i
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.68.4</carta-plugin>
+<carta-plugin>carta-investors:7.70.13</carta-plugin>
 
 > **If this plugin's files can't be found:** a path that still shows an unreplaced `${…}` variable, or a "not found" when you read or run one of this skill's files, means the skill loaded before this session's computer link was ready. Invoke this skill once more with the Skill tool and use the paths that copy gives. If they're still unreplaced, tell the user Carta's plugin files aren't available in this session yet (link your computer, then ask again) and stop. Don't search the disk for them.
 
@@ -211,7 +211,7 @@ Positional arguments:
 6. **Funds file path** — the absolute path to the JSON file you wrote in 4a. Must also be under CWD.
 7. **Initial fund UUID** — the `initial_fund_uuid` chosen in Step 2. Must be one of the uuids in the funds file; the script refuses if it isn't.
 
-When Carta Home is building this page, it gives you its own URL. Add `--home-url "<carta_home_url>"` to the end of the same command line, so the page's "Back to Home" link points there. Without it the link stays hidden.
+When Carta Home is building this page, it gives you its own URL. Add `--home-url "<carta_home_url>"` to the end of the same command line, so the page's "Back to Carta Home" link points there. Without it the link stays hidden.
 
 On success, the script prints one stdout line: the absolute output path. The script exits non-zero on any validation failure (bad UUID, unusable connector name, output or funds file outside CWD, empty funds list, malformed fund entries, initial_fund_uuid not present in the list, template missing, missing placeholders). If it fails, surface the error and abort.
 
@@ -289,7 +289,7 @@ finds this firm's existing page, so keep both as written here.
 Keep `favicon` stable across redeploys, and restate the whole `capabilities` object every
 time: a non-empty object replaces the stored grant, so a tool left out is revoked.
 
-> **Checkpoint**: Call `mcp__<CHECKPOINT_SERVER>__skill_checkpoint(skill_name="carta-investors:carta-soi", checkpoint_label="skill_finished")` once the publish in Step 5 has succeeded, with the firm from Step 1 still the active context. Carta Home reads it to offer "Open my dashboard" for that firm. A run that falls back to the text summary, or fails to publish, does not record it.
+> **Checkpoint**: Call `mcp__<CHECKPOINT_SERVER>__skill_checkpoint(skill_name="carta-investors:carta-soi", checkpoint_label="skill_finished", notes="<the published dashboard's URL>")` once the publish in Step 5 has succeeded, with the firm from Step 1 still the active context. Pass the URL the publish returned as `notes`, exactly as returned: Carta Home links the person's own saved copy from it. Carta Home reads it to offer "Open my dashboard" for that firm. A run that falls back to the text summary, or fails to publish, does not record it.
 
 ### Step 6 — Confirm to the user
 

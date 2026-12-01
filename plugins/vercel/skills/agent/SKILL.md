@@ -19,8 +19,8 @@ Dashboard chat, Slack chat, Investigations, Code Review, and Security Review are
 
 - Start conversations from the **Agent** button in the Vercel dashboard.
 - Connect Slack to ask questions and investigate issues from supported conversations.
-- Vercel Agent is read-only by default. When a task requires a write, it presents a scoped plan and waits for approval.
-- Approved work can make a supported change directly or open a pull request, depending on the task.
+- Vercel Agent is read-only by default. When a task requires changes to Vercel resources, it presents a scoped plan and waits for approval. The one exception is a temporary share link it creates, then revokes, to open a protected preview deployment. In Chat, GitHub pull requests need no plan approval, but Vercel Agent is designed to create or update one only when you ask for a fix or a pull request, or accept its offer to open one.
+- Vercel Agent can make a supported change directly or open a pull request, depending on the task.
 
 ### Code Review
 - Automatic PR analysis triggered on push or via `@vercel` mention in PR comments
@@ -29,8 +29,8 @@ Dashboard chat, Slack chat, Investigations, Code Review, and Security Review are
 - Supports inline suggestions and full patch proposals
 
 ### Security Review
-- Reviews code for security vulnerabilities and reports findings to the team's **Vulnerabilities** dashboard and as a GitHub check
-- Read and triage findings with `vercel security vulnerabilities` (see the vercel-cli skill's `references/security.md`)
+- Reviews code for security vulnerabilities and reports findings to the team's **Vulnerabilities** dashboard, as a GitHub check, and as pull request comments on private and internal repositories
+- Read and triage findings with `vercel security vulnerabilities` (see the vercel-cli skill's `references/security.md`). When a check or pull request comment reports a finding, fetch it this way before fixing it
 
 ### Investigation
 - Analyzes anomaly alerts, failed deployments, runtime errors, cost issues, and performance issues using project logs and metrics.

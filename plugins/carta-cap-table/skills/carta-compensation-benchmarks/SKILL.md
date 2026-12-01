@@ -4,7 +4,7 @@ description: "See market pay for a role: salary, equity and total cash. Retrieve
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.122.11</carta-plugin>
+<carta-plugin>carta-cap-table:6.124.8</carta-plugin>
 
 # Benchmark Query
 

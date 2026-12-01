@@ -145,32 +145,31 @@ way; `arguments`, never `params`. Names this skill once got wrong are marked.
 | `cap_table:get:issuance_bootstrap` | `cap_table__get__issuance_bootstrap` |
 | `cap_table:get:issuance_init` | `cap_table__get__issuance_init` |
 | `cap_table:get:issuable_field_manifest` | `cap_table__get__issuable_field_manifest` |
-| `cap_table:get:stakeholders` | `cap_table__get__stakeholders` |
-| `cap_table:get:option_plans` | `cap_table__get__option_plans` |
+| `cap_table:list:stakeholders` | `cap_table__list__stakeholders` |
+| `cap_table:list:equity_plans` | `cap_table__list__equity_plans` |
+| `cap_table:get:equity_plan` | `cap_table__get__equity_plan` |
 | `cap_table:get:certificate_share_classes` | `cap_table__get__certificate_share_classes` |
 | `cap_table:get:document_sets` | `cap_table__get__document_sets` |
-| `cap_table:get:legends` | `cap_table__get__legends` |
-| `cap_table:get:vesting_templates` | `cap_table__get__vesting_templates` |
+| `cap_table:list:legends` | `cap_table__list__legends` |
+| `cap_table:list:vesting_templates` | `cap_table__list__vesting_templates` |
 | `cap_table:list:acceleration_templates` | `cap_table__list__acceleration_templates` |
 | `cap_table:list:valuations` with `type: "409a"` — **not** `valuations_409a` | `cap_table__list__valuations` |
-| `cap_table:get:valuations` — the international ones; **not** `international_valuations` | `cap_table__get__valuations` |
+| `cap_table:list:valuations` without `type` — every source; **not** `international_valuations` | `cap_table__list__valuations` |
 | `cap_table:get:load_drafts` | `cap_table__get__load_drafts` |
 | `cap_table:list:draft_sets` — resume by name | `cap_table__list__draft_sets` |
-| `cap_table:get:cap_table_by_share_class` — context math only | `cap_table__get__cap_table_by_share_class` |
+| `cap_table:list:ownership` — context math only | `cap_table__list__ownership` |
 | `cap_table:mutate:save_drafts` | `cap_table__mutate__save_drafts` |
 | `cap_table:mutate:validate_drafts` | `cap_table__mutate__validate_drafts` |
 | `cap_table:compute:issue_draft_set_preview` | `cap_table__compute__issue_draft_set_preview` |
 | `cap_table:get:task` | `cap_table__get__task` |
 | `cap_table:mutate:resolve_duplicate_stakeholder` | `cap_table__mutate__resolve_duplicate_stakeholder` |
 
-There is no `cap_table:get:cap_table_summary` and no `cap_table:get:draft_set_init`. Don't
-reach for either; both were invented on a fallback path, so they failed exactly when the run
-was already degraded. `draft_set_init` is a **section** of `issuance_init`'s response, not a
-command of its own.
+There is no `cap_table:get:cap_table_summary` and no `cap_table:get:draft_set_init`. Do not
+call either.
 
-> **The totals source has a breakdown-sounding name.** `cap_table:get:cap_table_by_share_class`
-> — `corporation_id` alone — returns authorized, outstanding, fully diluted, and ownership %.
-> Context math only (e.g. percent-of-fully-diluted for a grant), never a payload source.
+> **The totals are in `summary`.** `cap_table:list:ownership` (`corporation_id`, `size: 100`)
+> gives a row per class, plan and block, and `summary` totals, as decimal strings. Context math
+> only (e.g. percent-of-fully-diluted for a grant), never a payload source.
 
 **`mcp__carta__` is a placeholder** — here, in every code block below, and in every reference
 file. The real prefix is environment-dependent (`mcp__claude_ai_Carta__call_tool`, plugin-scoped and
@@ -234,7 +233,7 @@ prefixed string.
 carries no extra distinguishing field.
 
 1. If the prompt named a holder, probe **at most three** candidates with
-   `cap_table:get:stakeholders` — wire `cap_table__get__stakeholders` —
+   `cap_table:list:stakeholders` — wire `cap_table__list__stakeholders` —
    with `{"corporation_id": <id>, "search": "<that person>"}`.
 2. **Stop at the first hit** and use that corporation.
 3. If more than one hits, or none does inside three probes, **stop and ask which company**
@@ -303,17 +302,14 @@ mcp__carta__read_tool({"name": "cap_table__get__issuance_init", "arguments": {
 
 - **`stakeholder_names`** resolves the people the prompt named alongside the reference data, in
   one round trip. They come back as the payload's `stakeholders` section, at `detail=full`,
-  carrying `id`, `full_name`, `email`, `event_relationship` and `kind` per person — the same
-  shape as the standalone `cap_table:get:stakeholders` command. **If the prompt named nobody,
+  carrying `id`, `full_name`, `email`, `event_relationship` and `kind` per person. **If the prompt named nobody,
   pass no names at all**: there is nobody to resolve yet, and
   [Phase 1](#phase-1--resolve-each-row--reconcile-share-classes) resolves whatever names the
   user gives later.
 
-  > **Never put two people in one `search=`.** It AND-s its whitespace-separated terms, so it
-  > matches **one person only**; two names in one `search` come back an empty list with a
-  > perfectly healthy `200`. Several people go through `stakeholder_names` (here) or `names=`
-  > ([Phase 1](#phase-1--resolve-each-row--reconcile-share-classes), which carries the full
-  > rule and what it costs when broken).
+  > **Never put two people in one `search=`.** It matches within one name or email: **one person
+  > only**; two names come back an empty list with a healthy `200`. Several people go through `stakeholder_names` (here) or `stakeholder=`
+  > ([Phase 1](#phase-1--resolve-each-row--reconcile-share-classes)).
 
 - **`include_bootstrap: true`** adds [`blockers`](#blockers--act-on-them-first),
   `blockers_summary` and a `knowns_seed` to the same response for no extra round trip. The seed
@@ -327,7 +323,8 @@ mcp__carta__read_tool({"name": "cap_table__get__issuance_init", "arguments": {
   ignored** — send `YYYY-MM-DD` or omit the key.
 
 **The sections it returns, per type** — each in the same shape as its
-standalone command, except `valuations_409a`, which is `{count, current_409a, history}`:
+standalone command, except `valuations_409a`, which is `{count, current_409a, history}`, and
+`international_valuations`, which is `{count, active, history}`:
 
 - *Option grant* — `vesting_templates`, `acceleration_templates`, `document_sets`,
   `valuations_409a`, `international_valuations`, `option_plans`.
@@ -346,15 +343,29 @@ Every section is fetched server-side in parallel, so `stakeholder_names` and
 
 **Partial failure is non-fatal.** A section that failed comes back `null` and is named in the
 top-level `errors` array (`[{section, message}]`); fall back to that section's own standalone
-command. **The command name is not always the section name** — three of them differ, and all
-sit on this fallback path, so they fail exactly when the run is already degraded:
+command. **The command name is not always the section name:**
 
 | Failed section | Fallback command | Wire name |
 |---|---|---|
 | `valuations_409a` | `cap_table:list:valuations` with `type: "409a"` | `cap_table__list__valuations` |
-| `international_valuations` | `cap_table:get:valuations` | `cap_table__get__valuations` |
+| `international_valuations` | `cap_table:list:valuations` without `type` | `cap_table__list__valuations` |
 | `acceleration_templates` | `cap_table:list:acceleration_templates` | `cap_table__list__acceleration_templates` |
-| `option_plans`, `document_sets`, `vesting_templates`, `legends`, `certificate_share_classes`, `stakeholders` | `cap_table:get:<section name>` | `cap_table__get__<section name>` |
+| `option_plans` | `cap_table:list:equity_plans` | `cap_table__list__equity_plans` |
+| `stakeholders` | `cap_table:list:stakeholders`, `stakeholder` = the `stakeholder_names` you sent | `cap_table__list__stakeholders` |
+| `vesting_templates`, `legends` | `cap_table:list:<section name>` | `cap_table__list__<section name>` |
+| `document_sets`, `certificate_share_classes` | `cap_table:get:<section name>` | `cap_table__get__<section name>` |
+
+Page a `list:` fallback with `size: 100` and `after: next` while `has_next`. Its fields map to
+the section's: plan `reserved_quantity`, `share_class_id`, `share_class_name` are `size`,
+`common_share_class_id`, `common_share_class_name`; the class's `certificate_share_classes`
+`prefix` is `common_share_class_prefix`; `cap_table:get:equity_plan` `terms.grant_expiration`,
+`terms.minus_one_day` are `expiration_years`, `minus_one_day`. Template `summary`,
+`is_prebuilt`, `is_custom` are `summary_short`, `is_prebuilt_schedule`, `is_custom_template`.
+Legend `is_default` is `default`.
+
+Stakeholder rows give `name` (`full_name`), `relationship` (`event_relationship`) and `kind`:
+`individual` → `INDIVIDUAL`, `organization` → `ORGANIZATION`; ask about any other kind, never
+send it. A `not_found` is handled as [Phase 1](#phase-1--resolve-each-row--reconcile-share-classes) says.
 
 `draft_set_init` has **no** standalone command — it arrives only as a section of this response.
 When it is missing, treat its fields as unknown ([PIU eligibility](#piu-check-issuer-eligibility)
@@ -517,13 +528,22 @@ Read `international_valuations.active` — already filtered to live valuations s
    the holder's tax position. Put both to the admin as one item and use their answer.
 4. **`active` is empty but `history` isn't** → say when cover ended (the lapsed
    `expiration_date`) rather than just "none on file", and ask for the price.
+5. **`active` and `history` are both empty** → this is `valuation.no_active_fmv`: ask no price.
+   Give the link or the 409A offer that [Blockers](#blockers--act-on-them-first) names for it.
 
 **If the section is missing** — a US-only corp can be refused it, since it is permissioned
 separately, in which case it comes back `null` in `errors`. Fall back to the `valuations_409a`
 section: use `current_409a` when its `is_expired` is false, and treat `is_expired: true` as the
-expired case. When that section failed too, read `cap_table:list:valuations` with
-`type: "409a"`: rows are newest first; use the first row with `status: "active"` and its
-`price.amount`. When no row is active, it is the expired case.
+expired case. When that section failed too, read only the `international_valuations` fallback
+below, never with `type`.
+
+**The `international_valuations` fallback, `cap_table:list:valuations` without `type`**, puts
+rows in `results`, newest first. Apply the steps above: live rows have `status: "active"`; with
+none, the newest row is the expired case. The price is `price.amount` in `price.currency`.
+`price_type` replaces `valuation_type` (drop `asc718` rows: they never price a grant), and
+`source` replaces `support_reference_type`. Narrow by matching `share_class_name` or
+`other_share_class_names` to the plan's `common_share_class_name`. If `has_next` is true, call
+again with `after: next`.
 
 **Derive the jurisdiction too** — it gates which three `so_type`s the option-type question may
 offer ([payload-reference.md § Picklists](payload-reference.md#picklists)), and offering a UK
@@ -560,20 +580,19 @@ against the `issuance_init` payload's `stakeholders` section, which carries `ful
 
 - **Exactly one match** → reuse `email`, `event_relationship`, `kind`, `id`. Stamp
   `stakeholder_id` to bypass duplicate detection. **No MCP call.**
-- **No match** → the person is new, or was named after Phase 0.5 fetched (routine). Batch *only these misses* into **one** `cap_table:get:stakeholders`
-  (`cap_table__get__stakeholders`) call passing
-  `names=` (a list of the missed names), not `search=`. A genuine no-match is a new stakeholder —
-  never ask for an email that is already on the cap table.
+- **No match** → the person is new, or was named after Phase 0.5 fetched (routine). Batch *only these misses* into **one** `cap_table:list:stakeholders`
+  (`cap_table__list__stakeholders`) call passing
+  `stakeholder=` (the missed names), not `search=`; rows map as the
+  [fallback table](#phase-05--configure-the-issuance) says. A `not_found` fails the whole call and
+  names each new stakeholder: call once more with the other names. `ambiguous` is a `which_person`
+  item. Never ask for an email already on the cap table.
 - **Multiple matches on one name** → a `which_person` item
   ([companion-surface.md § 6](companion-surface.md#6-ask-whats-missing-once)).
 
-> **`search` matches one person; `names` matches many.** `search` AND-s its whitespace-separated
-> terms across `full_name`/`email`, so two people in one `search` string can never match anything
-> — it returns an empty list with a `200`, which looks exactly like "nobody here". **A
-> zero-result `search` that contained more than one name is a malformed query, not an absent
-> person.** Never conclude "these are all new stakeholders" from one; re-issue it as `names=`.
-> Creating a duplicate stakeholder for someone already on the cap table is silent, wrong, and
-> lands on a real cap table.
+> **`search` matches one person; `stakeholder` matches many.** Two people in one `search` match
+> nothing and look like "nobody here". **A zero-result `search` with more than one name is a
+> malformed query, not an absent person**: re-issue it as `stakeholder=`, else you duplicate
+> stakeholders.
 
 > **The number of stakeholder calls is bounded by roster misses, never by row count.** A
 > per-name `search` loop is the serial round-trip pattern this skill was slow for — and
@@ -697,7 +716,7 @@ never sent to the mutate.
 Tick before any mutate — every save included, not just the final apply:
 
 - [ ] `security_type` resolved and passed on every call
-- [ ] Every row's `issue_date_relationship`, `email`, `stakeholder_kind` and `stakeholder_id` came from the `issuance_init` `stakeholders` section (or the Phase 1 `names=` lookup), not from the files or prompt alone
+- [ ] Every row's `issue_date_relationship`, `email`, `stakeholder_kind` and `stakeholder_id` came from the `issuance_init` `stakeholders` section (or the Phase 1 `stakeholder=` lookup), not from the files or prompt alone
 - [ ] **Cert:** share class resolved → `prefix`. **Grant:** option plan resolved, `so_type` autofills applied (`currency`, `exemption`). **PIU:** unit class resolved → `prefix`, `threshold_value` and `threshold_value_type` both set, equity plan resolved **or deliberately empty**
 - [ ] Every `always` field populated per the row template; pre-save assertion passed (engine rule 4)
 - [ ] **For the apply only:** the user confirmed the latest preview's `summary`, as [companion-surface.md § 8](companion-surface.md#the-review) says

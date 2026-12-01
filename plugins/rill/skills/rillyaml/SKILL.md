@@ -372,7 +372,7 @@ allOf:
                 type: string
             type: array
         public_paths:
-            description: List of file or directory paths to expose over HTTP. Defaults to ['./public']
+            description: List of file or directory paths to expose over HTTP. Files in subdirectories of a listed directory are exposed as well. Defaults to ['./public']
             items:
                 type: string
             type: array

@@ -4,7 +4,7 @@ description: Updates an existing company record in the Carta CRM. Use this skill
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.20.21</carta-plugin>
+<carta-plugin>carta-crm:1.20.26</carta-plugin>
 
 ## Overview
 

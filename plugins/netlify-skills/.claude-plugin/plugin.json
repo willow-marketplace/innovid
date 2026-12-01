@@ -2,7 +2,7 @@
   "name": "netlify-skills",
   "version": "1.9.1",
   "description": "Build and deploy on Netlify: functions, edge functions, blobs, database, identity, forms, image CDN, caching, and AI Gateway, plus the Netlify MCP server.",
-  "updatedAt": "2026-11-26T00:03:00.275Z",
+  "updatedAt": "2026-12-01T12:03:27.039Z",
   "author": {
     "url": "https://www.netlify.com",
     "name": "Netlify"

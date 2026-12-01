@@ -176,7 +176,7 @@ allOf:
             description: Defaults to true, when set to false it will hide the ability to set a custom time range for the user.
             type: boolean
         banner:
-            description: Refers to the custom banner displayed at the header of an explore dashboard
+            description: Refers to the custom banner displayed at the header of an explore dashboard. Supports inline markdown (bold, italics, strikethrough, inline code and links).
             type: string
         defaults:
             additionalProperties: false

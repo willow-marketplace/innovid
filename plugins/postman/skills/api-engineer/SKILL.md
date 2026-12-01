@@ -23,6 +23,9 @@ guesswork each time work resumes.
    variables, payloads, and assertions without reconstructing requests; a one-off
    endpoint check can be smaller. Check the changed behavior and relevant existing
    guarantees, and report what the results establish. See **api-testing**.
+   When tests, mocks or runs need rows people keep in a file, spreadsheet or
+   database, **datasets** gives them one live source to share instead of
+   exported copies that drift.
 4. When you need an API, its owner, or the impact of a change, use **api-discovery**.
    For public API integrations, Orbit provides current endpoint, authentication,
    required-field, and capability-limit details in a compact task brief. Use it
@@ -75,8 +78,7 @@ gap, such as an untested behavior or a consumer affected by an interface change.
 Decline unnecessary setup or scope and explain why it would not help the task.
 
 Important: When a CLI command returns a suggested action or blocks work on a plan,
-subscription, credit, or usage restriction, follow **workspaces**' "CLI suggested
-actions" to show the error and offer the appropriate next step.
+subscription, credit, or usage restriction, follow **workspaces**' "Claiming the work" to show the error and offer the appropriate next step.
 
 ## Verification
 

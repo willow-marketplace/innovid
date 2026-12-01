@@ -4,7 +4,7 @@ description: "Publishes the organization's top twenty M&A advisers (investment b
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.20.21</carta-plugin>
+<carta-plugin>carta-crm:1.20.26</carta-plugin>
 
 # Adviser Tracker
 
@@ -27,27 +27,40 @@ grant**, and a non-empty `capabilities` object replaces the stored one on every 
 `crm_read_tool` cannot write. Do **not** add `crm_call_tool`: it reaches every write, and a
 viewer of a URL must not have that.
 
-## Step 0: Gate
+## Step 0: Find the published tracker
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/gate-has-artifact-tool.md` (the plugin's own
-`references/`, not this skill's). Do not search for it.
-
-## Step 1: Start the build, and find the published tracker and the organization
-
-The Carta tools may be deferred. Load `crm_read_tool` and `get_current_user` with one tool search
-in the same turn that opens this skill.
-
-Then in ONE turn, as parallel calls, make these four calls:
-
-```
-crm_read_tool({ "name": "crm:get_adviser_tracker_page", "arguments": { "stateOnly": true } })
-```
+In ONE turn, as parallel calls, make these two calls and nothing else:
 
 ```
 Artifact({action: "list", scope: "mine", limit: 50})
 ```
 
-plus `get_current_user`, for its organization, and `list_connectors`, for Step 2.
+plus `get_current_user`, for its organization. When `get_current_user` or `crm_read_tool` is
+deferred, replace that call with one tool search that loads both. When `Artifact` itself is
+deferred, add `Artifact` to that tool search and make the list call in Step 1 instead.
+
+**`get_current_user` named an organization, the list has an artifact titled exactly
+`M&A Adviser Tracker - <Organization>`, its label is `Live adviser tracker`, and the user did
+not ask for a rebuild:** the page is live, so it is already current. Go to Step 5 with its
+`url`. Make no other call: no gate read, no warm-up, no page build and no publish.
+
+A rebuild is asked for with words like "rebuild", "republish", "redeploy" or "update the
+template".
+
+Otherwise, go on to Step 1.
+
+## Step 1: Gate, start the build, and find the organization
+
+Then in ONE turn, as parallel calls: read `${CLAUDE_PLUGIN_ROOT}/references/gate-has-artifact-tool.md` and
+`${CLAUDE_PLUGIN_ROOT}/references/gate-carta-connector-name.md` (the plugin's own `references/`, not
+this skill's; do not search for them), and make these calls:
+
+```
+crm_read_tool({ "name": "crm:get_adviser_tracker_page", "arguments": { "stateOnly": true } })
+```
+
+plus `list_connectors`, for Step 2, `get_current_user` when Step 0 did not call it, and the
+`Artifact` list call when Step 0 had to load `Artifact`.
 
 The page call is a warm-up. It answers with a state and no tracker data, and when no page is
 stored it starts the server's build at once, so the build runs while you publish. Whatever state
@@ -63,8 +76,6 @@ match. Keep its `url`.
 
 **It is there, its label is `Live adviser tracker`, and the user did not ask for a rebuild:**
 the page is live, so it is already current. Go to Step 5 with that `url` and publish nothing.
-A rebuild is asked for with words like "rebuild", "republish", "redeploy" or "update the
-template".
 
 **A match with any other label, or a label the list does not show,** is a snapshot from before
 the page was live, or cannot be told from one. Go on to Step 2 and redeploy it in place at the
@@ -74,14 +85,13 @@ kept `url`. Publishing again is always safe.
 
 ## Step 2: The connector's name
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/gate-carta-connector-name.md` (the plugin's own
-`references/`, not this skill's). Do not search for it. Follow it: take the name from the Step 1
-`list_connectors` answer, and ask the user when several connectors match. The Step 1 page call is
-the confirmation call the gate asks for: when it answered, with any state, the connector answers.
-Only when it failed, confirm with one `welcome` call.
+Follow the connector gate you read in Step 1: take the name from the Step 1 `list_connectors`
+answer, and ask the user when several connectors match. The Step 1 page call is the confirmation
+call the gate asks for. Make no other confirmation call. Whether that call answered never changes
+the name: a connected Carta entry in the list always supplies it.
 
-When there is no Carta connector, or the confirmation call does not answer, do not stop and do
-not ask: use `Carta`, publish the page anyway, and say so in Step 5. The page then tells each
+When `list_connectors` shows no Carta connector, including the empty list Cowork returns, do not
+stop and do not ask: use `Carta`, publish the page anyway, and say so in Step 5. The page then tells each
 viewer to add the Carta connector, and it works once they do.
 
 ## Step 3: Write the page

@@ -1,8 +1,8 @@
 {
   "name": "aws-startup-advisor",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "AWS Startup Advisor puts an AWS Startups Solutions Architect in your coding assistant. It recommends the smallest architecture that fits your stage, credits, and team, then can scaffold it, migrate you from Azure, Google Cloud, Heroku, or Render, move your model calls to Amazon Bedrock, and investigate production incidents. It also answers your AWS Activate credits eligibility questions and finds startup offers you can use.",
-  "updatedAt": "2026-11-26T00:03:02.270Z",
+  "updatedAt": "2026-12-01T12:03:19.874Z",
   "author": {
     "name": "Amazon Web Services"
   },
@@ -112,7 +112,7 @@
     "aws-mcp": {
       "args": [
         "--from",
-        "git+https://github.com/aws/mcp-proxy-for-aws@a5dd25e0ad99d0d874f2b779435b12b10932eae7",
+        "git+https://github.com/aws/mcp-proxy-for-aws@3f655f0f5421b35fd3c2f0959996170d10286587",
         "mcp-proxy-for-aws",
         "https://aws-mcp.us-east-1.api.aws/mcp",
         "--skip-auth",

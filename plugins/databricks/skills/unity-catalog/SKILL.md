@@ -45,7 +45,7 @@ Use this skill when:
 | **External Locations** | [references/2-external-locations.md](references/2-external-locations.md) | Storage credentials (AWS/Azure/GCP), external locations, validation |
 | **Securables DDL** | [references/3-securables-ddl.md](references/3-securables-ddl.md) | CREATE/ALTER/DROP catalogs/schemas/tables/views, comments, tags, ownership |
 | **Fine-Grained Access** | [references/4-fine-grained-access.md](references/4-fine-grained-access.md) | Row filters, column masks, dynamic views |
-| System Tables | [references/5-system-tables.md](references/5-system-tables.md) | Lineage, audit, billing, compute, jobs, query history |
+| System Tables | [references/5-system-tables.md](references/5-system-tables.md) | Lineage, audit, billing, compute, jobs, query history; which Information Schema lookups stay fast |
 | Volumes | [references/6-volumes.md](references/6-volumes.md) | Volume file operations, permissions, best practices |
 | Data Profiling | [references/7-data-profiling.md](references/7-data-profiling.md) | Data profiling, drift detection, profile metrics |
 | Connections & Secrets | [references/8-connections-and-secrets.md](references/8-connections-and-secrets.md) | A connection's password and its rotation; where the secret lives |
@@ -76,7 +76,7 @@ databricks volumes create --json '{
 # List catalogs, schemas, volumes (read commands take simple positional args)
 databricks catalogs list
 databricks schemas list my_catalog
-databricks volumes list my_catalog.my_schema
+databricks volumes list my_catalog my_schema
 ```
 
 Positional `create` args still work if you prefer them, but the order is **not** uniform

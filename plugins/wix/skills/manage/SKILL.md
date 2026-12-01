@@ -1,6 +1,6 @@
 ---
 name: manage
-description: "REST recipes to configure and manage a Wix site's business solutions — stores, bookings, donations, payments, CMS, and more — and to publish HTML, CSS and JavaScript files as a live Wix site, with or without a Wix account. Open the matching recipe for the exact endpoint, method, and payload before calling — never guess a Wix API, never write Wix dashboard URL from memory. Routes to: automations, stores, bookings, donations, get-paid, CMS, contacts, forms, media, app-installation, custom-apps, pricing-plans, restaurants, ricos rich-content, sites, studio-workspace, blog, calendar, domains, events, site-properties, ecommerce, marketing, online-programs, google-ads, google-business-profile, analytics, accessibility, seo, dashboard-navigation."
+description: "REST recipes to configure and manage a Wix site's business solutions — stores, bookings, donations, payments, CMS, and more — and to publish HTML, CSS and JavaScript files as a live Wix site, with or without a Wix account. Open the matching recipe for the exact endpoint, method, and payload before calling — never guess a Wix API, never write Wix dashboard URL from memory. Routes to: automations, stores, bookings, donations, get-paid, CMS, contacts, forms, media, multilingual, app-installation, custom-apps, pricing-plans, restaurants, ricos rich-content, sites, studio-workspace, blog, calendar, domains, events, site-properties, ecommerce, marketing, online-programs, google-ads, google-business-profile, analytics, accessibility, seo, dashboard-navigation."
 ---
 
 # Management Recipes Index
@@ -52,7 +52,7 @@ Read and update SEO titles and tags at the right level, and publish static-page 
 "Connect a Wix site to Google Search Console and drive its setup through the public GSC Connection and Site Readiness APIs: check connection and readiness, start the Google authorization, verify ownership, add the property, submit the sitemap, request indexing, read search performance, run URL inspection, recover a stale connection, or disconnect. The site owner authorizes in their own browser via a single-use connect URL."
 
 ### [Generate AI SEO Suggestions for a Wix Site](references/seo/manage-seo-suggestions.md)
-"Generate AI-written SEO text for a Wix site through the public Tag Suggestions and Page Optimization APIs: title tag and meta description options for a page, alt text for the images of a page, store product, or blog post (one image or up to 20 per call), corrected heading levels for a page's headings, and a whole-page rewrite of title, description, headings, and body text aimed at the page's focus keyword, returned as before/after pairs. Use it when the user asks for SEO title or meta description options or ideas, or wants to improve, optimize, audit, or write the SEO text of a page or the homepage: Wix's AI writes the texts. Suggestions are returned for review; applying one is a separate SEO tags write."
+"Generate AI-written SEO text for a Wix site through the public Tag Suggestions and Page Optimization APIs: title tag and meta description options for a page, store product, or blog post, alt text for the images of a page, store product, or blog post (one image or up to 20 per call), corrected heading levels for a page's headings, and a whole-page rewrite of title, description, headings, and body text aimed at the page's focus keyword, returned as before/after pairs. Use it whenever the user asks what title, meta description, or alt text would rank well or perform better in search, asks for SEO or Google-friendly wording for a page, product, blog post, or listing (including one they are about to create), or wants to improve, optimize, audit, or write the SEO text of a page or the homepage: Wix's AI writes the texts. Suggestions are returned for review; applying one is a separate SEO tags write."
 
 ---
 
@@ -389,7 +389,7 @@ Import Google Business Profile locations into the authenticated Wix site, list a
 ## Groups
 
 ### [Create a Group](references/groups/create-a-group.md)
-Creates a Wix Groups group on a site step by step, suggesting a name and a description, letting the user choose the privacy (public, private or hidden), and setting a site member as the group's creator and admin. Use when the user wants to create a group, start a community group, or set up a new group on their site.
+Creates a Wix Groups group on a site step by step, suggesting a name and a description, letting the user choose the privacy (public, private or hidden), setting a site member as the group's creator and admin, and generating an AI cover image for it (1 AI credit). Use when the user wants to create a group, start a community group, or set up a new group on their site.
 
 ---
 
@@ -419,6 +419,13 @@ Generates an image from a text prompt with the Wix AI APIs (Runware). Returns a 
 
 ---
 
+## Multilingual
+
+### [Translate a Whole Site with Wix Multilingual](references/multilingual/translate-a-whole-site.md)
+"Machine-translates a whole Wix site, its untranslated or outdated content, or one section of it, into another language with Wix Multilingual, setting up the app and the language when they are missing; use when the user asks, in any language, to translate their site ("translate my site into Spanish", "I want my site in Arabic"). Not for single strings or pasted text, editing individual translations, or only adding a language to the site."
+
+---
+
 ## Online Programs
 
 ### [Manage Online Program Categories](references/online-programs/manage-program-categories.md)
@@ -445,7 +452,16 @@ Links Pricing Plans to Bookings services using the Benefit Programs API. Enables
 ## Restaurants
 
 ### [Wix Restaurants Setup](references/restaurants/wix-restaurants-setup.md)
-Configures restaurant menus, sections, and items using Menus API. Covers menu structure (Menu → Section → Item), the two-step item modifier / modifier group flow, pricing, availability schedules, and ordering settings.
+Creates new Wix Restaurants menus, sections, dishes, labels, modifiers and modifier groups, assigning each menu to a business location. Use when the user wants to add a menu, a section, dishes, or an option group that does not exist yet. To change or delete existing menus, dishes, prices, labels or modifiers, use the Restaurants reference recipes instead.
+
+### [Restaurants Menus and Sections Reference](references/restaurants/restaurants-menus-and-sections-reference.md)
+Changes, deletes, duplicates and looks up existing Wix Restaurants menus and sections, and manages the business locations (addresses) menus belong to. Use to rename, hide or reorder a menu or section, move dishes between sections, remove a menu or section, or add, change or find a location. To create a new menu from scratch, use Wix Restaurants Setup.
+
+### [Restaurants Items, Variants and Prices Reference](references/restaurants/restaurants-items-variants-and-prices-reference.md)
+Changes, deletes and looks up existing Wix Restaurants dishes (items) and their prices and sizes. Use to edit a dish's name, description, price, visibility or order settings, give a dish sizes with a price each, or remove a dish. To create dishes as part of a new menu, use Wix Restaurants Setup.
+
+### [Restaurants Labels and Modifiers Reference](references/restaurants/restaurants-labels-and-modifiers-reference.md)
+Changes, deletes and looks up existing Wix Restaurants labels, modifiers and modifier groups. Use to rename or remove a label such as Spicy or Vegan, add or reprice a topping or add-on, change an option group's rules, or attach labels and groups to a dish. To create a new label, modifier or modifier group from scratch, or as part of a new menu, use Wix Restaurants Setup.
 
 ### [Restaurants Dashboard Navigation](references/restaurants/restaurants-dashboard-navigation.md)
 "Builds direct links to Wix Restaurants dashboard pages on manage.wix.com — menus, menu items, the online orders board, online-ordering fulfillment settings (pickup, delivery, dine-in), the reservations list, floor plans, and reservation experience settings. Pairs each main Restaurants entity (menu, section, item, order, reservation) with its read API so you can fetch an entity and hand back a 'view it in your dashboard' link. Use when the user asks where something is in the Wix dashboard, wants a direct link to a dashboard page, or you need a dashboard URL to include with the result of an API operation."
@@ -497,6 +513,9 @@ List, count, and find the sites in a Wix account. Covers the namespace filter fo
 ### [Read Account or Site Context](references/sites/read-site-context.md)
 Probe a Wix site or account for full context in one call — installed apps by display name, locale, currency, timezone, and status. Account token + siteId targets one site; account token alone returns up to 10; site-scoped token alone returns the site it is scoped to.
 
+### [Rename a Site](references/sites/rename-site.md)
+Renames a Wix site, the name shown in My Sites, the dashboard, and the browser tab and link previews of the live site. Covers the rename call, how the live site picks up the new name on headless and editor sites, and the business name and site URL as separate settings. Use when the user wants to change a site's name.
+
 ### [Send Feedback to Wix](references/sites/send-feedback-to-wix.md)
 Relay the user's feedback about building with Wix — the APIs, docs, recipes, Wix MCP and tooling — to Wix, attributed to the authenticated user. Covers when to offer it, how to compose a message Wix can act on, and the call that sends it. Use when the user asks to report something to Wix, is frustrated with a Wix API or flow, or a recipe's flow fell short. Not a support channel, and not for the user's own site content.
 
@@ -518,6 +537,9 @@ Collects a client's project content with Studio workspace Content Collector inta
 
 ### [Collect Client Feedback on a Site](references/studio-workspace/collect-client-feedback.md)
 Runs a client review round on a Wix site with Studio workspace Feedback — opens a feedback session and gets the link reviewers comment through, finds a site's existing review links, reads the comments reviewers pinned to the site and who left them, triages them as new, open or resolved, and replies to them. Use when an agency or partner wants a client to review a site, wants to know what the client said, or is working through the client's comments.
+
+### [Manage Custom Site Templates](references/studio-workspace/manage-custom-site-templates.md)
+For a user who wants to create a new site from one of their own templates, save one of their sites as a reusable template, or see, rename, publish, delete, share or sell the custom templates they made, in any language ("create a site from my template", "save this site as a template", "where is the template I saved?", "how do I sell my template?"): works with a Wix Studio partner's own custom templates through the Templates API, lists them with how many client sites came from each, and explains how to edit, preview, duplicate or download one. Not for a plain "templates" or "show me templates" request, or for choosing a template from Wix's gallery.
 
 ---
 

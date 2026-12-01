@@ -1,8 +1,8 @@
 {
   "name": "grafana-mcp",
   "version": "1.0.0",
-  "description": "For self-hosted Grafana, or any Grafana with a service-account token: dashboards, Prometheus, Loki, alerting, incidents, and OnCall via the Grafana MCP server, run locally in Docker.",
-  "updatedAt": "2026-11-26T00:02:39.210Z",
+  "description": "For self-hosted Grafana, or any Grafana with a service account token: query metrics and logs, and manage dashboards, alerts and incidents, via Docker.",
+  "updatedAt": "2026-12-01T12:02:24.638Z",
   "author": {
     "name": "Grafana Labs",
     "email": "grafana-assistant@grafana.com"
@@ -18,6 +18,7 @@
     "loki"
   ],
   "displayName": "Grafana (self-hosted)",
+  "logo": "assets/logo.svg",
   "skills": "./skills/",
   "mcpServers": {
     "grafana": {

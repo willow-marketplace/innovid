@@ -600,11 +600,11 @@ WHERE is_limited_partner  -- orphan PMN rows (no PARTNER_DATA match) and confirm
 
 ### Query 4 — LP NAV by Currency (Item 5.H NAV)
 
-Returns **one row per fund reporting currency** with LP NAV, non-US LP NAV and the non-US share of LP NAV for Item 5.H. Run after Query 3. Funds can report in different currencies and Carta does not convert them, so partner NAV is summed **only within one currency**, never across currencies. The generators read the rows from `lp_nav_by_currency` in the JSON data file.
+Returns **one row per fund reporting currency** with LP NAV, US, non-US and no-country LP NAV, and the non-US share of LP NAV for Item 5.H. Run after Query 3. Funds can report in different currencies and Carta does not convert them, so partner NAV is summed **only within one currency**, never across currencies. The generators read the rows from `lp_nav_by_currency` in the JSON data file.
 
 > **Shares Query 3's logic.** Point-in-time membership, the LEFT JOIN to `PARTNER_DATA`, the `MAX(partner_country)` collapse, the US country list and the `is_limited_partner` filter match Query 3. Query 4 adds the `reporting_currency` column on `funds` and groups by it, so a partner's NAV is summed across the funds that share one currency.
 >
-> **Country on file:** `us_lp_nav` and `non_us_lp_nav` count only LPs with a country on file, and `pct_non_us_lp_nav` is `non_us_lp_nav` over those two amounts together, so the US and non-US shares add to 100%. NAV of LPs with no country on file is in `total_lp_nav` only. When no LP in a currency has a country on file, `pct_non_us_lp_nav` is NULL and the artifacts show `—`.
+> **Country on file:** `us_lp_nav` and `non_us_lp_nav` count only LPs with a country on file, and `pct_non_us_lp_nav` is `non_us_lp_nav` over those two amounts together, so the US and non-US shares add to 100%. `no_country_lp_nav` is the NAV of LPs with no country on file; it is left out of that share, and `us_lp_nav` + `non_us_lp_nav` + `no_country_lp_nav` = `total_lp_nav`. When no LP in a currency has a country on file, `pct_non_us_lp_nav` is NULL and the artifacts show `—`.
 >
 > **NULL currency:** a fund with no `reporting_currency` set forms its own row with `reporting_currency` NULL. Keep that row in the JSON as-is.
 
@@ -654,6 +654,8 @@ SELECT
     ROUND(SUM(CASE WHEN is_non_us THEN partner_total_nav ELSE 0 END), 2)       AS non_us_lp_nav,
     ROUND(SUM(CASE WHEN partner_country IS NOT NULL AND NOT is_non_us
         THEN partner_total_nav ELSE 0 END), 2)                                 AS us_lp_nav,
+    ROUND(SUM(CASE WHEN partner_country IS NULL
+        THEN partner_total_nav ELSE 0 END), 2)                                 AS no_country_lp_nav,
 
     ROUND(
         SUM(CASE WHEN is_non_us THEN partner_total_nav ELSE 0 END)
@@ -687,4 +689,82 @@ WHERE f.entity_type_name IN ('Fund', 'SPV')
   AND f.is_onboarding = FALSE
   AND f.vintage_date > c.reporting_date
 ORDER BY f.vintage_date, f.fund_name
+```
+
+---
+
+### Query 6 — LP Detail (Who Is Behind the US, Non-US and No-Country Figures)
+
+Returns **one row per LP per fund reporting currency**: the investor's name, the country on file, its Item 5.H group in that currency (`residency`, which matches Query 4) and across the whole firm (`firm_residency`, which matches Query 3), and its LP NAV in that currency. The filing guide lists these rows under the Item 5.H count and NAV tables so the filer can see which investors make up each figure. Run after Query 4. The generators read the rows from `lp_detail` in the JSON data file.
+
+> **Shares Query 3's and Query 4's logic.** Same fund set, point-in-time membership, `MAX(partner_country)` collapse, US country list and `is_limited_partner` filter. `residency` settles the country within one currency, so for each currency the rows add up to Query 4's `us_lp_nav`, `non_us_lp_nav` and `no_country_lp_nav`. `firm_residency` settles it once across every fund in scope, like Query 3, so counting each investor once by `firm_residency` gives Query 3's `us_lp_investors`, `non_us_lp_investors` and `lp_investors_no_country_on_file`. An investor whose country on file differs between funds in different currencies can have a different `residency` in each currency but has one `firm_residency`.
+>
+> **NAV is per currency.** An LP in funds that report in different currencies has one row per currency; the guide never adds those amounts together.
+
+```sql
+WITH
+constants AS (
+    SELECT LAST_DAY('{reporting_date}'::DATE) AS reporting_date
+),
+
+funds AS (
+    SELECT f.fund_uuid, f.firm_id, f.reporting_currency
+    FROM FUND_ADMIN.FUNDS f
+    CROSS JOIN constants c
+    WHERE f.entity_type_name IN ('Fund', 'SPV')
+      AND f.is_onboarding = FALSE
+      AND (f.vintage_date IS NULL OR f.vintage_date <= c.reporting_date)
+),
+
+currency_lp_universe AS (
+    SELECT
+        f.reporting_currency,
+        pmn.partner_id,
+        MAX(pd.partner_name)                                 AS partner_name,
+        MAX(pd.partner_country)                              AS partner_country,
+        COALESCE(UPPER(TRIM(MAX(pd.partner_country))) NOT IN (
+            'US', 'USA', 'UNITED STATES', 'UNITED STATES OF AMERICA',
+            'U.S.', 'U.S.A.', 'UNITED STATES OF AMERICA (USA)'), FALSE)
+                                                             AS is_non_us,
+        -- The country across every fund in scope, as Query 3 settles it. The window runs
+        -- before the outer WHERE, so it covers the same rows as Query 3's MAX.
+        MAX(MAX(pd.partner_country)) OVER (PARTITION BY pmn.partner_id)
+                                                             AS firm_partner_country,
+        COALESCE(UPPER(TRIM(MAX(MAX(pd.partner_country)) OVER (PARTITION BY pmn.partner_id))) NOT IN (
+            'US', 'USA', 'UNITED STATES', 'UNITED STATES OF AMERICA',
+            'U.S.', 'U.S.A.', 'UNITED STATES OF AMERICA (USA)'), FALSE)
+                                                             AS firm_is_non_us,
+        SUM(pmn.ending_total_nav)                            AS partner_total_nav,
+        BOOLOR_AGG(COALESCE(pd.is_limited_partner, FALSE))   AS is_limited_partner
+    FROM FUND_ADMIN.PARTNER_MONTHLY_NAV_CALCULATIONS pmn
+    INNER JOIN funds f
+           ON pmn.fund_id = f.fund_uuid
+    LEFT JOIN FUND_ADMIN.PARTNER_DATA pd
+           ON pmn.fund_id    = pd.fund_uuid
+          AND pmn.partner_id = pd.partner_id
+    CROSS JOIN constants c
+    WHERE pmn.month_end_date = c.reporting_date
+    GROUP BY f.reporting_currency, pmn.partner_id
+)
+
+SELECT
+    reporting_currency,
+    partner_id,
+    partner_name,
+    partner_country,
+    CASE
+        WHEN partner_country IS NULL THEN 'no_country'
+        WHEN is_non_us               THEN 'non_us'
+        ELSE 'us'
+    END                                                      AS residency,
+    firm_partner_country,
+    CASE
+        WHEN firm_partner_country IS NULL THEN 'no_country'
+        WHEN firm_is_non_us               THEN 'non_us'
+        ELSE 'us'
+    END                                                      AS firm_residency,
+    ROUND(partner_total_nav, 2)                              AS lp_nav
+FROM currency_lp_universe
+WHERE is_limited_partner
+ORDER BY reporting_currency, residency, lp_nav DESC, partner_name
 ```

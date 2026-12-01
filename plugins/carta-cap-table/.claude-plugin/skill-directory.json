@@ -83,12 +83,12 @@
     "name": "SAFE & note conversion",
     "order": 30,
     "prompts": [
-      "How would the outstanding SAFEs and notes for {{COMPANY}} convert at $2.50 per share?",
+      "How would the outstanding SAFEs and notes for {{COMPANY}} convert in an $8M round at a $32M pre-money?",
       "If we raise a $10M round at a $60M pre-money valuation, how many shares do our SAFEs convert into?"
     ],
     "whatsNewCopy": {
       "headline": "See how your SAFEs and notes convert next round",
-      "body": "Reads every SAFE and note on your Carta cap table and works out each one's conversion shares at your round price, caps and discounts included."
+      "body": "Converts every SAFE and note on your cap table with Carta's round model, where your plan includes it: shares, price and ownership for each."
     }
   },
   "carta-field-definitions": {
@@ -143,8 +143,8 @@
       "Transfer certificate [certificate label] to [stakeholder name] on {{COMPANY}}"
     ],
     "whatsNewCopy": {
-      "headline": "Transfer, buy back and exercise issued equity",
-      "body": "Transfers or buys back shares, records option exercises, and approves or rejects exercise requests. Shows a preview of every change before saving."
+      "headline": "Exercise warrants and change exercise periods",
+      "body": "Records warrant exercises and changes the post-termination exercise periods of option grants, RSUs, SARs and CBUs. Shows a preview of every change before saving."
     }
   },
   "carta-market-benchmarks": {
@@ -250,6 +250,20 @@
       "What is the stock comp expense for {{COMPANY}} for last quarter?",
       "Show ASC 718 expense for each period this year from our Carta reports"
     ]
+  },
+  "carta-terminate-stakeholder": {
+    "category": "setup",
+    "name": "Terminate a stakeholder",
+    "order": 20,
+    "prompts": [
+      "Terminate [employee name] at {{COMPANY}}; their last day was [date]",
+      "Offboard [employee name] from {{COMPANY}} and show what happens to each of their grants",
+      "These people left {{COMPANY}} on [date]: [names]. Terminate all of them."
+    ],
+    "whatsNewCopy": {
+      "headline": "Offboard someone who left, right from chat",
+      "body": "Reads each departing holder's grants and certificates on your Carta cap table, then stops vesting and sets every exercise deadline after you approve a preview."
+    }
   },
   "carta-valuation-history": {
     "category": "governance",

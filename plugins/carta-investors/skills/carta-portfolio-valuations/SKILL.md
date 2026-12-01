@@ -1,10 +1,10 @@
 ---
 name: carta-portfolio-valuations
-description: Portfolio valuations workflow — firm selection, dashboard, bulk-create valuations on one or many companies (refresh, manual EV), and dive-in on a single valuation. TRIGGER in chat or Cowork when the user works on, reviews or runs portfolio valuations, opens one company's valuation, reads or edits a valuation's commentary, or updates the EV / company value ("work on my valuations today", "review our portfolio valuations", "run all my Q2 valuations", "which companies need new valuations", "open MangoCart's draft valuation", "set the company value for MangoCart", "batch valuations", "auto-run valuations", "PWERM", "probability-weighted valuation", "weight upside and downside"). DO NOT TRIGGER for 409A or cap table valuations; a read-only valuation, MOIC, FMV or history lookup that changes nothing (carta-explore-data, carta-valuation-history); goal-seeking the EV to a target; or turning the valuation tool on for a firm. Use carta-valuations-excel when a workbook is open in Excel.
+description: Portfolio valuations workflow — firm selection, dashboard, bulk-create valuations on one or many companies (refresh, manual EV), and dive-in on a single valuation. TRIGGER in chat or Cowork when the user works on, reviews or runs portfolio valuations, opens one company's valuation, reads or edits a valuation's commentary, or updates the EV / company value ("work on my valuations today", "review our portfolio valuations", "run all my Q2 valuations", "which companies need new valuations", "open MangoCart's draft valuation", "set the company value for MangoCart", "batch valuations", "auto-run valuations", "post to the SOI", "PWERM", "probability-weighted valuation", "weight upside and downside"). DO NOT TRIGGER for 409A or cap table valuations; a read-only valuation, MOIC, FMV or history lookup that changes nothing (carta-explore-data, carta-valuation-history); goal-seeking the EV to a target; or turning the valuation tool on for a firm. Use carta-valuations-excel when a workbook is open in Excel.
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.68.4</carta-plugin>
+<carta-plugin>carta-investors:7.70.13</carta-plugin>
 
 > **If this plugin's files can't be found:** a path that still shows an unreplaced `${…}` variable, or a "not found" when you read or run one of this skill's files, means the skill loaded before this session's computer link was ready. Invoke this skill once more with the Skill tool and use the paths that copy gives. If they're still unreplaced, tell the user Carta's plugin files aren't available in this session yet (link your computer, then ask again) and stop. Don't search the disk for them.
 
@@ -406,6 +406,29 @@ endpoints. **Do not pattern-match or guess.** Specifically, when calling
 
 Using a wrong name returns a validation error.
 
+### When to call `get:configuration`
+
+`get:configuration` is a heavy read: it checks waterfall access for
+every corporation, Niagara eligibility and the SOI posting setup. Call
+it in exactly two flows, once per valuation:
+
+- **Allocation Gate 0** (`references/dive-in/allocation.md`), when the
+  user has asked to allocate. A bulk run makes the same check once per
+  company whose confirmed plan names an allocation method
+  (`references/bulk/bulk-runner.md`, **Allocation method**).
+- **Step 0 of a Post to SOI** (`references/dive-in/post-to-soi.md`),
+  when the user has asked to post this valuation to the SOI. The one response answers whether posting
+  through Carta is on for the user (`soiPostingThroughMcpEnabled`),
+  whether this version can post (`soiPostBlockedReason`), and the ids
+  the later steps take (`firmUuid`, `corporationUuid`,
+  `valuationDate`). Don't call it again later in the same post: Fund
+  Admin checks again when it publishes, which covers a read gone
+  stale.
+
+Never call it anywhere else: not for a recap, a question or the
+checklist, not ahead of time on the chance the user allocates or posts,
+and not as a background probe.
+
 ## Writes — save, then show what was saved
 
 Applies to **every** `mutate:*` and `create:*` call, in any reference
@@ -693,8 +716,8 @@ at **Step 4** once Step 1 completes (skip Step 3).
 ## Fund Holdings (cross-flow capability)
 
 Reached from the **global interrupt** above. Fund holdings exist only
-for a **finalized (`status: FINAL`)** valuation; drafts have no committed
-allocation to report against.
+for a **finalized (`status: FINAL`)** valuation; a draft, in review or
+archived one has no committed allocation to report against.
 
 ### Step F1: Resolve target company + valuation date
 
@@ -716,9 +739,10 @@ from the dashboard data, or a fresh `get:valuation` mid dive-in:
 
 - **Status is `FINAL`** → proceed to **Step F3** with that company +
   valuation date.
-- **Status is `DRAFT`, or there is no valuation at all** → do **not**
-  run the query. Tell the user plainly, e.g.:
-  > Fund holdings can only be viewed for a **finalized** valuation — this one is still a draft.
+- **Status is `DRAFT`, `IN_REVIEW` or `ARCHIVED`, or there is no
+  valuation at all** → do **not** run the query. Tell the user plainly,
+  naming the status it has:
+  > Fund holdings can only be viewed for a **finalized** valuation — this one is {still a draft / in review / archived}.
   Then list that company's finalized valuations (`list:projects`,
   candidates with `status == "FINAL"`) and ask which one they'd like to
   see:
@@ -949,7 +973,7 @@ Render in plain text using this structure:
 - Bulk-create draft valuations — open the runner across all companies that need one
 
 **📊 Analyze**
-- _(if final or draft bucket non-empty)_ Dig into a specific holding — compare approaches, see comp multiples, check DLOM
+- _(if final, in review or draft bucket non-empty)_ Dig into a specific holding — compare approaches, see comp multiples, check DLOM
 - _(if final bucket non-empty)_ Which holdings are most overdue for a refresh?
 - _(if new-events bucket non-empty)_ How does the new round for {first company in new-events bucket} affect our valuation?
 
@@ -1069,7 +1093,7 @@ Then silently call `get:valuation`, `get:approaches` and `get:financials`
 > - **Company value:** {companyValue} — {one-line note if an approach is contributing $0 / dragging the value}
 > - **Financials:** {populated / all periods blank — note the DLOM impact if blank}
 > - **Cap table:** {accessible / not accessible on this candidate}
-> - **Status:** {Draft / Final}
+> - **Status:** {Draft / In review / Final / Archived}
 
 No link in the recap (**No dashboard links**). Keep it to these lines; omit one only if it
 genuinely doesn't apply.
@@ -1100,7 +1124,7 @@ offering to open the updated valuation (**Writes**).
 | "work on Backsolve", "run backsolve", "select a backsolve share class", "solve for equity value", "override the backsolve value", "make an equity adjustment", "adjust the equity value" | `references/dive-in/backsolve/backsolve.md` (requires `backsolve` enabled; if not, read `set-approaches.md` first — an override/adjustment request on an already-computed candidate enters at that file's **Entry point: equity adjustment**, after its `templateType` check, which goes on to Step 5) |
 | "how is the backsolve calculated", "explain the backsolve math", "how do we arrive at this value", "walk me through the backsolve numbers", "how does backsolve work", "how is the equity value derived", "show me the formulas", "show me the math" | `references/dive-in/backsolve/backsolve-explained.md` (only enter on explicit "explain / how is it calculated / show me the formulas" phrasing — do NOT enter for requests to configure or run backsolve) |
 | "create an Excel spreadsheet for the backsolve", "export backsolve to Excel", "give me the backsolve in a spreadsheet" | `references/dive-in/backsolve/backsolve-excel.md` — the file writes directly into the current sheet when Claude for Excel is active and says so plainly otherwise |
-| "run waterfall / OPM / CSE", "allocate to share classes", "compute holdings value" | `references/dive-in/allocation.md`, for every target kind. Its Gate 0 decides which methodologies to offer; don't call `get:configuration` here or for any other row. Requires a positive EV; if zero or negative, say so and route to `set-approaches.md`. Pass `valuationId` along with the usual ids. |
+| "run waterfall / OPM / CSE", "allocate to share classes", "compute holdings value" | `references/dive-in/allocation.md`, for every target kind. Its Gate 0 decides which methodologies to offer; don't call `get:configuration` from this row — § When to call `get:configuration` names every place that does. Requires a positive EV; if zero or negative, say so and route to `set-approaches.md`. Pass `valuationId` along with the usual ids. |
 | "probability-weighted valuation", "PWERM", "weight an upside and a downside", "blend the scenarios", "70/30 on these outcomes" | `references/dive-in/pwerm.md` — one candidate holding several weighted scenarios, blended into one value. Takes precedence over the `add-candidate.md` row whenever the outcomes are to be weighted together rather than compared side by side; that file's opening section settles an ambiguous ask. |
 | "add a scenario", "add a stretch case", "change the weights", "make the downside 40%", "drop the upside case", "change the downside exit value", "the base case should be {N}" — on a candidate that already has weighted scenarios | `references/dive-in/pwerm.md` § **Changing an existing PWERM candidate**. It checks the candidate's status first: a FINAL one is locked and only Carta staff can reopen it. |
 | "add another scenario", "create a Version 2", "what if {X}" | `references/dive-in/add-candidate.md` — separate versions to compare. For outcomes weighted into one blended value, use the PWERM row above. |
@@ -1110,6 +1134,7 @@ offering to open the updated valuation (**Writes**).
 | "upload/attach a document", "add the DCF workbook", "list documents", "what's attached to this valuation", "download a document", "get me the backsolve file" | `references/dive-in/documents.md` |
 | "goal seek", "tune the EV to {target}", "open the GPC dashboard" | Solving backwards from a target value isn't something this skill does. Say so plainly in one line, then offer what it can do: set the company value directly (`references/dive-in/set-approaches.md`, Custom Value) or work the GPC multiples by hand (`references/dive-in/gpc-analysis.md`). Don't invent a solver, and don't iterate multiples yourself trying to land on the number. |
 | "show fund holdings", "fund breakdown" | The **global interrupt** (top of Routing). |
+| "post to the SOI", "post this valuation to the SOI", "push the marks to the SOI" | `references/dive-in/post-to-soi.md`. Its Step 0 is the post's one `get:configuration` call. Posting doesn't finalize, so don't route it to `ship.md`. |
 | "finalize", "mark as final", "ship it" | `references/dive-in/ship.md` (requires a positive EV and holdings value — verified inline) |
 | "delete this valuation" | `references/dive-in/ship.md` → **Delete a valuation** (requires an explicit `YES` before the call). |
 | "I'm done", "let's move on", "back to the list", "back to the results" | Leave this valuation: stop the Step 2.5c checklist. If the user came from a bulk run and asks for the list, re-show it refreshed (`references/bulk/bulk-results.md` Step 4). Otherwise ask what they'd like to do next. |
@@ -1336,10 +1361,14 @@ one of these based on the first condition it meets (priority order):
 | Label | Condition |
 |---|---|
 | Draft valuation | `latestValuation != null && latestValuation.status == "DRAFT"` |
+| In review valuation | `latestValuation != null && latestValuation.status == "IN_REVIEW"` |
 | Final valuation | `latestValuation != null && latestValuation.status == "FINAL"` |
 | No valuation | `(hasCorpCapTable == true && latestValuation == null && hasCorpCapTableAccess == true) \|\| (isLlc == true && latestValuation == null)` |
 | No cap table access | `hasCorpCapTable == true && hasCorpCapTableAccess == false` |
 | No cap table | `hasCorpCapTable == false AND isLlc == false` |
+
+There is no Archived group: `latestValuation` is a project's Final, In review or Draft candidate,
+never an archived one.
 
 **Events sections** — rendered independently, each showing all companies matching its condition:
 
@@ -1390,7 +1419,7 @@ Use `date`, `operationType`, `quantity`, `pricePerShare` from `newShareTransfer`
 Format quantity with locale comma separators; format price per share as a decimal number.
 Show `—` for price per share when null (non-sale transfers).
 
-Companies in events sections **also appear in their valuation group** (Draft or Final)
+Companies in events sections **also appear in their valuation group** (a status row of **Classify each company**)
 with normal row numbers — the events tables are separate sections, not a replacement.
 
 **Approach signals** — after all events tables, if any company appears in one or more events
@@ -1428,7 +1457,7 @@ pro-forma cap table."*
 
 Sort within each group:
 - Events groups (Recent financing rounds, Recent tender offers, Recent share transfers): alphabetical by company name
-- Valuation groups (Draft valuation, Final valuation): newest `latestValuation.date` first
+- Valuation groups (every status row of **Classify each company**): newest `latestValuation.date` first
 - No valuation: alphabetical by company name
 - No cap table access: alphabetical
 
@@ -1446,11 +1475,12 @@ Then, if any companies have `hasCorpCapTable == false AND isLlc == false`, print
 
 #### Derive bucket lists for Step 3.3 (silent)
 
-After rendering, silently capture four derived lists into context —
+After rendering, silently capture five derived lists into context —
 these power Step 3.3's prose suggestions:
 
 - **New events** — companies appearing in any events section (Recent financing rounds, Recent tender offers, Recent share transfers). A company with multiple event types is counted once.
 - **Draft** — companies in the Draft valuation group (draft valuation in progress, no new events).
+- **In review** — companies in the In review valuation group (valuation under review, no new events).
 - **No valuation** — companies in the No valuation group (no valuation yet, accessible cap table).
 - **Final** — companies in the Final valuation group (final valuation, no new events).
 

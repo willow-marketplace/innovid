@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "router_version": "wsp-v2",
+  "gate": {
+    "min_tokens": 3,
+    "note": "Prompts with fewer index tokens (after stopwords) than min_tokens, empty prompts and slash commands abstain with reason gate_skip."
+  },
+  "thresholds": {
+    "status": "provisional",
+    "absolute": 30.0,
+    "relative": 0.6,
+    "max_skills": 3,
+    "candidates_logged": 5,
+    "note": "These thresholds belong to the legacy BM25 router."
+  },
+  "budget_ms": 1000,
+  "router": "bm25",
+  "router_module_dir": "scripts/lib/compass/routers/wsp",
+  "module_abstain": "final",
+  "hint_style": "shortlist-top3",
+  "router_note": "The relevance gate and bundled router select up to three recommendations. The gate token minimum and the time budget apply to each prompt. The thresholds, router, router_module_dir and module_abstain fields belong to the legacy BM25 router."
+}

@@ -30,9 +30,9 @@ Write it in this order:
 
    | Stage | Result |
    |---|---|
-   | 1 refine | Personal travel blog about coastal towns in the UK; backend: WordPress; images: Hostinger AI. |
    | connect | Hostinger connector reached over MCP (`@hostinger/mcp` 1.9.2); signed in through the browser login. |
-   | 2 check state | New build for `harbourlight.blog`; no earlier workspace. |
+   | 1 check state | New build for `harbourlight.blog`; no earlier workspace. |
+   | 2 refine | Personal travel blog about coastal towns in the UK; backend: WordPress; images: Hostinger AI. |
    | 3 provision | Business plan, order 41875230; setup took 6 min; domain, SSL and WordPress checks passed. |
    | 4 content model | 5 pages, 8 posts, 6 categories, 1 menu, 14 images (Hostinger AI), SEO titles on every page; counts re-read from the REST API. |
    | 5 design | "Salt & Ink" direction: serif headings, sea-blue accents; `design.md` and logo icon written. |
@@ -112,7 +112,10 @@ Write it in this order:
    resumed run will start from, and the build report `~/.hostinger/<domain>/report.html`.
 
 6. **Gaps / follow-ups** (only if any) — a short numbered list of anything skipped, approximated or
-   left for the user (e.g. no images generated, default WordPress content left in place).
+   left for the user (e.g. no images generated, default WordPress content left in place), and any check
+   stopped after two fixes: what failed and the two fixes tried. On a failed run, run the *Build report*
+   command before writing this report: `report --outcome failed` prints one item per stage, with every
+   fix its unresolved issues name. Copy those items into this list as written.
 
 Never include passwords, JWTs or other secrets in the report. For wp-admin access, give the URL and
 offer a one-click login link (`wordpress_login_create-links`), not credentials.
@@ -182,7 +185,7 @@ open "$URL"        # macOS
 
 ## Build report
 
-Right after the final report, save the build report for this run. It turns the run log (stage times
+Right after the final report (before it, on a failed run), save the build report for this run. It turns the run log (stage times
 from `run-log.json`, events from `events.jsonl`) into `reports/<run>.json` and `.html`, and copies the
 HTML to `report.html` in the workspace:
 

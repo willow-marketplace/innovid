@@ -1,10 +1,10 @@
 ---
 name: carta-vesting
-description: "What a security or holder has vested and what vests next, and vesting changes with a preview first: schedules, start dates, removal, acceleration, performance conditions met or missed. Not for issuing equity or edits of other fields."
+description: Vesting changes with a preview first (schedules, start dates, removal, acceleration, performance conditions), and vesting of certificates, RSAs, warrants or PIUs or on another date. Not for today's vesting of one person's options, RSUs, SARs or CBUs.
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.122.11</carta-plugin>
+<carta-plugin>carta-cap-table:6.124.8</carta-plugin>
 
 # Vesting
 
@@ -55,8 +55,8 @@ quantity for an acceleration, the quantities of a custom schedule from the user'
 5. **Never hand this skill to a background agent.** It needs the user at each approval.
 6. **Plain words.** No ids in the text. Show dates as `MM/DD/YYYY`. Use the type as the unit:
    options, RSUs, shares or units.
-7. **Only these vesting reads.** Never call `cap_table__get__grant_vesting`,
-   `cap_table__get__rsu_vesting` or `cap_table__get__certificate_vesting`.
+7. **Only these vesting reads.** Never call `cap_table__get__security` or
+   `cap_table__get__certificate_vesting`.
 
 ## Calls
 

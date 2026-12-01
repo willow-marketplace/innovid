@@ -4,7 +4,7 @@ description: "Track who still needs to sign witness and spousal consent forms. S
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.122.11</carta-plugin>
+<carta-plugin>carta-cap-table:6.124.8</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 

@@ -4,7 +4,7 @@ description: "Build a custom cap table report as a table, Excel file or interact
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.122.11</carta-plugin>
+<carta-plugin>carta-cap-table:6.124.8</carta-plugin>
 
 # Custom Reports
 
@@ -151,7 +151,7 @@ Run each script only in the one-line form shown below, as its own command: write
    ```
    The `detail: "minimal"` response shape is `{ data: { count, results: [...], ... }, meta }`. If `data.results` is empty or the call fails with an error that is not a company error, set `_phantom_label_<corporation_id>` to `null` — the corporation has no CBUs; step 1 takes the id from `meta.company`, or from its `list_accounts` fallback when the response has none.
 
-   If `data.results` is non-empty, call `read_tool({"name": "cap_table__get__option_plans", "arguments": { corporation_id }})`. If this call fails for any reason (403, 404, network error, or unexpected response shape), set `_phantom_label_<corporation_id>` to `"Phantom Equity"` and continue — do not surface the error to the user. On success, look for any plan whose name suggests a phantom equity instrument (e.g. contains "Phantom", "PIU", "CBU", or similar). Use that plan's `name` field as `_phantom_label_<corporation_id>` if it differs from generic values like "Cash Bonus Units Plan". If no distinctive name is found, set `_phantom_label_<corporation_id>` to `"Phantom Equity"` as the fallback.
+   If `data.results` is non-empty, call `read_tool({"name": "cap_table__list__equity_plans", "arguments": { corporation_id, size: 100 }})`. If this call fails for any reason (403, 404, network error, or unexpected response shape), set `_phantom_label_<corporation_id>` to `"Phantom Equity"` and continue — do not surface the error to the user. On success, look for any plan whose name suggests a phantom equity instrument (e.g. contains "Phantom", "PIU", "CBU", or similar). Use that plan's `name` field as `_phantom_label_<corporation_id>` if it differs from generic values like "Cash Bonus Units Plan". If no distinctive name is found, set `_phantom_label_<corporation_id>` to `"Phantom Equity"` as the fallback.
 
    Key per-corporation using `_phantom_label_<corporation_id>` (e.g. `_phantom_label_12345`) so multi-corporation flows each have their own label without collision.
 
@@ -267,14 +267,14 @@ Run each script only in the one-line form shown below, as its own command: write
 
    **Infer company size from the stakeholder count.** After resolving `corporation_id` in Step 1, call:
    ```
-   read_tool({"name": "cap_table__get__stakeholders", "arguments": { corporation_id }})
+   read_tool({"name": "cap_table__list__stakeholders", "arguments": { corporation_id, size: 1 }})
    ```
-   The default (summary) response shape is `{ count: N, by_type: {...} }`. Use `count` as the size signal. If a stakeholder call without a `search` filter was already made this session, reuse the cached `count` rather than calling again.
+   `summary.count` is the number of stakeholders on the cap table (the top-level `count` is only the rows on this page). Use `summary.count` as the size signal. If a stakeholder list call without a `search` filter was already made this session, reuse its `summary.count` rather than calling again.
 
-   Branch the message based on `count`:
+   Branch the message based on `summary.count`:
 
-   - **Fast path (`count` < 50):** "Fetching your **{Report Type}** for {Company} — this usually takes under 30 seconds. I'll show a preview as soon as it's available, then load the full dataset once it's ready."
-   - **Slow path (`count` ≥ 50):** "Fetching your **{Report Type}** for {Company} — this may take a minute or more for larger cap tables. I'll show a preview as soon as it's available, then load the full dataset once it's ready."
+   - **Fast path (`summary.count` < 50):** "Fetching your **{Report Type}** for {Company} — this usually takes under 30 seconds. I'll show a preview as soon as it's available, then load the full dataset once it's ready."
+   - **Slow path (`summary.count` ≥ 50):** "Fetching your **{Report Type}** for {Company} — this may take a minute or more for larger cap tables. I'll show a preview as soon as it's available, then load the full dataset once it's ready."
 
    Do not skip this message. Emit it as your last output before any `Agent` tool call in step 4.
 

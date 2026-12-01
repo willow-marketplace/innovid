@@ -2,10 +2,13 @@
   "name": "canva",
   "version": "1.1.0",
   "description": "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server.",
-  "updatedAt": "2026-11-26T00:01:47.412Z",
+  "updatedAt": "2026-12-01T12:01:51.134Z",
   "author": {
+    "url": "https://www.canva.com/",
     "name": "Canva"
   },
+  "homepage": "https://www.canva.com/developers/",
+  "repository": "https://github.com/canva-sdks/canva-skills",
   "keywords": [
     "canva",
     "design",

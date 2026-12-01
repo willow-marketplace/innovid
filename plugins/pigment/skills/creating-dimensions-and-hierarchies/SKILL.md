@@ -51,6 +51,7 @@ Some examples:
 
 The leaf dimension of a hierarchy MUST have a propery dimension for every level of the hierarchy, allowing for easy page filtering.
 
+
 ### Set Unique Properties for Imports and API
 
 Every dimension list requires **at least one unique property** for item identification.

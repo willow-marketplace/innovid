@@ -2,6 +2,6 @@
   "name": "datarobot-agent-skills",
   "version": "1.30.0",
   "description": "DataRobot skills for AI/ML workflows — model training, deployment, predictions, feature engineering, monitoring, explainability, data preparation, App Framework CI/CD, and external agent monitoring.",
-  "updatedAt": "2026-11-26T00:02:10.353Z",
+  "updatedAt": "2026-12-01T12:02:16.280Z",
   "skills": "./skills/"
 }

@@ -282,6 +282,26 @@ Here is a full JSON schema for the theme syntax:
 ```
 allOf:
     - properties:
+        chrome:
+            additionalProperties: false
+            description: Border and font tokens for the dashboard's chrome, which is the navigation bar of an embedded dashboard, the filter bar, the filter pills and the AI panel. Their colors are set in `light` and `dark`.
+            properties:
+                border_width:
+                    description: Width of the chrome's borders, from `0px` to `8px`. Defaults to `1px`.
+                    type:
+                        - string
+                        - integer
+                font_size:
+                    description: Font size of the chrome's labels, from `10px` to `20px`. Defaults to each label's own size.
+                    type:
+                        - string
+                        - integer
+                font_weight:
+                    description: Font weight of the chrome's labels, from 100 to 900. Defaults to each label's own weight.
+                    type:
+                        - string
+                        - integer
+            type: object
         colors:
             additionalProperties: true
             description: Color palette for the theme
@@ -313,6 +333,39 @@ allOf:
                         type: string
                     description: CSS variables for the dark theme, as a map from variable name to value. See [Variables](/reference/project-files/themes#variables) for the supported names. A variable can also be set directly in `dark`, next to `primary`; if it is set in both places, the value under `variables` is used.
                     type: object
+            type: object
+        font:
+            additionalProperties: false
+            description: Font for the text of the dashboard, including its charts, filter bar and AI panel. Rill Cloud's own navigation outside the dashboard keeps Rill's font.
+            properties:
+                family:
+                    description: A single font family name such as `Brand Sans`, or a generic family such as `system-ui`. Rill falls back to its default font while the font loads or if it is unavailable.
+                    type: string
+                files:
+                    description: Font files that provide the family. Without files, the font must be installed on the viewer's device.
+                    items:
+                        additionalProperties: false
+                        properties:
+                            path:
+                                description: Path of a `.woff2`, `.woff`, `.ttf` or `.otf` file, relative to the project root. It must be inside the project's `public` folder (or another of the `public_paths` in `rill.yaml`).
+                                type: string
+                            style:
+                                description: Font style the file provides. Defaults to `normal`.
+                                enum:
+                                    - normal
+                                    - italic
+                                type: string
+                            weight:
+                                description: Font weight the file provides, from 1 to 1000. Use a range such as `100 900` for a variable font. Defaults to `400`.
+                                type:
+                                    - string
+                                    - integer
+                        required:
+                            - path
+                        type: object
+                    type: array
+            required:
+                - family
             type: object
         light:
             description: Light theme color configuration
@@ -402,6 +455,20 @@ examples:
         kpi-positive: '#16a34a'
         primary: '#6366f1'
         secondary: '#8b5cf6'
+      type: theme
+    - chrome:
+        border_width: 2px
+        font_weight: 600
+      font:
+        family: Brand Sans
+        files:
+            - path: public/BrandSans-Regular.woff2
+              weight: 400
+            - path: public/BrandSans-Bold.woff2
+              weight: 700
+      light:
+        primary: '#4F46E5'
+        secondary: '#8B5CF6'
       type: theme
 id: themes
 title: Theme YAML

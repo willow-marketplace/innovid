@@ -552,6 +552,12 @@ allOf:
                         type: string
                 type: object
             type: array
+        base_time_grain:
+            description: 'Optional time grain the base table stores `timeseries` at, for example `day` for a Druid datasource ingested with a day query granularity. It declares that every row''s timestamp is on a boundary of this grain in `base_time_zone`. Rollup routing rounds query time bounds up to the next boundary, so a time range that starts or ends inside a day can still use a day rollup. Rill only checks that the base table''s earliest and latest timestamps are on a boundary, and skips that check when `data_time_range` is set; if other rows are not on a boundary, queries routed to a rollup return wrong results. Week boundaries start on `first_day_of_week`. Quarter and year boundaries are calendar quarters and years starting in January, regardless of `first_month_of_year`; for fiscal quarters or years whose boundaries all fall on the first day of a calendar month, use `month`, and otherwise `day` if every timestamp is at local midnight. The valid values are: millisecond, second, minute, hour, day, week, month, quarter, year'
+            type: string
+        base_time_zone:
+            description: IANA time zone of the `base_time_grain` boundaries (e.g. America/New_York). Defaults to UTC. Requires `base_time_grain`.
+            type: string
         cache:
             description: |
                 Enable caching of query results for metrics views backed by externally-managed tables (e.g. in Snowflake, BigQuery). These settings have no effect for metrics views backed by Rill models (where queries are automatically cached and invalidated when the model is refreshed).
