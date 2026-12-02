@@ -6,7 +6,7 @@
 
 | Table | Purpose |
 |---|---|
-| `FUND_ADMIN.FUNDS` | Fund metadata: entity type, legal structure, vintage/formation date, investment strategy, fund size, firm. Funds formed after the reporting date are excluded; Query 5 lists them. |
+| `FUND_ADMIN.FUNDS` | Fund metadata: entity type, legal structure, vintage/formation date, investment strategy, fund size, firm. Funds formed after the reporting date, and entities with no onboarding status, are not placed; Query 5 lists them. |
 | `FUND_ADMIN.JOURNAL_ENTRIES` | Balance sheet: cash, cost of investment, unrealized G/L, other assets, borrowings (all account types) |
 | `FUND_ADMIN.MONTHLY_NAV_CALCULATIONS` | Fund-level NAV (LP/GP split), unfunded commitments, cumulative and annual contributions/distributions |
 | `FUND_ADMIN.PARTNER_MONTHLY_NAV_CALCULATIONS` | **Partner-level point-in-time** NAV and active membership per fund at month-end. Use this for any reporting-date investor count or NAV breakdown. |
@@ -29,11 +29,11 @@
 | Regulatory AUM | Computed | Gross Assets + Unfunded Commitments | Item 5.D, 5.F |
 | Net Asset Value | MONTHLY_NAV_CALCULATIONS | ending_total_nav | Sched D §7.B.(1): NAV; Form PF |
 | # Beneficial Owners (per fund) | PARTNER_MONTHLY_NAV_CALCULATIONS | distinct partner_id at month_end_date | Sched D §7.B.(1) Q.13 |
-| # Beneficial Owners (firm) | Query 3 firm_aggregates | distinct partner_id across funds | Item 5.D, 5.H — firm-level distinct LP count |
-| % Non-US Persons (firm) | Query 3 firm_aggregates | partner_country bucketed, distinct partner_id | Item 5.H |
-| LP NAV, US LP NAV, non-US LP NAV, % non-US LP NAV (per currency) | Query 4 lp_nav_by_currency | partner NAV summed only within one fund reporting currency | Item 5.H |
+| # LP records (firm) | Query 3 firm_aggregates | distinct partner_id across funds; an investor in several funds usually has a different partner_id in each, so this is an upper bound on distinct investors | Item 5.D, 5.F.(3) — firm-level LP count |
+| % Non-US Persons (firm) | Query 3 firm_aggregates | partner_country bucketed, distinct partner_id | Item 5.F.(3) |
+| LP NAV, US LP NAV, non-US LP NAV, % non-US LP NAV (per currency) | Query 4 lp_nav_by_currency | partner NAV summed only within one fund reporting currency | Item 5.F.(3) |
 | Fund Formation Date | FUNDS | vintage_date | Sched D §7.B.(1) Q.6 |
-| Funds left out (name, formation date) | Query 5 | vintage_date after the reporting date | Named to the user; not in the filing files |
+| Funds not placed (name, formation date, reason) | Query 5 | vintage_date after the reporting date, or empty is_onboarding | Named to the user; not in the filing files |
 | Legal Structure | FUNDS | legal_structure | Sched D §7.B.(1) organizational form |
 | Fund Type | FUNDS | investment_strategy_code | Sched D §7.B.(1) fund type classification |
 
@@ -41,13 +41,19 @@
 
 Use `effective_date` (accounting date) from `JOURNAL_ENTRIES`. The datashare table already filters to posted, non-deleted entries — **do not** add an additional `posted_date <= reporting_date` filter, as it will exclude valid backdated entries and misalign with the Carta balance sheet.
 
-### Fund Universe — Only Funds Formed By the Reporting Date
+### Fund Universe — Funds in the Filing, Funds Left Out, Funds Not Placed
 
-Queries 1–4 keep a fund in their `funds` CTE only when `vintage_date <= reporting_date`, so a fund formed after the reporting date appears in none of their results: not as a Schedule D §7.B.(1) row, not in the fund count, and not in the firm-level LP counts or LP NAV. Run as of 2025-12-31, a fund formed in 2026 is left out.
+Every query reads `Fund` and `SPV` entities from `FUND_ADMIN.FUNDS`, and they fall into three groups:
+
+1. **In the filing** (Queries 1–4): `is_onboarding = FALSE` and `vintage_date` is empty or on or before the reporting date. A fund formed after the reporting date appears in none of their results: not as a Schedule D §7.B.(1) row, not in the fund count, and not in the firm-level LP counts or LP NAV. Run as of 2025-12-31, a fund formed in 2026 is left out.
+2. **Left out for its date** (Query 5, `formed_after_reporting_date`): `is_onboarding = FALSE` and `vintage_date` after the reporting date.
+3. **Not placed because its onboarding status is empty** (Query 5, `onboarding_status_unknown`): `is_onboarding` is `NULL`. Queries 1–4 skip these. Such entities are often wholly-owned subsidiary vehicles that roll up into a parent fund and are not on the filing, so the skill never adds them; it names each one and the user decides.
+
+An entity flagged as onboarding (`is_onboarding = TRUE`) is in none of the groups and is never listed.
 
 `vintage_date` is the formation date shown as "Formation date" in the outputs. A fund with no `vintage_date` is kept, because Carta cannot say it was formed after the reporting date, and its formation date shows as `—`. The skill names every such fund to the user, with or without data, says it is counted in the filing (its Schedule D section, one Item 5.F account and one Item 5.D client), and leaves the decision to them: Form ADV asks for each private fund the firm advises, with no exception for a fund that has no investment activity. Keep the predicate identical across Queries 1–4 so they describe the same set of funds.
 
-**The user is told about every fund that was left out.** Query 5 returns each one with its `vintage_date`, and the skill names every row to the user when it delivers the filing. `vintage_date` is the GL vintage date, which can be later than the fund's legal formation, so a left-out fund may belong in the filing. If one belongs in the filing, its vintage date in Carta must be corrected and the filing run again.
+**The user is told about every row Query 5 returns.** The skill names each one when it delivers the filing. `vintage_date` is the GL vintage date, which can be later than the fund's legal formation, so a fund left out for its date may belong in the filing. If one belongs in the filing, its vintage date in Carta must be corrected and the filing run again.
 
 ### Point-in-Time vs. Snapshot — Rule of Thumb
 
@@ -258,6 +264,8 @@ portfolio_summary AS (
 fund_detail AS (
     SELECT
         '7.B.(1) Fund Detail'                                                           AS form_adv_section,
+        -- The generators match each fund to its Query 2 row by this id.
+        f.fund_uuid,
         f.fund_name,
         -- Per-fund reporting currency. Every amount in this row is denominated in it.
         -- NULL means the fund admin hasn't set a currency in Carta — surface as-is so
@@ -351,7 +359,7 @@ Produces **per-fund** investor counts, US vs. non-US breakdown, and owner-type d
 
 > **Point-in-time:** This rewrite uses `PARTNER_MONTHLY_NAV_CALCULATIONS` to determine which partners were active as of `reporting_date`, instead of the current-snapshot `PARTNER_DATA.is_active` flag. Per-partner NAV is also pulled from PMN (`ending_total_nav`) at reporting date, not from `PARTNER_DATA.total_net_asset_balance` which is current.
 >
-> **Entity-type buckets are mutually exclusive.** Each LP falls into exactly one bucket (first match wins, in priority order: pension → trust/foundation → individual → other fund → corporate → uncategorized). This prevents the percentages in Schedule D §7.B.(1) Q.16 from summing to >100%.
+> **Entity-type buckets are mutually exclusive and count LPs only.** Each LP falls into exactly one bucket from Carta's `partner_entity_type` code (a code that is not listed, or none, is `uncategorized`, and both files show that bucket so the buckets add up to the LP count). GPs are not counted in any bucket. This prevents the percentages in Schedule D §7.B.(1) Q.16 from summing to >100%. Individuals include joint accounts, IRAs, estates and trusts of individuals, including Australian family, bare and testamentary trusts (Form ADV Item 5.D counts them as individuals); the buckets are an approximation for the filer to verify.
 >
 > **Country detection caveat:** `partner_country` is user-entered. Always spot-check before filing. Partners with no country on file are surfaced separately.
 
@@ -395,22 +403,29 @@ partner_classified AS (
         pd.partner_country,
         pd.partner_entity_type,
         pd.total_capital_commitment_amount_current,
-        -- Mutually-exclusive entity bucket (priority: most-specific first).
+        -- Mutually-exclusive entity bucket from Carta's partner_entity_type codes (Form ADV Item 5.D counts
+        -- joint accounts, IRAs, estates and trusts of individuals as individuals). A code not listed, or no
+        -- code, is 'uncategorized'.
         CASE
-            WHEN UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%PENSION%'
-              OR UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%RETIREMENT%'
-              OR UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%401%'
-              OR UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%ERISA%'    THEN 'pension_plan'
-            WHEN UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%TRUST%'
-              OR UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%FOUNDATION%'
-              OR UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%ENDOWMENT%' THEN 'trust_foundation'
-            WHEN UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%INDIVIDUAL%'
-              OR UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%NATURAL PERSON%' THEN 'individual'
-            WHEN UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%FUND OF FUNDS%'
-              OR UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%FUND%'      THEN 'other_fund'
-            WHEN UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%LLC%'
-              OR UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%CORP%'
-              OR UPPER(COALESCE(pd.partner_entity_type, '')) LIKE '%INC%'        THEN 'corporate'
+            WHEN LOWER(TRIM(pd.partner_entity_type)) IN (
+                'employee_benefit_plan_trustee_directed', 'employee_benefit_plan_self_directed',
+                'au_superannuation_fund', 'au_govt_super_fund')                    THEN 'pension_plan'
+            WHEN LOWER(TRIM(pd.partner_entity_type)) IN (
+                'individual', 'joint_spouses', 'joint_other', 'estate', 'individual_retirement_account',
+                'personal_trust_taxable_to_grantor', 'personal_trust_other', 'personal_trust_non_grantor_trust',
+                'au_family_trust', 'au_bare_trust', 'au_testamentary_trust')       THEN 'individual'
+            WHEN LOWER(TRIM(pd.partner_entity_type)) IN (
+                'private_tax_exempt_foundation', 'tax_exempt_endowment', 'charitable_trust',
+                'other_tax_exempt_organization')                                   THEN 'trust_foundation'
+            WHEN LOWER(TRIM(pd.partner_entity_type)) IN (
+                'fund_of_funds', 'au_unit_trust', 'au_wholesale_scheme', 'au_registered_scheme')
+                                                                                   THEN 'other_fund'
+            WHEN LOWER(TRIM(pd.partner_entity_type)) IN (
+                'corporation_c', 'corporation_s', 'llc_single_member', 'llc_single_member_natural_person',
+                'llc_single_member_entity_member', 'llc_taxed_as_partnership', 'llc_taxed_as_s_corporation',
+                'llc_taxed_as_c_corporation', 'business_entity_other', 'partnership',
+                'family_partnership_partnership_or_llc', 'au_proprietary_company',
+                'au_public_company')                                               THEN 'corporate'
             ELSE 'uncategorized'
         END AS entity_bucket
     FROM partner_pit pp
@@ -458,7 +473,7 @@ SELECT
             THEN pc.partner_id END), 0),
     1)                                                                     AS pct_non_us_lp_investors,
 
-    -- Point-in-time NAV by US vs. Non-US (Item 5.H input)
+    -- Point-in-time NAV by US vs. Non-US (Item 5.F.(3) input)
     ROUND(SUM(CASE
         WHEN pc.is_limited_partner
             AND UPPER(TRIM(pc.partner_country)) NOT IN (
@@ -485,12 +500,12 @@ SELECT
     1)                                                                     AS pct_non_us_lp_nav,
 
     -- Mutually-exclusive entity type buckets (each LP counted once)
-    COUNT(DISTINCT CASE WHEN pc.entity_bucket = 'individual'       THEN pc.partner_id END) AS individual_investors,
-    COUNT(DISTINCT CASE WHEN pc.entity_bucket = 'trust_foundation' THEN pc.partner_id END) AS trust_foundation_investors,
-    COUNT(DISTINCT CASE WHEN pc.entity_bucket = 'corporate'        THEN pc.partner_id END) AS corporate_investors,
-    COUNT(DISTINCT CASE WHEN pc.entity_bucket = 'pension_plan'     THEN pc.partner_id END) AS pension_plan_investors,
-    COUNT(DISTINCT CASE WHEN pc.entity_bucket = 'other_fund'       THEN pc.partner_id END) AS fund_investors,
-    COUNT(DISTINCT CASE WHEN pc.entity_bucket = 'uncategorized'    THEN pc.partner_id END) AS uncategorized_investors,
+    COUNT(DISTINCT CASE WHEN pc.is_limited_partner AND pc.entity_bucket = 'individual'       THEN pc.partner_id END) AS individual_investors,
+    COUNT(DISTINCT CASE WHEN pc.is_limited_partner AND pc.entity_bucket = 'trust_foundation' THEN pc.partner_id END) AS trust_foundation_investors,
+    COUNT(DISTINCT CASE WHEN pc.is_limited_partner AND pc.entity_bucket = 'corporate'        THEN pc.partner_id END) AS corporate_investors,
+    COUNT(DISTINCT CASE WHEN pc.is_limited_partner AND pc.entity_bucket = 'pension_plan'     THEN pc.partner_id END) AS pension_plan_investors,
+    COUNT(DISTINCT CASE WHEN pc.is_limited_partner AND pc.entity_bucket = 'other_fund'       THEN pc.partner_id END) AS fund_investors,
+    COUNT(DISTINCT CASE WHEN pc.is_limited_partner AND pc.entity_bucket = 'uncategorized'    THEN pc.partner_id END) AS uncategorized_investors,
 
     -- Capital commitment totals (snapshot — committed amount does not vary point-in-time)
     ROUND(SUM(CASE WHEN pc.is_limited_partner
@@ -514,15 +529,17 @@ ORDER BY f.fund_name
 
 ---
 
-### Query 3 — Firm-Level Aggregates (Distinct LP Count, US/Non-US)
+### Query 3 — Firm-Level Aggregates (LP Record Count, US/Non-US)
 
-Returns **one row** of firm-wide distinct-partner counts for Items 5.D and 5.H. Run after Query 1 and Query 2. The artifact generators must read these values from `firm_aggregates` in the JSON data file rather than summing per-fund counts, which counts a partner committed to multiple funds once per fund.
+Returns **one row** of firm-wide partner-record counts for Items 5.D and 5.F.(3). Run after Query 1 and Query 2. The artifact generators must read these values from `firm_aggregates` in the JSON data file rather than summing per-fund counts, which counts a partner committed to multiple funds once per fund.
 
 This query returns counts only. Partner NAV is an amount, and funds report in different currencies, so NAV is never summed across funds here — Query 4 returns it per currency.
 
 > **Point-in-time:** Same as Query 2 — membership is pulled from `PARTNER_MONTHLY_NAV_CALCULATIONS` at `reporting_date`.
 >
-> **Country deduplication:** A partner committed to multiple funds appears once per fund in PMN. For firm-level distinct counts we collapse to one row per `partner_id` using `MAX(partner_country)` (firms generally have consistent country data per partner; if not, the value reviewed should be flagged).
+> **Counts are partner records, not investors.** In real-firm test runs `partner_id` belonged to a single fund at six of seven firms, so the same investor in two funds is two partner records and the counts are an upper bound on distinct investors (by 4% to 45% in those runs). The guide and the Excel file label them as LP records.
+>
+> **Country deduplication:** A partner committed to multiple funds appears once per fund in PMN. For firm-level counts we collapse to one row per `partner_id` using `MAX(partner_country)` (firms generally have consistent country data per partner; if not, the value reviewed should be flagged).
 
 ```sql
 WITH
@@ -564,7 +581,7 @@ firm_lp_universe AS (
 )
 
 SELECT
-    -- Distinct LP counts (dedup across funds — the bug this fix addresses)
+    -- LP record counts: one per partner_id across the funds in scope
     COUNT(DISTINCT partner_id)                                                 AS total_lp_investors,
     COUNT(DISTINCT CASE
         WHEN UPPER(TRIM(partner_country)) IN (
@@ -598,9 +615,9 @@ WHERE is_limited_partner  -- orphan PMN rows (no PARTNER_DATA match) and confirm
 
 ---
 
-### Query 4 — LP NAV by Currency (Item 5.H NAV)
+### Query 4 — LP NAV by Currency (Item 5.F.(3) NAV)
 
-Returns **one row per fund reporting currency** with LP NAV, US, non-US and no-country LP NAV, and the non-US share of LP NAV for Item 5.H. Run after Query 3. Funds can report in different currencies and Carta does not convert them, so partner NAV is summed **only within one currency**, never across currencies. The generators read the rows from `lp_nav_by_currency` in the JSON data file.
+Returns **one row per fund reporting currency** with LP NAV, US, non-US and no-country LP NAV, and the non-US share of LP NAV for Item 5.F.(3). Run after Query 3. Funds can report in different currencies and Carta does not convert them, so partner NAV is summed **only within one currency**, never across currencies. The generators read the rows from `lp_nav_by_currency` in the JSON data file.
 
 > **Shares Query 3's logic.** Point-in-time membership, the LEFT JOIN to `PARTNER_DATA`, the `MAX(partner_country)` collapse, the US country list and the `is_limited_partner` filter match Query 3. Query 4 adds the `reporting_currency` column on `funds` and groups by it, so a partner's NAV is summed across the funds that share one currency.
 >
@@ -672,9 +689,16 @@ ORDER BY reporting_currency
 
 ---
 
-### Query 5 — Funds Left Out (Formed After the Reporting Date)
+### Query 5 — Funds Not Placed (Formed After the Reporting Date, or Onboarding Status Empty)
 
-Returns **one row per fund** that Queries 1–4 leave out because its `vintage_date` is after the reporting date, with its name and `vintage_date`. Run after Query 4. It uses the same `Fund`/`SPV` and `is_onboarding` filter as their `funds` CTE, with the date test reversed, so a fund is in exactly one of the two sets. A fund with no `vintage_date` is never returned: Queries 1–4 keep it. No rows is the normal case and means no fund was left out. These rows are not part of the data file; the skill names them to the user in chat.
+Returns **one row per Fund/SPV entity** that Queries 1–4 do not place in the filing, with its name, `vintage_date` and a `reason`. Run after Query 4. It uses the same `Fund`/`SPV` filter as their `funds` CTE and has two kinds of row:
+
+- `formed_after_reporting_date`: `is_onboarding` is `FALSE` and `vintage_date` is after the reporting date, the date test reversed from Queries 1–4.
+- `onboarding_status_unknown`: `is_onboarding` is empty (`NULL`), whatever the `vintage_date`. Queries 1–4 test `is_onboarding = FALSE`, which a `NULL` never meets, so they skip these entities. They are often wholly-owned subsidiary vehicles that roll up into a parent fund, so they may not belong on the filing; the user decides.
+
+A fund with `is_onboarding = FALSE` and no `vintage_date` is never returned: Queries 1–4 keep it. An entity flagged as onboarding (`is_onboarding = TRUE`) is never listed. No rows is the normal case. These rows are not part of the data file; the skill names them to the user in chat.
+
+The `OR` and `CASE` below stand in for a `UNION`: the data warehouse rejects set operations in CTEs (see Query 1).
 
 ```sql
 WITH
@@ -682,20 +706,28 @@ constants AS (
     SELECT LAST_DAY('{reporting_date}'::DATE) AS reporting_date
 )
 
-SELECT f.fund_name, f.vintage_date
+SELECT
+    f.fund_name,
+    f.vintage_date,
+    CASE
+        WHEN f.is_onboarding IS NULL THEN 'onboarding_status_unknown'
+        ELSE 'formed_after_reporting_date'
+    END AS reason
 FROM FUND_ADMIN.FUNDS f
 CROSS JOIN constants c
 WHERE f.entity_type_name IN ('Fund', 'SPV')
-  AND f.is_onboarding = FALSE
-  AND f.vintage_date > c.reporting_date
-ORDER BY f.vintage_date, f.fund_name
+  AND (
+        f.is_onboarding IS NULL
+        OR (f.is_onboarding = FALSE AND f.vintage_date > c.reporting_date)
+      )
+ORDER BY reason, f.vintage_date, f.fund_name
 ```
 
 ---
 
 ### Query 6 — LP Detail (Who Is Behind the US, Non-US and No-Country Figures)
 
-Returns **one row per LP per fund reporting currency**: the investor's name, the country on file, its Item 5.H group in that currency (`residency`, which matches Query 4) and across the whole firm (`firm_residency`, which matches Query 3), and its LP NAV in that currency. The filing guide lists these rows under the Item 5.H count and NAV tables so the filer can see which investors make up each figure. Run after Query 4. The generators read the rows from `lp_detail` in the JSON data file.
+Returns **one row per LP per fund reporting currency**: the investor's name, the country on file, its Item 5.F.(3) group in that currency (`residency`, which matches Query 4) and across the whole firm (`firm_residency`, which matches Query 3), and its LP NAV in that currency. The filing guide lists these rows under the Item 5.F.(3) count and NAV tables so the filer can see which investors make up each figure. Run after Query 4. The generators read the rows from `lp_detail` in the JSON data file.
 
 > **Shares Query 3's and Query 4's logic.** Same fund set, point-in-time membership, `MAX(partner_country)` collapse, US country list and `is_limited_partner` filter. `residency` settles the country within one currency, so for each currency the rows add up to Query 4's `us_lp_nav`, `non_us_lp_nav` and `no_country_lp_nav`. `firm_residency` settles it once across every fund in scope, like Query 3, so counting each investor once by `firm_residency` gives Query 3's `us_lp_investors`, `non_us_lp_investors` and `lp_investors_no_country_on_file`. An investor whose country on file differs between funds in different currencies can have a different `residency` in each currency but has one `firm_residency`.
 >

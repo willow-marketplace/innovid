@@ -1,8 +1,8 @@
 {
   "name": "sentry",
-  "version": "1.4.6",
+  "version": "1.4.8",
   "description": "Sentry Plugin for Claude Code to help with debugging including MCP and skill capabilities.",
-  "updatedAt": "2026-12-01T12:02:22.544Z",
+  "updatedAt": "2026-12-02T00:02:29.097Z",
   "author": {
     "name": "Sentry"
   },

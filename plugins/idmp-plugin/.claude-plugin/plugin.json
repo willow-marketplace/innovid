@@ -2,7 +2,7 @@
   "name": "idmp-plugin",
   "version": "1.0.0",
   "description": "TDengine IDMP plugin with packaged skills for discovery, schema inspection, and safe operational workflows.",
-  "updatedAt": "2026-12-01T12:02:29.745Z",
+  "updatedAt": "2026-12-02T00:01:56.391Z",
   "author": {
     "name": "TAOS Data",
     "email": "it@taosdata.com"

@@ -4,7 +4,7 @@ description: Give a company's ASC 718 stock comp (SBC) expense for a period from
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.8</carta-plugin>
+<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 

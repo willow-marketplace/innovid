@@ -29,6 +29,8 @@ Use [BLS_Occupational_Wage_Data](https://govtribe.com/docs/govtribe-for-agents/t
 
 Use [Search_GSA_Labor_Rates](https://govtribe.com/docs/govtribe-for-agents/tools/search-gsa-labor-rates-mcp-tool) when Schedule comparisons help. Match category, qualifications, worksite, clearance, contract and rate year; avoid averaging unrelated roles or treating sibling years as independent comparables. These are published ceilings, not wages or demonstrated task-order winning rates. Establish applicability and the same rate basis before interpreting a difference as ceiling headroom or compliance. For awarded labor evidence, use [Comparable Prices and Cost Drivers](comparable-prices-and-cost-drivers.md) and match the actual service unit and scope.
 
+If an exact GSA Schedule labor category returns no match, report that GovTribe found no matching rate for the requested category, contract, SIN and rate year. Limit claims about the underlying price list to what you verify in the source. You can name a nearby category when useful. Quote its rates only when the user requests alternatives, and retain the requested contract, SIN and year unless the user changes them.
+
 ## 4. Check historical labor footprint where relevant
 
 Use [Search_Service_Contract_Inventory](https://govtribe.com/docs/govtribe-for-agents/tools/search-service-contract-inventory-mcp-tool) for reported hours, FTEs and workshare tied to the relevant award, vendor, buyer and fiscal year. Check documented coverage before comparing years or interpreting missing records.

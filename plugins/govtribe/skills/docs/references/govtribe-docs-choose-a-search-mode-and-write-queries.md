@@ -8,12 +8,33 @@ Use this guide when a GovTribe MCP search request needs a free-text `query` valu
 
 ## Choose a mode
 
+Pass a federal contract notice’s GovTribe ID to `Search_Government_Files` in `federal_contract_opportunity_ids` to find solicitation attachments, including a performance work statement (PWS) or sources-sought notice. No text query is needed.
+
 | Mode | Use for | Query style |
 | --- | --- | --- |
+| auto, when offered | Default for new topical text searches. Both keyword and semantic matches contribute to relevance. | Plain language, or a Boolean expression when every result must satisfy the specified terms. |
 | `keyword` | Names, identifiers, exact phrases, literal term overlap, and supported keyword operators. | Search terms, quoted phrases, and supported simple-query operators. |
 | `semantic` | Conceptual discovery when the user cares about meaning more than exact words. | Plain-language intent, with a few useful synonyms or paraphrases when they improve recall. |
 
-If the selected tool does not list `search_mode`, omit it and use keyword-style query construction. Use keyword mode when an exact number, code, name, or phrase must match. Use semantic mode when the query is mainly about finding related records or discovering records that may use different terminology.
+Omit `search_mode` to use the default, or send `null` if the tool schema requires the field. Tools without Auto default to Keyword.
+
+On tools that offer `_score`, text searches default to relevance, even within a date range. To request newest first, choose a supported date sort.
+
+### Choose the result order
+
+For a topical search, keep the best matches first with Relevance. It is the default for text searches on tools that offer `_score`. In a public MCP call, omit `sort`, send `"sort": null`, or specify `{"key": "_score", "direction": "desc"}`. The strict GovTribe AI tool requires the `sort` property. Send `null` there for the same default.
+
+This public MCP call to `Search_Federal_Contract_Opportunities` finds matching opportunities posted in the last 90 days.
+
+```json
+{
+  "query": "facility modernization",
+  "posted_date": {"from": "now-90d/d", "to": "now/d"},
+  "sort": {"key": "_score", "direction": "desc"}
+}
+```
+
+If the user asks for the newest matching notices first, keep the same query and date range and change the sort to `{"key": "postedDate", "direction": "desc"}`. For a highest-value list, choose the value sort offered by the selected tool. The server applies the requested order before returning the page. For filter-only searches, use null or omit the sort where allowed to keep the tool’s usual order. `Search_Activity` uses its timestamp for timeline order.
 
 ## Keyword search
 

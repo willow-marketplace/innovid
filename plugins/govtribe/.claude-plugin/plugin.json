@@ -1,8 +1,8 @@
 {
   "name": "govtribe",
-  "version": "1.2.1",
+  "version": "1.3.1",
   "description": "GovCon research and capture",
-  "updatedAt": "2026-12-01T12:02:26.979Z",
+  "updatedAt": "2026-12-02T00:01:54.515Z",
   "author": {
     "name": "Government Executive Media Group LLC"
   },
@@ -19,7 +19,7 @@
     "grants",
     "state and local"
   ],
-  "displayName": "GovTribe Skills",
+  "displayName": "GovTribe",
   "skills": "./skills/",
   "mcpServers": {
     "govtribe": {

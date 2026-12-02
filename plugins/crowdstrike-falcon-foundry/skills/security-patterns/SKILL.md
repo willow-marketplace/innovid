@@ -50,7 +50,7 @@ foundry auth roles create --name "Analyst" --permissions "myapp:access" --descri
 
 That makes a second role carrying already-created permission keys; it does NOT create a new permission. Use it only when you deliberately want a role separate from the one `permissions create` already made — never to "add" the role from step 1.
 
-**3. Artifact gates** — pass `--permissions "myapp:access"` to `collections create`, `functions create`, `ui pages create`, `ui extensions create`, or `ui navigation add` (CLI 2.1.2), or add the permission **key** to the `permissions:` list the CLI already wrote on an existing artifact ([docs](https://docs.crowdstrike.com/access?ft:originId=w88f0d03)). Edit only that list; leave the generated `path`, `entrypoint`, and `ref` values alone. The page gate is what blocks access; a gate on the navigation link only hides the menu entry (Foundry checks roles on pages, not links), so set both:
+**3. Artifact gates** — pass `--permissions "myapp:access"` to `collections create`, `functions create`, `ui pages create`, `ui extensions create`, or `ui navigation add` (CLI 2.1.2), or add the permission **key** to the `permissions:` list the CLI already wrote on an existing artifact ([docs](https://docs.crowdstrike.com/access?ft:originId=w88f0d03)). Edit only that list; leave the generated `path`, `entrypoint`, and `ref` values alone. The page gate is what blocks access; a gate on the navigation link only affects the menu, and a user without the role can still open the page by URL (Foundry checks roles on pages, not links), so set both:
 
 ```yaml
 ui:
@@ -71,6 +71,12 @@ collections:
     schema: collections/app_config.json
     permissions: [ "myapp:access" ]
 ```
+
+**Gate a function per handler.** Put the key in a handler's `permissions:` list (`functions[].handlers[].permissions`). The gateway checks it before the function runs: a user without the role gets HTTP `403` `not authorized to run the capability` and no execution starts, whether the page calls the handler or someone sends the same request to `/faas-gateway/entities/execution/v1` themselves. So an app can stay open to everyone and gate only its write handlers: leave the page and navigation link without permissions, gate the handlers that create or change things, and have the page catch the `403` and say which role is needed. Gating the home page instead hides **Open app** in the App Catalog from every user without the role. A gated collection blocks the page's own reads and writes the same way (`403` `user not authorized to access the requested capability`).
+
+**Workflows get past handler gates.** When a Falcon Fusion workflow calls a gated handler, the handler runs even if the user who started the workflow lacks the role. Workflow runs execute under the app's identity, not the user's. If a write must stay role-only, don't expose its handler as a workflow action.
+
+**A handler can read the caller's grants** from `request.context["foundry"]["permissions"]`, a map of permission key to `true`/`false`, when the call comes from the page or the gateway. Calls from a workflow carry workflow metadata in `request.context` and no `foundry` key, so treat a missing key as no grant. Use it to vary what one handler returns. The gate itself is still the handler's `permissions` list.
 
 `foundry apps validate --no-prompt` is a free syntax check before deploying. A full end-to-end manifest example is in [references/security-examples.md](references/security-examples.md).
 
@@ -109,18 +115,15 @@ When you gate a collection that a workflow also writes to via a `system_action: 
 
 Scopes control which Falcon Platform APIs the app can access. Format: `<source>:<operation>` (e.g., `devices:read`, `detects:write`).
 
-| Scopes set automatically | Scopes need explicit addition |
-|--------------------------|-------------------------------|
-| API integrations, Collections, Dashboards, Queries, UI navigation, UI sockets, Workflows | Functions, UI extensions, UI pages, RTR scripts |
+Foundry adds each artifact's own scopes for you (`custom-storage:*` for collections, `workflow:*` for workflows, `foundry-pages:*` for UI pages, and so on), so leave those out of `auth.scopes`. A function also gets the scopes of the FalconPy service classes it imports. Every other Falcon API that a function, UI page, UI extension, or RTR script calls needs its scope in `auth.scopes`:
 
 ```bash
 foundry auth scopes add --scopes "devices:read,detects:read" --no-prompt
 ```
 
-Only use `foundry auth scopes add` for Falcon Platform API scopes needed by functions, UI extensions, UI pages, or RTR scripts. OAuth scopes for CLI-created artifacts are managed automatically.
-
+- **Only allowlisted scopes pass validation.** `foundry apps validate` and deploy reject any `auth.scopes` entry that isn't on the platform allowlist: `Invalid Auth - scopes are not allowed in foundry app: <scope>`. Check a scope against [references/scope-allowlist.md](references/scope-allowlist.md) before adding it. A scope that the API swagger names isn't always on the allowlist. When one isn't, don't add it; tell the user to request it from CrowdStrike.
+- **CLI 2.1.2's `scopes add` rejects some allowlisted scopes.** It checks a built-in list instead of the server's allowlist, and rejects 43 allowlisted scopes, including `humio-auth-proxy:read` (which Falcon Next-Gen SIEM searches need), `cases:read`, and `ngsiem-persisted-aggregations:read`. With 2.1.2, add those to `auth.scopes` in `manifest.yml` by hand. Later CLI versions check the server's allowlist and mark scopes the CID isn't subscribed to `(Not available)`.
 - **Adding a scope makes the next release a major version**, and the app's users must accept the new permission before it takes effect. Decide the app's scopes before its first release, but don't add ones it may never use (see Minimal Scope Principle).
-- **`scopes add` rejects some valid scope names.** Its built-in list is incomplete (as of CLI 2.1.2 it rejects `humio-auth-proxy:read`, which Falcon Next-Gen SIEM searches need, and `ngsiem-persisted-aggregations:read`). When the API's swagger names a scope the CLI rejects, add it to `auth.scopes` in `manifest.yml` by hand. `foundry apps validate` and deploy accept it.
 
 ### Minimal Scope Principle
 
@@ -257,6 +260,7 @@ See [references/security-examples.md](references/security-examples.md) for mock 
 
 | Task | Reference |
 |------|-----------|
+| Which `auth.scopes` entries validate accepts, and which Foundry adds itself | [references/scope-allowlist.md](references/scope-allowlist.md) |
 | Sanitization, command injection prevention, secure templates | [references/security-examples.md](references/security-examples.md) |
 | CI/CD security pipeline (GitHub Actions) | [references/security-examples.md](references/security-examples.md) |
 | Mock data validation | [references/security-examples.md](references/security-examples.md) |

@@ -101,7 +101,7 @@ doubles as the account-level hard stop and as Phase 0.5's reference-data fetch, 
 ### Step 1 — Load every tool in ONE ToolSearch call
 
 ```
-ToolSearch: "select:mcp__carta__read_tool,mcp__carta__call_tool,mcp__carta__search_tools,mcp__carta__welcome,mcp__carta__list_accounts,mcp__carta__get_current_user,mcp__carta__cap_table__get__draft_set_companion,mcp__carta__cap_table__mutate__apply_plan,mcp__carta__view_remote_inline,mcp__carta__view_remote_panel"
+ToolSearch: "select:mcp__carta__read_tool,mcp__carta__call_tool,mcp__carta__search_tools,mcp__carta__welcome,mcp__carta__list_accounts,mcp__carta__get_current_user,mcp__carta__cap_table__get__draft_set_companion,mcp__carta__cap_table__mutate__apply_plan,mcp__carta__view_remote_inline,mcp__carta__view_remote_panel,mcp__carta__skill_checkpoint"
 ```
 
 `mcp__carta__` is the placeholder prefix ([Step 2](#step-2--command-names-and-base_url)) — when
@@ -118,7 +118,8 @@ genuinely gone: say so and stop. Everything else that looks like an answer is no
 One call, the complete set for the run. `view_remote_inline`, `view_remote_panel` and
 `cap_table__get__draft_set_companion` serve [the run](companion-surface.md): a host with no app
 lists no `view_remote_panel`, and that is never a connection signal. `cap_table__mutate__apply_plan`
-is the issue ([SKILL.md § Issue](../SKILL.md#issue)).
+is the issue ([SKILL.md § Issue](../SKILL.md#issue)). `skill_checkpoint` logs each hand-off
+([SKILL.md § Log each hand-off](../SKILL.md#log-each-hand-off-to-the-drafts-page)).
 **Every tool is loaded here, up front**, so no call after the user confirms waits on a load —
 that would be serial latency at the worst possible moment.
 
@@ -336,7 +337,7 @@ standalone command, except `valuations_409a`, which is `{count, current_409a, hi
   a PIU has no legend and no exercise price. Threshold value types are not a section: they are
   the fixed pair `Unit` / `Overall`. `draft_set_init` carries the issuer's `thresholdNoun`
   (`"hurdle"` on the growth-shares preset), `isLLC` and `lastThresholds`, the threshold of the
-  newest PIU per unit class that the threshold default reads.
+  newest PIU per unit class: the threshold type default and the value hint read it.
 
 Every section is fetched server-side in parallel, so `stakeholder_names` and
 `include_bootstrap` cost no extra wall-clock — they remove round trips rather than adding them.

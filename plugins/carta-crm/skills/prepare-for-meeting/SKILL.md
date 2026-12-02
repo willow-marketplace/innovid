@@ -4,7 +4,7 @@ description: Builds a one-page tear sheet for the next upcoming meeting with a c
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.20.26</carta-plugin>
+<carta-plugin>carta-crm:1.20.28</carta-plugin>
 
 ## Overview
 

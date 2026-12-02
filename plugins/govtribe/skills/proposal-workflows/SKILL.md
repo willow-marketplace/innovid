@@ -5,7 +5,7 @@ description: Use to interpret solicitations, amendments and the FAR, DFARS or GS
 
 # GovTribe Proposal Workflows
 
-Before your first GovTribe search, read [Choose a search mode and write queries](https://govtribe.com/docs/govtribe-for-agents/guides/choose-a-search-mode-and-write-queries), unless already in context. Alternatively, retrieve it with `Documentation` using `collections=["govtribe-for-agents"]` and `article_names=["Choose a search mode and write queries"]`.
+Before your first GovTribe search, reuse the search-mode guidance in this conversation. If needed, retrieve the [Choose a mode section](https://govtribe.com/docs/govtribe-for-agents/guides/choose-a-search-mode-and-write-queries#choose-a-mode) with the Documentation tool’s `article_urls` selector. Alternatively, retrieve it with `Documentation` using `collections=["govtribe-for-agents"]` and `article_names=["Choose a search mode and write queries"]`.
 
 ## Proposal workflows
 

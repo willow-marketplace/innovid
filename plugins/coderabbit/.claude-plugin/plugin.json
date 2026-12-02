@@ -1,8 +1,8 @@
 {
   "name": "coderabbit",
-  "version": "1.3.5",
+  "version": "1.4.0",
   "description": "CodeRabbit is the governance and control layer for agentic software development helping developers trust AI written code.",
-  "updatedAt": "2026-12-01T12:04:30.290Z",
+  "updatedAt": "2026-12-02T00:02:55.460Z",
   "author": {
     "url": "https://coderabbit.ai",
     "name": "CodeRabbit",
@@ -12,7 +12,7 @@
   "repository": "https://github.com/coderabbitai/skills",
   "keywords": [
     "code-review",
-    "autofix",
+    "configuration",
     "ai",
     "coderabbit",
     "claude-code"
@@ -21,8 +21,10 @@
   "skills": "./skills/",
   "commands": "./commands/",
   "agents": [
-    "./agents/autofix.md",
-    "./agents/code-reviewer.md"
+    "./agents/coderabbit-autofix.md",
+    "./agents/coderabbit-config.md",
+    "./agents/coderabbit-review.md",
+    "./agents/coderabbit-secure.md"
   ],
   "mcpServers": {
     "coderabbit": {

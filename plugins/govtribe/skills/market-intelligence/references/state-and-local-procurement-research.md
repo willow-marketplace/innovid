@@ -17,6 +17,7 @@ Use [Search_Government_Files](https://govtribe.com/docs/govtribe-for-agents/tool
 
 - **Notice:** establish current scope, deadline, submission route and mandatory pre-bid meetings. Check addenda, bid forms and pricing schedules, local preferences or participation goals, bonding, insurance and licensing. Resolve conflicts against the latest controlling notice or amendment.
 - **Awarded work:** establish who holds the contract, what it covers, its term, options and renewals. For IDVs and vehicles, read ordering eligibility, participation rules, scope exclusions and catalogs. Separate permission to use a contract from evidence that a buyer actually used it. Preserve the source meanings of estimated annual value, contract amount and cumulative value; do not add overlapping figures or label them federal obligations.
+- **Planned RFP:** In a board packet, read and cite both the planning passage and any related award, renewal or extension by page or agenda item. Distinguish approved actions from proposals and explain which scope is covered, through when, and what may still be competed.
 
 ## 3. Follow the awarded structure
 

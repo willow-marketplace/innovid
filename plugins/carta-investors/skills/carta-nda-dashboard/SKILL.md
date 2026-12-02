@@ -1,10 +1,10 @@
 ---
 name: carta-nda-dashboard
-description: "Interactive NDA insights dashboard from the firm's NDAs in Carta: provision frequency, governing law, NDAs expiring in the next two years, counterparties under an active non-solicit, no-contact, non-circumvention or standstill restriction, expired NDAs whose confidentiality duty still runs, and every counterparty, in sortable, filterable tabs. Use when asked for an NDA dashboard or NDA insights, which NDAs expire soon, who we can't solicit or contact right now, our most common NDA counterparties, what law governs our NDAs, or how often non-solicit, standstill or other provisions appear. Do NOT use to review or redline a single NDA."
+description: "Interactive NDA insights dashboard from the firm's NDAs in Carta: provision frequency, governing law, NDAs expiring in the next two years, counterparties under an active non-solicit, no-contact, non-circumvention or standstill restriction, expired NDAs whose confidentiality duty still runs, and every counterparty, in sortable, filterable tabs. Use when asked for an NDA dashboard, an NDA insights dashboard or a summary of all the firm's NDAs, or for a portfolio view of which NDAs expire soon, who we can't solicit or contact right now, our most common NDA counterparties, governing law across our NDAs, or how often non-solicit, standstill or other provisions appear. Do NOT use to review or redline a single NDA, or to find and cite one clause in an NDA's text. Do NOT use for Carta Law matters (matters opened in a period, deal teams, originators, turnaround, matter status): those are not in the NDAs' extracted terms, so search the Carta tools for the matters command (`law:list:matters`) and use it directly."
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.70.13</carta-plugin>
+<carta-plugin>carta-investors:7.73.3</carta-plugin>
 
 > **If this plugin's files can't be found:** a path that still shows an unreplaced `${…}` variable, or a "not found" when you read or run one of this skill's files, means the skill loaded before this session's computer link was ready. Invoke this skill once more with the Skill tool and use the paths that copy gives. If they're still unreplaced, tell the user Carta's plugin files aren't available in this session yet (link your computer, then ask again) and stop. Don't search the disk for them.
 
@@ -17,7 +17,7 @@ One self-contained page with four tabs, built from the NDAs Carta has read for t
 - **Expiring** — NDAs whose term ends in the next two years, each with the firm entity that
   signed it, its deal and what it was signed for.
 - **Expired** — NDAs whose term has ended but whose confidentiality duty still runs, with the
-  date it ends.
+  date it ends and who is bound to confidentiality (your firm, the counterparty, both or not clear).
 - **Restrictions** — counterparties the firm is barred from soliciting, contacting,
   circumventing or buying into right now, each until the clause itself runs out, with a
   Restriction filter.
@@ -56,18 +56,19 @@ Each run records each checkpoint at most once, and exactly one of `skill_finishe
   mkdir -p "$WORKDIR" && echo "$WORKDIR"
   ```
 
-### 2. Pre-flight, then the seven datasets
+### 2. Fetch the data
 
-Run the pre-flight from `nda_data_model.md` rule 3 to pick Path A or Path B, then run the seven
-queries in `queries.md` — **kpi**, **provisions**, **jurisdictions**, **expiring**,
-**expired**, **restrictions**, **counterparties** — in parallel, in one turn. Each is the shared `WITH` block
-plus that dataset's `SELECT`. If `kpi` reports zero NDAs, wait a few seconds and run all seven
-queries once more in one turn (`nda_data_model.md` rule 6); use only the second set of results.
+Run the query in `queries.md` once, through `read_tool` → `dwh__execute__query`, with the
+parameters `queries.md` gives. It returns all seven datasets in one result. If its `kpi` line
+reports zero NDAs (`kpi|0|…`), wait a few seconds and run it once more (`nda_data_model.md`
+rule 6); use only the second result.
 
-A result comes back either inline or spilled to a file. Use a spilled file's path as is;
-`Write` an inline result to `<WORKDIR>/<dataset>.ndjson`.
+A result comes back either inline or spilled to a file. Use a spilled file's path as is.
+Otherwise `Write` the result text to `<WORKDIR>/nda-data.txt` in one call, exactly as returned,
+header line included: Step 3 checks every line's columns and the row count against that header,
+so don't reformat, trim or summarize it.
 
-> **Checkpoint**: Call `mcp__<SERVER>__skill_checkpoint(skill_name="carta-investors:carta-nda-dashboard", checkpoint_label="data_fetched")` once all seven datasets are in hand.
+> **Checkpoint**: Call `mcp__<SERVER>__skill_checkpoint(skill_name="carta-investors:carta-nda-dashboard", checkpoint_label="data_fetched")` once the result is saved.
 
 ### 3. Assemble the data
 
@@ -75,8 +76,11 @@ Run this as one line, with each `<…>` replaced by a literal path or value. `al
 matches the command text, so keep the quotes and the script path as written:
 
 ```bash
-uv run "${CLAUDE_PLUGIN_ROOT}/skills/carta-nda-dashboard/scripts/process.py" --kpi "<kpi file>" --provisions "<provisions file>" --jurisdictions "<jurisdictions file>" --expiring "<expiring file>" --expired "<expired file>" --restrictions "<restrictions file>" --counterparties "<counterparties file>" --firm-name "<firm name>" --firm-carta-id "<firm Carta id>" --out "<WORKDIR>/nda-dashboard-data.json"
+uv run "${CLAUDE_PLUGIN_ROOT}/skills/carta-nda-dashboard/scripts/process.py" --data "<data file>" --firm-name "<firm name>" --firm-carta-id "<firm Carta id>" --out "<WORKDIR>/nda-dashboard-data.json"
 ```
+
+If it stops with an `ERROR:` line, the saved result is incomplete: run Step 2 once more and save
+its result again. If the second try stops too, say the dashboard data couldn't be assembled.
 
 ### 4. Render
 
@@ -129,10 +133,15 @@ question the user asked. The page is a snapshot; ask again to refresh it.
 
 ## If something goes wrong
 
-> **Checkpoint on every stop before this run has recorded `skill_finished`**, wherever in this skill it happens: call `mcp__<SERVER>__skill_checkpoint(skill_name="carta-investors:carta-nda-dashboard", checkpoint_label="skill_failed", notes="<one-line reason>")` instead of `skill_finished`. That includes Step 4's stops: data that could not be assembled, and a template that needs a fix. `skill_finished` means a report or answer reached the user; a stop that delivered neither is a failure, and counting it as finished makes failed runs look like fast successful ones. Steps that recover and continue (a re-run of Step 3 after exit 1, the second set of queries after a zero-NDA `kpi`) do not checkpoint.
+> **Checkpoint on every stop before this run has recorded `skill_finished`**, wherever in this skill it happens: call `mcp__<SERVER>__skill_checkpoint(skill_name="carta-investors:carta-nda-dashboard", checkpoint_label="skill_failed", notes="<one-line reason>")` instead of `skill_finished`. That includes the stops in Steps 3 and 4: data that could not be assembled, and a template that needs a fix. `skill_finished` means a report or answer reached the user; a stop that delivered neither is a failure, and counting it as finished makes failed runs look like fast successful ones. Steps that recover and continue (a second fetch after a Step 3 error or a zero-NDA `kpi`, a re-run of Step 3 after exit 1) do not checkpoint.
 
 ## Notes
 
+- This dashboard reads terms extracted from uploaded NDAs. It does not read Carta Law matters: a question about
+  matters opened in a period, deal teams, originators, turnaround or matter status is a different kind of record. Search the
+  Carta tools for the matters command (`law:list:matters`) and answer from it.
+- An empty result from one source never shows the data is missing. If a query returns no rows, search the Carta tools
+  for another source before telling the user a record does not exist; say so only after that search comes back empty.
 - Never show SQL, ids, table names, or the words "Snowflake", "DWH" or "warehouse" in chat.
 - Expiry is best effort: only NDAs with both a start date (effective date, else signing date) and a term have one. Say so when
   you quote an expiry count, and never call an "Unknown / perpetual" restriction lapsed.

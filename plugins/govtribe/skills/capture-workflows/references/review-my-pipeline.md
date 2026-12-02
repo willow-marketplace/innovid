@@ -38,7 +38,7 @@ Use the pipeline's name, description, tags, pursuits and relevant outcomes to es
 
 Compare candidates with active and relevant closed pursuits by linked records and business scope. Keep the same acquisition's forecast and solicitation together; account for still-relevant loss or abandonment reasons.
 
-Recommend suitable additions to Triage with fit and a next qualification action. When adding work is requested, use [Manage Pipelines and Pursuits](workspace-pipeline-operations.md) to create linked pursuits in the resolved Triage stage.
+Recommend suitable leads with their fit and next qualification action. When the user asks to add them, use [Manage Pipelines and Pursuits](workspace-pipeline-operations.md) to save them in the requested stage or one supported by the evidence.
 
 ## 5. Recommend practical next actions
 

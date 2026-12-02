@@ -4,7 +4,7 @@ description: "Compare deal terms across your own portfolio companies, like SAFE 
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.8</carta-plugin>
+<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 

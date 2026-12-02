@@ -25,7 +25,7 @@ Search open opportunities from today (`due_date_range.from: "now/d"`); apply req
 
 For seed/grow requests, use the pipeline's `name`, `description` and `tags`, plus existing pursuits and relevant outcomes, to set its intended market. Request these through the workspace searches in step 1 using `fields_to_return`, including pursuit `stage` and `associated_records`. An empty pipeline can start from its description and known company capabilities.
 
-After steps 3–4, compare candidates with active and relevant closed pursuits by linked records and business scope. Keep the same acquisition's forecast and solicitation together. Recommend suitable additions to Triage with a next qualification action; use [Manage Pipelines and Pursuits](workspace-pipeline-operations.md) when the user asks to add them.
+After steps 3–4, compare candidates with active and relevant closed pursuits by linked records and business scope. Keep the same acquisition's forecast and solicitation together. For a shortlist, recommend leads and their next qualification steps. When asked to build or populate a pipeline, follow [Manage Pipelines and Pursuits](workspace-pipeline-operations.md) to save each appropriate pursuit once in the requested stage or one supported by the evidence, note open qualification questions on provisional leads, and verify the saved pursuits in the intended pipeline.
 
 ## 3. Find and expand candidates
 

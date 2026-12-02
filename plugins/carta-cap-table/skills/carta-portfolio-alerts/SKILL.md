@@ -4,7 +4,7 @@ description: Flag what needs attention at one company or across your portfolio, 
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.8</carta-plugin>
+<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 
@@ -121,7 +121,7 @@ Sum outstanding SAFE amounts per company.
 |-------|----------|---------|------|-----------|
 | 83(b) deadline | A `not_filed` row with `deadline` within 7 days | A `not_filed` row with `deadline` later than 7 days | A `not_filed` row with `deadline` in the past | The IRS 30-day window cannot be extended; a past deadline is a record to confirm with the holder, not an action |
 
-The list can include holders outside the US, who do not file an 83(b). Name the holder and the security label for each finding.
+The list can include holders outside the US, who do not file an 83(b). Name the holder and the security label for each finding, and call them 83(b) elections in the first sentence and in each heading.
 
 #### 6. Rule 701 Limit
 

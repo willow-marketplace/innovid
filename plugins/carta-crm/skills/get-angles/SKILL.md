@@ -4,7 +4,7 @@ description: "Finds the best warm introduction path into a target company throug
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.20.26</carta-plugin>
+<carta-plugin>carta-crm:1.20.28</carta-plugin>
 
 ## Overview
 
@@ -12,6 +12,11 @@ The user wants into a company they have no relationship with. Answer the questio
 actually have: **what is my single best way in?** The server ranks the routes and the Carta CRM
 view draws them. This skill resolves the company, asks for the view once, and states the answer
 in words.
+
+Finding the company, and the text fallback when the tool has no view, go through `crm_read_tool`:
+it only reads, so the user is never asked to allow it. The only write is adding a company, through
+`crm_call_tool`. Send calls that do not depend on each
+other in the same turn.
 
 Never narrate the machinery. No tool names, no "let me call". Progress lines belong in the
 user's world: "Checking who you know at Tunic Pay…".
@@ -24,11 +29,11 @@ the tool response.
 ## Step 1 — Get the domain
 
 - The user gave a domain (`stripe.com`): use it as-is.
-- The user gave a name: resolve it through `crm_call_tool`, never `crm_view_tool`. This step is
+- The user gave a name: resolve it through `crm_read_tool`, never `crm_view_tool`. This step is
   for you, and a view hides the rows you need.
 
 ```
-crm_call_tool({ "name": "crm:find_company", "arguments": { "name": "<company name>" } })
+crm_read_tool({ "name": "crm:find_company", "arguments": { "name": "<company name>" } })
 ```
 
 One confident match: take its `domain`. Several plausible matches: ask which one with
@@ -38,14 +43,10 @@ found and stop.
 A match with `source: "external"` is a company nobody saved in the CRM. Use its domain the same
 way. The route graph can know it.
 
-## Step 2 — Ask for the view and read our own history, in one turn
-
-Issue these three calls together, in the same turn:
+## Step 2 — Ask for the view
 
 ```
 crm_view_tool({ "name": "crm:get_company_angles", "arguments": { "domain": "<domain>" } })
-crm_call_tool({ "name": "crm:list_interactions_by_domain", "arguments": { "domain": "<domain>" } })
-crm_call_tool({ "name": "crm:get_current_user", "arguments": {} })
 ```
 
 Make the view call once. The only reason for a second view call is a company you just added in
@@ -56,27 +57,13 @@ When the view renders, the user sees every route. The text you get back keeps th
 values and replaces each list with its count (`pathsCount`, `contactsCount`). `bestWayIn` and
 `emptyReason` stay whole.
 
-### Our own history comes first
-
-An answer never recommends an introduction into a company our firm already works unless it says
-so first. Each interaction carries `title`, `type`, `date`, `sender` and
-`participants[{ email, name, domain }]`, and no owner field. An interaction is ours when the
-email domain of `sender`, or the `domain` of any entry in `participants[]`, matches the email
-domain from `get_current_user`. Name the colleague from our domain: the sender, or our
-participant when the sender is outside.
-
-When one of ours is recent, open every answer with one line that names the colleague and the
-date of the last touch, ahead of the rest, including the empty and no-way-in sentences. When
-there is none, say nothing about it.
-An interaction that is not ours produces no output: never name the other firm or its domain.
-
 ### If the tool has no view
 
 Views are enabled per organisation. The call may answer:
 
 > CRM tool 'get_company_angles' has no view — call it with crm_call_tool instead.
 
-That is a normal answer. Repeat the same call once through `crm_call_tool`, then answer from the
+That is a normal answer. Repeat the same call once through `crm_read_tool`, then answer from the
 full response as text (Step 3, "Without a view"). Do not retry `crm_view_tool`, and do not tell
 the user about the message.
 
@@ -84,15 +71,18 @@ the user about the message.
 
 ### With a view
 
-The user sees the routes. Do not list them again. Write two or three sentences from `bestWayIn`:
-
-- **Who to talk to.** When `bestWayIn.reaches` is absent, `bestWayIn.introducer` works at the
-  target now: say to talk to that person. Otherwise say to ask `introducer` for an introduction
-  to `reaches`.
-- **Why.** One short sentence from `bestWayIn.why`.
-- **The route score and band.** Give `bestWayIn.routeScore` out of 5, and the band from
-  `bestWayIn.routeBand` as the word in the table below. Take the band from the server. Never
-  work it out from the score.
+The user sees every route. Write a short answer of at most three short paragraphs from
+`bestWayIn`. Give each person's full name once; after that, use the first name or a pronoun.
+1. **The direct hit leads.** A direct hit is a person at the target we can talk to now:
+   `bestWayIn.introducer` when `bestWayIn.reaches` is absent, or when the response says the
+   introducer works at the target. Open with who they are and why they matter, then say that is
+   the way in. When there is no direct
+   hit, open with the best route. Never invent a direct hit: take it only from the response.
+2. **At most two routes, each with band and score.** When `bestWayIn.reaches` is present, say
+   to ask `introducer` for an introduction to `reaches`, with the band and `routeScore` out of 5
+   in brackets: "(Strong, 4.3)". Add one backup route only when `bestWayIn.next` is present: it has the shape of
+   `bestWayIn`, with its own band and score. Add no backup when it is absent. Never pick a backup from `paths[]`. Take the band from the server. Never work it out from the score. Say the word from the table below.
+3. **One offer, last.** End with one offer: draft the note to the person to contact.
 
 | `routeBand` | Say |
 |---|---|
@@ -100,11 +90,20 @@ The user sees the routes. Do not list them again. Write two or three sentences f
 | `fair` | Medium |
 | `strong` | Strong |
 
-Mention `bestWayIn.next` in one clause only when it is present.
+Never cite how many people an introducer knows, or any other mutual count. Never say the
+routes are in the view, and never list the routes again. Say each route once, in one sentence.
+
+Example, for a direct hit that also reaches a decision maker:
+
+> Morgan Winter works at Ziegler as VP of Partnerships. That is your way in.
+>
+> To reach the CEO, Dan Hermann, ask Morgan for an intro (Strong, 4.3). Backup: Jenny Poth can reach Neil Borg, Head of Healthcare M&A (Strong, 4.0).
+>
+> Want me to draft the note to Morgan?
 
 ### Without a view
 
-Use the same three parts, from `bestWayIn` only. The skill never names a route the server did
+Use the same three parts (direct hit, at most two routes, one offer). The skill never names a route the server did
 not pick, so it does not choose one from `paths[]`.
 
 ### When there is no best way in

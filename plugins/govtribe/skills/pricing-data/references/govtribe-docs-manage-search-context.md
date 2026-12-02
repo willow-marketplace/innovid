@@ -16,6 +16,39 @@ Progressive discovery works in three steps:
 
 This keeps token usage lower and helps agents answer the next decision before carrying unnecessary record detail forward.
 
+## Start with the finder in GovTribe AI Analyst
+
+`Search_GovTribe` is available on the first request in Analyst. Put the subject or standalone identifier in `query`. Use `question` when the user’s intent adds something to the search terms. For “What is the median GSA labor rate for a project manager?”, the terms `project manager` identify the records and the full question tells the finder to recommend a percentile calculation.
+
+This example uses illustrative record IDs. To answer the median question, discover the tool named in `next_action` through tool search, then call it with the supplied `arguments`. The 50th percentile is the median across the matching rates. To inspect the two shortlisted records, use the grouped call in `detail_calls`.
+
+```json
+{
+  "query": "project manager",
+  "next_action": {
+    "tool": "Search_GSA_Labor_Rates",
+    "arguments": {"query": "project manager", "aggregations": ["price_percentiles"], "per_page": 0}
+  },
+  "results": [
+    {"rank": 1, "govtribe_type": "gsa_labor_rate", "govtribe_id": "RATE_A", "title": "Project Manager"},
+    {"rank": 2, "govtribe_type": "gsa_labor_rate", "govtribe_id": "RATE_B", "title": "Senior Project Manager"}
+  ],
+  "detail_calls": [{
+    "tool": "Search_GSA_Labor_Rates",
+    "arguments": {
+      "govtribe_ids": ["RATE_A", "RATE_B"],
+      "fields_to_return": ["govtribe_id", "govtribe_type", "labor_category", "price", "worksite", "rate_year"]
+    }
+  }]
+}
+```
+
+A question can produce a `next_action` even when `results` is empty. For “What’s happening lately?”, Analyst can recommend `Search_Government_Related_News_Articles` sorted by publication date. Asking about federal contract opportunities posted last week can produce `Search_Federal_Contract_Opportunities` with a `posted_date` range.
+
+When a detail lookup is the next step, `next_action` can contain the first grouped detail call. If `next_action` is `null`, follow `guidance` to refine the search. Results can also include a link or snippet when available.
+
+When you supply a standalone GovTribe ID, supported source identifier, or GovTribe record URL, check `match_status`. `exact` means the submitted value matched a returned record’s identity. With `no_verified_exact_match`, any ranked rows are leads to investigate. Every row has its own `govtribe_id` in either case. External MCP clients receive [per-record resolver arguments](https://govtribe.com/docs/govtribe-for-agents/mcp-tool-responses/search-govtribe-mcp-tool-response).
+
 ## Rerank a bounded shortlist
 
 Use [Rerank Search Results](https://govtribe.com/docs/govtribe-for-agents/tools/rerank-search-results-mcp-tool) when the first retrieval step found a reasonable shortlist, but the next question needs a different ordering goal. MCP clients can use this tool after retrieval as a second-stage ordering pass over at most 50 GovTribe records; it is not a replacement for searching, filtering, sorting, or aggregating.
@@ -55,7 +88,7 @@ Use `fields_to_return` when the agent needs records back. It chooses which field
 | --- | --- |
 | `fields_to_return` is optional. | Omit it when the record ID alone is enough. |
 | Allowed values come from the tool reference. | Use the exact field names listed in the selected tool's `Available Fields` table. |
-| Omitted or empty requests return `govtribe_id`. | Start there when the next step only needs IDs for follow-up calls. |
+| Omitted or empty requests use the tool’s default fields. | Often this is `govtribe_id`. Federal contract subawards also include the parent award when available. Request `govtribe_id` explicitly when you only need IDs. |
 | Unselected fields are removed from records. | Request relationship, summary, description, file, contact, category, and financial fields only when the current step needs them. |
 | Records do not include high-volume child-record lists. | `fields_to_return` shapes each record's own fields. Smaller related-record arrays such as government files, points of contact, and price lists are still returned inline when requested. Retrieve high-volume children such as task orders, subawards, grant awards, or grant opportunities with a second call to the child record's `Search_*` tool. |
 | Search scores are explicit. | Typed `Search_*` record rows include `score` as a number when the result is relevance-ranked and `null` when the result set is not score-ranked or a score is unavailable. |

@@ -22,6 +22,10 @@ When a user asks for help with scan results:
 
 **Related skills:** Use `scan-configuration` for setting up scans, `ci-cd-integration` for pipeline setup, `source-intelligence` for spec extraction.
 
+## Which tool to use
+
+When the NightVision MCP tools are connected, read results through them: `summarize-scan-findings` for an overview, `list-issues`, `get-issue-details` and `get-issue-occurrences` for each finding with its evidence, `get-vulnerable-paths` and `get-scan-paths` for coverage, and `export-sarif` or `export-csv` for a file. Use the CLI exports below when the MCP tools are not connected. Never call the NightVision REST API directly with `curl` or a script.
+
 ## Exporting results
 
 If the user doesn't know their scan ID, list recent scans to find it:

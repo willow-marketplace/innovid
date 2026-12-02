@@ -1,84 +1,155 @@
 ---
 name: cli
-description: Clay CLI — the primary scripting surface (JSON output, typed errors). Use when running or discovering `clay` commands. For what Clay can do and which skill to use, read the `clay` skill when it is available; otherwise run `clay --help`. Use `clay --help` for command names, flags, JSON shape, and error codes.
+description: Guide for using the Pinecone CLI (pc) to manage Pinecone resources from the terminal. The CLI supports ALL index types (standard, integrated, sparse) and all vector operations — unlike the MCP which only supports integrated indexes. Use for batch operations, vector management, backups, namespaces, CI/CD automation, and full control over Pinecone resources.
 ---
 
-# The `clay` CLI
+# Pinecone CLI (`pc`)
 
-Before using this skill, read the `clay` entry skill if you haven’t already this session, and follow its access guidance.
+Manage Pinecone from the terminal. The CLI is especially valuable for vector operations across **all index types** — something the MCP currently can't do.
 
-The `clay` CLI provides command-line access optimized for agents: JSON
-output and typed error codes. For tool access or authentication problems, read the `clay` entry skill before continuing. The workspace is resolved from
-the stored session — there is no workspace id to pass.
+## CLI vs MCP
 
-## Use workspace context internally
+| | CLI | MCP |
+|---|---|---|
+| Index types | All (standard, integrated, sparse) | Integrated only |
+| Vector ops (upsert, query, fetch, update, delete) | ✅ | ❌ |
+| Text search on integrated indexes | ✅ | ✅ |
+| Backups, namespaces, org/project mgmt | ✅ | ❌ |
+| CI/CD / scripting | ✅ | ❌ |
 
-Once the CLI knows which workspace a credential is for, every successful command's JSON
-carries a `workspace: { id, name }` key naming the workspace it authenticated as. Use this
-information internally. Only mention authentication, the user, or the workspace when the
-user asks or an actual account/workspace issue needs their attention. Running the first
-command, receiving identity in a result, or loading this skill later in a conversation
-does not call for an identity announcement. This applies to managed and standalone CLI
-sessions. Don't ask the user for workspace information merely because the key is absent — it is
-absent when a command never had to resolve the workspace, and when its result is a top-level
-JSON array with nowhere to put it.
+---
 
-A browser sign-in covers every workspace the user selects on the consent screen, and leaves
-the first one selected active; `clay login --device` covers one workspace per run. Either way
-the workspaces already signed in are kept, so `clay login` again adds more rather than
-replacing them. `clay workspaces list` shows the ids and `clay workspaces switch <id>` moves
-between them, so switch explicitly to work in one the sign-in did not leave active. When a
-payload carries no workspace key and you need to know, `clay workspaces current` answers
-directly. Inside a managed Clay session none of this applies: the session runs in the one
-workspace it was created in, and `clay login` / `clay logout` / `clay workspaces` are
-unavailable there. Never ask the user to sign in — but if they ask to work in a different
-workspace, tell them to switch workspaces in Clay and start a new chat there, since this
-session cannot move.
+## Setup
 
-## Discovering commands
-
-When a user asks what they can do with Clay, use the `clay` skill when it is available — that is the table of
-contents for product surfaces. This skill is how to invoke the CLI.
-
-`clay --help` is the live list of top-level commands. The help text is a machine-readable
-spec: use it for command names, flags, JSON output shape, and error codes. Do not treat
-it as the answer to "what can I do with Clay?"
-
+### Install (macOS)
 ```bash
-clay --help                 # top-level commands
-clay <group> --help         # a group's subcommands
-clay <group> <cmd> --help   # exact flags, JSON output shape, and error codes
+brew tap pinecone-io/tap
+brew install pinecone-io/tap/pinecone
 ```
 
-## Prefer simple, single commands
+Other platforms (Linux, Windows) — download from [GitHub Releases](https://github.com/pinecone-io/cli/releases).
 
-Prefer running one plain `clay` command at a time. Avoid redirecting or
-substituting (`&&`, `||`, `>`, `$(…)`, backticks, `$VAR`, etc.) unless it's genuinely
-necessary — those forms fall through to a manual approval prompt, whereas a simple
-`clay <group> <cmd>` call is auto-approved.
+### Authenticate
 
-Piping (`|`) is fine when the other stages are common read-only helpers like `jq` that
-transform stdin without opening files. Semicolon chaining (`;`) is narrower: each
-clause must be `clay`, or a literal `echo` / `printf` (not `cat` / `jq` / …). Anything
-else falls through to a prompt.
+```bash
+# Interactive (recommended for local dev)
+pc login
+pc target -o "my-org" -p "my-project"
 
-## When a command needs approval
+# Service account (recommended for CI/CD)
+pc auth configure --client-id "$PINECONE_CLIENT_ID" --client-secret "$PINECONE_CLIENT_SECRET"
 
-Some commands that delete, send or run things at scale can answer `approval_required`
-instead of running. Nothing has happened yet: tell the user what the request would do (from
-the error's `details`) and let them decide. `clay approvals approve <requestId>` runs it and
-`clay approvals deny <requestId>` drops it. Inside a managed Clay session the person decides in
-Clay instead, and the `clay approvals` commands are unavailable.
+# API key (quick testing)
+pc config set-api-key $PINECONE_API_KEY
+```
 
-When `clay approvals get <requestId>` shows an `offeredRule`, `clay approvals approve <requestId>
---always-allow` also saves it, so the user's later CLI calls for that action run without asking.
-Only add `--always-allow` when the user asks for it. `clay approvals rules list` shows their saved
-rules and `clay approvals rules delete <ruleId>` removes one.
+Check status: `pc auth status` · `pc target --show`
 
-## When to use the CLI vs the Public API
+> **Note for agent sessions**: If you need to run `pc login` inside an agent loop, the browser auth link may not surface correctly. It's best to authenticate **before** starting an agent session. Run `pc login` in your terminal directly, then invoke the agent once you're authenticated.
 
-Use the CLI for scripting and agent-driven tasks in a shell. To build a service, app,
-or integration that talks to Clay over HTTP, use the **Public API** (`public-api` skill).
+### Authenticating the CLI does not set `PINECONE_API_KEY`
 
-Full developer documentation (CLI reference, Public API reference, concepts, OpenAPI
-spec) lives at: https://developers.clay.com/llms.txt
+`pc login` authenticates the CLI tool itself — it does **not** set `PINECONE_API_KEY` in your environment. Python scripts, Node.js SDKs, and other tools that use the Pinecone SDK need `PINECONE_API_KEY` set separately.
+
+Use the CLI to create a key and export it in one step:
+
+```bash
+KEY=$(pc api-key create --name agent-sdk-key --json | jq -r '.value')
+export PINECONE_API_KEY="$KEY"
+```
+
+Without `jq`: run `pc api-key create --name agent-sdk-key --json` and copy the `"value"` field manually.
+
+---
+
+## Common Commands
+
+| Task | Command |
+|---|---|
+| List indexes | `pc index list` |
+| Create serverless index | `pc index create -n my-index -d 1536 -m cosine -c aws -r us-east-1` |
+| Index stats | `pc index stats -n my-index` |
+| Upload vectors from file | `pc index vector upsert -n my-index --file ./vectors.json` |
+| Query by vector | `pc index vector query -n my-index --vector '[0.1, ...]' -k 10 --include-metadata` |
+| Query by vector ID | `pc index vector query -n my-index --id "doc-123" -k 10` |
+| Fetch vectors by ID | `pc index vector fetch -n my-index --ids '["vec1","vec2"]'` |
+| List vector IDs | `pc index vector list -n my-index` |
+| Delete vectors by filter | `pc index vector delete -n my-index --filter '{"genre":"classical"}'` |
+| List namespaces | `pc index namespace list -n my-index` |
+| Create backup | `pc backup create -i my-index -n "my-backup"` |
+| JSON output (for scripting) | Add `-j` to any command |
+
+---
+
+## Interesting Things You Can Do
+
+### Query with custom vectors (not just text)
+Unlike the MCP, the CLI lets you query any index with raw vector values — useful when you generate embeddings externally (OpenAI, HuggingFace, etc.):
+```bash
+pc index vector query -n my-index \
+  --vector '[0.1, 0.2, ..., 0.9]' \
+  --filter '{"source":{"$eq":"docs"}}' \
+  -k 20 --include-metadata
+```
+
+### Pipe embeddings directly into queries
+```bash
+jq -c '.embedding' doc.json | pc index vector query -n my-index --vector - -k 10
+```
+
+### Bulk metadata update with preview
+```bash
+# Preview first
+pc index vector update -n my-index \
+  --filter '{"env":{"$eq":"staging"}}' \
+  --metadata '{"env":"production"}' \
+  --dry-run
+
+# Apply
+pc index vector update -n my-index \
+  --filter '{"env":{"$eq":"staging"}}' \
+  --metadata '{"env":"production"}'
+```
+
+### Backup and restore
+```bash
+# Snapshot before a migration
+pc backup create -i my-index -n "pre-migration"
+
+# Restore to a new index if something goes wrong
+pc backup restore -i <backup-uuid> -n my-index-restored
+```
+
+### Automate in CI/CD
+```bash
+export PINECONE_CLIENT_ID="..."
+export PINECONE_CLIENT_SECRET="..."
+pc auth configure --client-id "$PINECONE_CLIENT_ID" --client-secret "$PINECONE_CLIENT_SECRET"
+pc index vector upsert -n my-index --file ./vectors.jsonl --batch-size 1000
+```
+
+### Script against JSON output
+```bash
+# Get all index names as a list
+pc index list -j | jq -r '.[] | .name'
+
+# Check if an index exists before creating
+if ! pc index describe -n my-index -j 2>/dev/null | jq -e '.name' > /dev/null; then
+  pc index create -n my-index -d 1536 -m cosine -c aws -r us-east-1
+fi
+```
+
+---
+
+## Reference Files
+
+- [Full command reference](references/command-reference.md) — all commands with flags and examples
+- [Troubleshooting & best practices](references/troubleshooting.md)
+
+## Documentation
+
+- [CLI Quickstart](https://docs.pinecone.io/reference/cli/quickstart)
+- [Command Reference](https://docs.pinecone.io/reference/cli/command-reference)
+- [Authentication](https://docs.pinecone.io/reference/cli/authentication)
+- [Target Context](https://docs.pinecone.io/reference/cli/target-context)
+- [GitHub Releases](https://github.com/pinecone-io/cli/releases)

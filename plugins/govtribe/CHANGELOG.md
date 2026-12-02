@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.1
+
+- Name the plugin GovTribe in its manifest again. Versions 1.2.1 and 1.3.0 called it "GovTribe Skills".
+- Keep the 1.3.0 skills, MCP endpoint, account permissions and other listing metadata unchanged.
+
+## 1.3.0
+
+- Update the search guidance for GovTribe's Auto search mode, relevance ordering inside a date range, and solicitation attachments found from a notice's GovTribe ID.
+- Describe the new aggregation controls: top lists of up to 50 groups, paging through every group, and exact rankings.
+- Explain how saved searches and `Search_GovTribe` hand off to the matching search tool.
+- Add layout guidance for proposal control workbooks, and stop the workbook guide from pointing at a helper script this plugin does not ship.
+- Replace the 1000-pixel listing icon with a 512-pixel copy of the same image.
+- Keep the existing MCP endpoint, account permissions and listing metadata.
+
 ## 1.2.1
 
 - Ship text and images only, so the plugin meets the Claude directory's file policy. The 15 Office template masters, their previews, the template catalog and all Python helpers are removed.

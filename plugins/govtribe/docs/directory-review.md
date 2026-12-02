@@ -12,9 +12,10 @@ Markdown; Claude creates files with its own tools.
 The pinned Claude CLI commands in the GitHub Actions workflow validate the
 repository in CI; they are not plugin installation or runtime commands.
 
-The manifest declares the GovExec privacy policy, the support page and an existing
-1000-pixel GovTribe PNG icon. Directory listing fields are ignored by Claude Code at
-runtime.
+The manifest declares the GovExec privacy policy, the support page and a 512-pixel
+GovTribe PNG icon. From 1.3.0 the icon is a smaller copy of the earlier 1000-pixel
+image; it holds image data only, with no text or metadata chunks. Directory listing
+fields are ignored by Claude Code at runtime.
 
 See [Anthropic's pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist)
 and [directory manifest fields](https://code.claude.com/docs/en/plugins-reference#directory-listing-fields).

@@ -6,6 +6,8 @@
 
 Use date filters when a GovTribe MCP search request needs a time-bounded cohort, such as recent awards, upcoming response deadlines, open ordering windows, or forecasted release dates.
 
+A date range limits which records match. To find the best matches within that period, keep Relevance. If the user asks for the newest or earliest matches first, choose the corresponding date sort and direction. See [Choose a search mode and write queries](https://govtribe.com/docs/govtribe-for-agents/guides/choose-a-search-mode-and-write-queries#choose-the-result-order).
+
 ## Date range shape
 
 Most date range filters use an object with `from` and `to` keys:
@@ -32,6 +34,7 @@ Pick the date field that matches the user's intent, then confirm the field exist
 | User intent | Common field |
 | --- | --- |
 | Awards issued during a period. | `award_date_range` |
+| Records newly available since a saved-search run. | `available_date_since_unix` on tools that expose it |
 | Federal transaction activity during a period. | `transaction_date_range` |
 | Federal transaction effective dates during a period. | `transaction_effective_date_range` |
 | Opportunities posted during a period. | `posted_date` |
@@ -47,6 +50,8 @@ For aggregation-first scans, apply the date filter before requesting aggregation
 ## Common date tasks
 
 ### Federal transaction periods and award cohorts
+
+For a saved-search replay, `available_date_since_unix` takes a nonnegative integer in **Unix seconds**. On tools such as `Search_Federal_Contract_Awards` and `Search_Federal_Contract_Opportunities`, it selects records that became available between that timestamp and now. `Search_Federal_Transactions` has no availability-since filter. To select transaction activity by date, pass a range as described below.
 
 On [Search federal transactions MCP tool](https://govtribe.com/docs/govtribe-for-agents/tools/search-federal-transactions-mcp-tool), use `transaction_date_range` for transaction activity and `transaction_effective_date_range` for the stored effective date. Use `award_date_range` to select the immediate parent's award-date cohort where that date is available. These dates answer different questions: a 2025 modification to a 2022 award can match a 2025 transaction period while falling outside a 2025 award cohort.
 

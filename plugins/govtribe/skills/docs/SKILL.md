@@ -13,7 +13,7 @@ If Documentation is disconnected, the bundled guides remain readable. Identify a
 
 ## Search and results
 
-- Search syntax, modes, operators and identifiers: [Choose a search mode and write queries](references/govtribe-docs-choose-a-search-mode-and-write-queries.md). Name this exact guide when routing a search-syntax question, including route-only requests.
+- Search syntax, modes, operators, identifiers and sorting: [Choose a search mode and write queries](references/govtribe-docs-choose-a-search-mode-and-write-queries.md). Name this exact guide when routing a search-syntax question, including route-only requests.
 - Unexpected or missing results: [Troubleshoot search results](references/govtribe-docs-troubleshoot-search-results.md).
 - Agency, vendor and parent-record filters: [Filter by related records and hierarchies](references/govtribe-docs-filter-by-related-records-and-hierarchies.md).
 - Similar opportunities, awards or vendors: [Find similar records](references/govtribe-docs-find-similar-records.md).

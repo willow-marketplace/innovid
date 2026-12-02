@@ -8,6 +8,8 @@ No network or credentials needed; tests read skill files directly.
 import os
 import re
 
+import yaml
+
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -82,6 +84,14 @@ class TestNGSIEMQueryRecipe:
             "job id must be read from the resources key"
         assert 'started.get("body")' not in content, \
             "start_search renames body -> resources on success"
+
+    def test_method_names_checked_before_calling(self):
+        """An eval agent called the nonexistent query_combined_policies; the skill says to check dir() first."""
+        content = _read_skill(self.SKILL)
+        assert "Check a method exists before calling it" in content
+        assert "AttributeError" in content, "say how a guessed name fails, since validate passes"
+        assert 'print(dir(falconpy.' in content, "give the agent the command, not just the advice"
+        assert "not `query_combined_policies`" in content
 
     def test_blog_reference_included(self):
         """Must link to the Tech Hub blog post as reference."""
@@ -339,6 +349,18 @@ class TestAIAgentsSkill:
         content = _read_skill(self.SKILL)
         assert 'model: ""' in content
         assert "platform default" in content.lower()
+
+    def test_orphaned_agent_cannot_be_deleted_by_hand(self):
+        """An agent orphaned by `agents delete` stays app-owned and can't be removed.
+
+        The skill once said to delete the orphan in the AgentWorks console. The
+        console has no Delete for it and the API rejects the call with code 1012.
+        """
+        skill = _read_skill(self.SKILL)
+        assert "remove the orphan by hand" not in skill
+        assert "Delete the orphan in the console" not in skill
+        assert "Foundry app attribution mismatch" in skill
+        assert "Foundry app attribution mismatch" in _read_skill(self.SCHEMA)
 
     def test_tools_reference_formats(self):
         """All three tools reference shapes, with exact operation casing."""
@@ -751,12 +773,47 @@ class TestLiveAppLessons:
         assert '--scope "devices:read"' not in content, "CLI 2.1.2 has no --scope flag"
         assert 'analyst access" --no-prompt' in content, "roles create needs --no-prompt too"
         assert "major version" in content
-        assert "rejects some valid scope names" in content
+        assert "rejects some allowlisted scopes" in content
         assert "`humio-auth-proxy:read`" in content
+        assert "deploy accept it" not in content, \
+            "validate rejects hand-added scopes that aren't on the allowlist"
+
+    def test_unlisted_scope_error_and_allowlist_linked(self):
+        content = _read_skill(self.SECURITY)
+        assert "scopes are not allowed in foundry app" in content
+        assert "references/scope-allowlist.md" in content
+
+    def test_handler_role_gates_enforced_at_the_gateway(self):
+        content = _read_skill(self.SECURITY)
+        assert "functions[].handlers[].permissions" in content
+        assert "not authorized to run the capability" in content, \
+            "the gateway's 403 is what a page has to catch"
+        assert "/faas-gateway/entities/execution/v1" in content, \
+            "a direct gateway call is blocked too, not only the page's call"
+        assert "hides **Open app**" in content
+        examples = _read_skill("skills/security-patterns/references/security-examples.md")
+        assert "has no roles field" not in examples, \
+            "the gateway enforces handler roles, so this isn't why function code skips role checks"
+
+    def test_workflows_bypass_handler_gates(self):
+        content = _read_skill(self.SECURITY)
+        assert "Workflows get past handler gates" in content
+        assert "don't expose its handler as a workflow action" in content
+
+    def test_handler_reads_grants_and_handles_workflow_calls(self):
+        content = _read_skill(self.SECURITY)
+        assert 'request.context["foundry"]["permissions"]' in content
+        assert "treat a missing key as no grant" in content, \
+            "workflow calls carry no foundry key, so a KeyError or a default of true would be wrong"
+        examples = _read_skill("skills/security-patterns/references/security-examples.md")
+        assert 'request.context.get("foundry", {}).get("permissions", {})' in examples
+
+    def test_collection_gate_blocks_page_access(self):
+        assert "user not authorized to access the requested capability" in _read_skill(self.SECURITY)
 
     def test_manifest_hand_edit_exceptions_agree(self):
         workflow = _read_skill(self.WORKFLOW)
-        assert "`auth.scopes` names `scopes add` rejects" in workflow
+        assert "allowlisted `auth.scopes` names that `scopes add` rejects" in workflow
         assert "renaming a deployed KB" in workflow
         with open(os.path.join(_ROOT, "AGENTS.md")) as f:
             agents_md = f.read()
@@ -1153,6 +1210,20 @@ class TestRbacWiring:
         for path in (self.SKILL, self.EXAMPLES):
             assert "permissions: []" in _read_skill(path), path
 
+    def test_manifest_examples_gate_handlers_with_the_declared_permission(self):
+        examples = re.findall(
+            r"^```yaml\n(# (?:Minimal OAuth scopes:.*?|manifest\.yml \(relevant sections\)).*?)^```",
+            _read_skill(self.EXAMPLES), re.M | re.S,
+        )
+        assert len(examples) == 2
+        secure, rbac = map(yaml.safe_load, examples)
+        permission = "myapp:access"
+        assert permission in rbac["auth"]["permissions"]
+        assert any(permission in role["permissions"] for role in rbac["auth"]["roles"])
+        for manifest in (secure, rbac):
+            handler, = manifest["functions"][0]["handlers"]
+            assert handler["permissions"] == [permission]
+
     def test_permissions_create_limits_quote_the_cli(self):
         content = _read_skill(self.SKILL)
         assert "should be permission segments separated by :" in content
@@ -1177,3 +1248,107 @@ class TestAppAudit:
             emitted = set(re.findall(r'self\.add\(\s*"([a-z-]+)"', f.read())) - {"no-manifest"}
         documented = set(re.findall(r"^\| `([a-z-]+)` \|", _read_skill(self.SKILL), re.M))
         assert emitted == documented
+
+
+# ── Scope allowlist (security-patterns) ─────────────────────────────────────
+
+
+class TestScopeAllowlist:
+    """Every scope the skills tell an agent to declare must pass validate."""
+
+    ALLOWLIST = "skills/security-patterns/references/scope-allowlist.md"
+    SCOPE = re.compile(r"`([a-z][a-z0-9-]+:(?:read|write))`|^\s*-\s+\"?([a-z][a-z0-9-]+:(?:read|write))\"?\s*(?:#|$)", re.M)
+    # Names the skills mention only to say they are wrong.
+    NOT_DECLARED = {"hosts:read"}
+
+    def _allowlist_section(self, heading):
+        content = _read_skill(self.ALLOWLIST)
+        section = content.split(f"## {heading}", 1)[1].split("\n## ", 1)[0]
+        return section
+
+    def _allowed(self):
+        rows = re.findall(r"^\| `([a-z0-9-]+)` \| ([a-z, ]+) \|$", self._allowlist_section("Allowed scopes"), re.M)
+        return {f"{name}:{op.strip()}" for name, ops in rows for op in ops.split(",")}
+
+    def _artifact(self):
+        return set(re.findall(r"`([a-z0-9-]+:(?:read|write))`", self._allowlist_section("Artifact scopes Foundry adds itself")))
+
+    def _skill_files(self):
+        for base, _, files in os.walk(os.path.join(_ROOT, "skills")):
+            for name in files:
+                if name.endswith(".md"):
+                    yield os.path.join(base, name)
+        yield os.path.join(_ROOT, "AGENTS.md")
+
+    def test_allowlist_count_matches_heading(self):
+        heading = re.search(r"^## Allowed scopes \((\d+)\)$", _read_skill(self.ALLOWLIST), re.M)
+        assert heading, "the heading states the count so a partial paste is caught"
+        assert len(self._allowed()) == int(heading.group(1))
+
+    def test_artifact_scopes_kept_apart_from_allowlist(self):
+        artifact = self._artifact()
+        assert {"custom-storage:read", "workflow:write", "real-time-response-app:write"} <= artifact
+        assert not artifact & self._allowed(), "the server allowlist doesn't include artifact scopes"
+
+    def test_rejected_scope_absent_from_allowlist(self):
+        assert "content-update:read" not in self._allowed(), "validate rejects it; the allowlisted name is content-update-policies:read"
+        assert "content-update-policies:read" in self._allowed()
+
+    def test_every_scope_named_in_skills_validates(self):
+        known = self._allowed() | self._artifact() | self.NOT_DECLARED
+        unknown = {}
+        for path in self._skill_files():
+            if path.endswith("scope-allowlist.md"):
+                continue
+            with open(path, encoding="utf-8") as f:
+                for match in self.SCOPE.finditer(f.read()):
+                    scope = match.group(1) or match.group(2)
+                    if scope not in known:
+                        unknown.setdefault(scope, os.path.relpath(path, _ROOT))
+        assert not unknown, f"not on the scope allowlist, so validate rejects them: {unknown}"
+
+
+# ── Workflows outside the app (live-tested on US-2) ─────────────────────────
+
+
+class TestOutsideWorkflows:
+    """An app can only start its own workflows; wrapping a console workflow has costs."""
+
+    FOUNDRY_JS = "skills/ui-development/references/foundry-js.md"
+    DEBUG = "skills/debugging-workflows/references/function-runtime-debugging.md"
+    FUNCTIONS = "skills/functions-falcon-api/references/advanced-patterns.md"
+    EXAMPLES = "skills/workflows-development/references/workflow-examples.md"
+    ERROR = "no workflow artifact found"
+
+    def test_every_entry_point_names_the_same_404(self):
+        for path in (self.FOUNDRY_JS, self.DEBUG, self.FUNCTIONS, self.EXAMPLES):
+            assert self.ERROR in _read_skill(path), path
+
+    def test_the_reported_wording_is_listed_where_users_search(self):
+        """Users report this 404 as SYSTEM_WORKFLOW; the debugging row must match either text."""
+        for path in (self.FOUNDRY_JS, self.DEBUG, self.FUNCTIONS):
+            assert "no app artifacts found of type SYSTEM_WORKFLOW" in _read_skill(path), path
+
+    def test_moving_into_the_app_is_the_first_fix(self):
+        for path in (self.FOUNDRY_JS, self.DEBUG, self.EXAMPLES):
+            content = _read_skill(path)
+            i = content.index(self.ERROR)
+            assert "into the app" in content[i:i + 600], path
+
+    def test_wrapper_states_both_costs(self):
+        content = _read_skill(self.EXAMPLES)
+        assert "The app works in that one CID only" in content
+        assert "in use by the following foundry/store workflow templates as an activity" in content, \
+            "the lock is the cost users hit when they try to update the console workflow"
+
+    def test_async_drops_the_child_output(self):
+        content = _read_skill(self.EXAMPLES)
+        assert "With `async: true` the step returns at once with only `execution_id`" in content
+        assert "its output never reaches the parent" in content
+        assert "output.<node>.<field>" in content
+
+    def test_example_uses_no_real_definition_id(self):
+        section = _read_skill(self.EXAMPLES).split("## Calling a Workflow That Lives Outside the App", 1)[1].split("\n## ", 1)[0]
+        assert "<definition-id>" in section
+        assert not re.search(r"\bid: [0-9a-f]{32}\b", section), "a copied ID only works in the CID it came from"
+        assert "from that output, not from this example" in section

@@ -4,7 +4,7 @@ description: Searches for and retrieves company records from the Carta CRM. Use 
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.20.26</carta-plugin>
+<carta-plugin>carta-crm:1.20.28</carta-plugin>
 
 ## Overview
 

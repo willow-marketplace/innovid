@@ -4,7 +4,7 @@ description: Vesting changes with a preview first (schedules, start dates, remov
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.8</carta-plugin>
+<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
 
 # Vesting
 

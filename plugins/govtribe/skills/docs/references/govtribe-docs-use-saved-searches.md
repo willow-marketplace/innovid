@@ -47,6 +47,7 @@ Tool: `Search_Saved_Searches`
     "q",
     "filters",
     "sorts",
+    "searches_govtribe_type",
     "view_results_url",
     "search_results_id"
   ],
@@ -58,9 +59,9 @@ Review the returned `q`, `filters`, `sorts`, and `searches_govtribe_type` before
 
 ## Reopen current results
 
-Use the saved search's `govtribe_url` or `view_results_url` when the user wants the GovTribe Web page. Use the saved search's stored `q`, `filters`, `sorts`, and `searches_govtribe_type` when the agent needs to continue analysis through MCP tools.
+Open the saved search’s `govtribe_url` or `view_results_url` to apply its mode and filters to current records. Auto keeps its saved ranking policy. Result order can change as records change or the cached ranking expires.
 
-If the task needs row-level records, rerun the matching `Search_*` tool with the saved search's query and filters. Request only the fields needed for the current step.
+For a fresh search, pass the saved query, filters and any explicit sort to the `Search_*` tool for `searches_govtribe_type`. The saved-search response omits the stored mode. The new call can default to Auto even if the saved search uses Keyword.
 
 ## Update a saved search
 

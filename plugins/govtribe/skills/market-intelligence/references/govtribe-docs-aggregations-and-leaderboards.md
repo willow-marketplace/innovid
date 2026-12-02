@@ -17,7 +17,7 @@ Aggregations are the right path for:
 - monthly lifecycle trends, such as posted opportunities by month or active solicitations by due month
 - dashboard-style KPI rollups
 
-Aggregation-first analysis should usually keep the default keyword behavior. Do not send `search_mode` unless the selected search tool supports it and the question genuinely needs semantic matching.
+For a rollup defined entirely by filters, omit `query` and `search_mode` in public MCP calls. In strict GovTribe AI calls, send `null` for `query` and for `search_mode` when the tool lists it. For a cohort that also needs free text, use the tool's default. Use quotes or explicit Keyword for terms that must match.
 
 ## Construction rules
 
@@ -56,6 +56,72 @@ The tool page is the source of truth for available keys. Common patterns are:
 | Trend records by month. | `*_date_histogram` | `posted_date_histogram`, `due_date_histogram`, `award_date_histogram`, `last_date_to_order_histogram` |
 
 If the user asks "which vendors/agencies/categories dominate this space?", choose a top-list aggregation. If they ask "how much?" or "how many?", choose a stats aggregation or compare the returned total count.
+
+## Control bucket results
+
+Use `aggregation_options` to control a terms aggregation, which groups matching records by a value such as vendor, agency, or stage. Choose a key from the tool's `aggregations` list and a mode from its schema. An option selects its key, so sending the same key in `aggregations` is optional.
+
+| Mode | Use it for | Controls |
+| --- | --- | --- |
+| `top` | A ranked list when an approximate ranking is acceptable. | Set `limit` from 1 to 50. The default is 10. You can combine top lists, regular aggregations, and record results. |
+| `browse` | Every group, in bucket-key order. | Set `page_size` from 1 to 50. The default is 50. Use `next_cursor` to continue. |
+| `exact` | A definitive ranking by the metric named in the aggregation key. | Set `limit` from 1 to 50. The default is 10. The search has a 30-second budget to evaluate the full grouping. |
+
+Browse and exact calls take one aggregation key and `per_page: 0`. Use ordinary `aggregations` for statistics, date summaries, and provider-specific rollups. The [Search GSA labor rates MCP tool](https://govtribe.com/docs/govtribe-for-agents/tools/search-gsa-labor-rates-mcp-tool) supports `top` for its terms groups and can broaden an unmatched keyword search.
+
+For the [BLS occupational wage data MCP tool](https://govtribe.com/docs/govtribe-for-agents/tools/bls-occupational-wage-data-mcp-tool), omit `aggregation_options`. Use `search` mode for CALC+ wage summaries and `filters` mode for filter lists.
+
+### Request a larger leaderboard
+
+Call `Search_Federal_Contract_Awards` with `top` to get up to 25 awardees ranked by dollars obligated.
+
+```json
+{
+  "query": "\"cloud migration\"",
+  "aggregation_options": [
+    {"key": "top_awardees_by_dollars_obligated", "mode": "top", "limit": 25}
+  ],
+  "per_page": 0
+}
+```
+
+Use `ranking_accuracy` to describe the results. `sum_other_doc_count` reports document counts associated with omitted buckets. Records with multiple values can contribute to more than one bucket.
+
+### Browse every group
+
+Call `Search_Pursuits` with `browse` to list all stages represented by pursuits in one pipeline.
+
+```json
+{
+  "pipeline_ids": ["<pipeline_govtribe_id>"],
+  "aggregation_options": [
+    {"key": "top_stages_by_doc_count", "mode": "browse", "page_size": 25}
+  ],
+  "per_page": 0
+}
+```
+
+For the next page, repeat the tool, filters, key, and page size. Set `cursor` inside the option to the returned `next_cursor`. Continue until `next_cursor` is null. If the cursor expires, discard the collected pages and restart at the first page to use a fresh snapshot.
+
+### Request an exact ranking
+
+Call `Search_Federal_Contract_Awards` with `exact` when the user needs a definitive ranking, such as the top ten awardees by obligations in one fiscal year.
+
+```json
+{
+  "award_date_range": {"from": "2025-10-01", "to": "2026-09-30"},
+  "aggregation_options": [
+    {"key": "top_awardees_by_dollars_obligated", "mode": "exact", "limit": 10}
+  ],
+  "per_page": 0
+}
+```
+
+Exact mode evaluates all eligible groups before applying `limit`. If the tool reaches its work limit, narrow the dates, agency, or other filters. Use `top` when an approximate ranking meets the request.
+
+In browse mode, `complete: true` marks the final page. Combine the buckets from every page of that browse to get the full set of groups. Use `total_buckets` for the number of groups evaluated in an exact ranking or a completed browse. For a ranked list, `complete: true` means the returned list contains all groups. An exact ranking can return a subset of groups when the requested limit is smaller than `total_buckets`.
+
+Groups contain records with a value for the grouping field. `total_relation: "gte"` indicates a lower bound on matching records, independent of whether the ranking is exact.
 
 ## Summarize federal transaction values
 

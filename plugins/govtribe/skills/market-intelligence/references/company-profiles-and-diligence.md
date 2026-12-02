@@ -9,7 +9,7 @@ description: Research a company's identity, ownership, capabilities, government 
 
 Reuse the selected company and the user's purpose. Use [Search_Vendors](https://govtribe.com/docs/govtribe-for-agents/tools/search-vendors-mcp-tool) to resolve legal name, UEI/CAGE, DBA, division, location and parent relationships. Establish whether the question concerns one registration, a business unit or a corporate family; keep namesakes separate. The researched organization is not automatically the user's company.
 
-Check company websites, filings, sponsor portfolio pages and acquisition announcements for current ownership and affiliations. Record the source and date of a material change. Award `vendor_ids` can match direct and ultimate awardees: inspect `awardee` and `parent_of_awardee` before combining subsidiaries or reporting company totals. Follow [vendor and awardee roles](https://govtribe.com/docs/data-model/guides/vendor-awardee-recipient-and-subcontractor-roles).
+Check company websites, filings, sponsor portfolio pages and acquisition announcements for current ownership and affiliations. Record the source and date of a material change. Award `vendor_ids` can match direct and ultimate awardees: inspect `awardee` and `parent_of_awardee` before combining subsidiaries or reporting company totals. Follow [vendor and awardee roles](https://govtribe.com/docs/data-model/guides/vendor-awardee-recipient-and-subcontractor-roles). Attribute each award relationship to the named legal entity using its UEI or CAGE when available. If wider corporate ownership is unverified, report the entity-level finding and flag the gap.
 
 ## 2. Establish capabilities and government-business activity
 

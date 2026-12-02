@@ -8,3 +8,11 @@ Use after selecting `proposal-control-workbook`. If `template-library.md` is not
 4. **Check and deliver.** Recalculate and reconcile Dashboard counts with the working rows. Preserve formulas, validations and print panels. When extending print ranges, update their matching `PrintEnd*` defined names so Dashboard's print-coverage check stays accurate. Use [Template adaptation and revision checks](template-adaptation-and-revisions.md) for selected revisions, saved-sheet inspection and delivery.
 
 Where `template-library.md` is installed, it covers the optional structure check and retained-layout row sizing. Otherwise use native spreadsheet checks and row sizing, then inspect the affected print panels.
+
+## Layout for proposal managers and writers
+
+Keep the buyer's returnable schedule in its prescribed format. Put internal owners, review notes and compliance judgments in the team's working matrix. Preserve the selected workbook's columns, formulas and controls on revisions.
+
+For a new internal matrix, keep the requirement ID and column headings visible while scrolling. Give the buyer's exact wording and source locator room beside the team's response action. Use filterable rows and text labels so a writer can find their open assignments and a reviewer can distinguish a finished draft from verified compliance. Size wrapped rows against the longest actual requirement. Use an existing Dashboard to surface unresolved items and the working tabs where the team can resolve them. A simple matrix can serve the same purpose with one filtered sheet.
+
+Before handoff, filter a populated row by owner or status. Trace it to its source and check that the response location or open assignment is visible. If print or PDF is requested, inspect the longest row and repeated headings in the intended print panels at readable scale. Preserve the live controls in the editable workbook.

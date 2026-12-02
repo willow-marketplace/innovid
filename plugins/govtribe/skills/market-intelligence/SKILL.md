@@ -5,11 +5,13 @@ description: Use for government market research and deep dives on companies, buy
 
 # GovTribe Market Intelligence
 
-Before your first GovTribe search, read [Choose a search mode and write queries](https://govtribe.com/docs/govtribe-for-agents/guides/choose-a-search-mode-and-write-queries), unless already in context. Alternatively, retrieve it with `Documentation` using `collections=["govtribe-for-agents"]` and `article_names=["Choose a search mode and write queries"]`.
+Before your first GovTribe search, reuse the search-mode guidance in this conversation. If needed, retrieve the [Choose a mode section](https://govtribe.com/docs/govtribe-for-agents/guides/choose-a-search-mode-and-write-queries#choose-a-mode) with the Documentation tool’s `article_urls` selector. Alternatively, retrieve it with `Documentation` using `collections=["govtribe-for-agents"]` and `article_names=["Choose a search mode and write queries"]`.
 
 ## Research workflows
 
 For **“deep dive this record”**, reuse the selected page, record ID or supplied URL and choose the matching reference below. Keep the requested audience and question in view; combine references when related records help answer it.
+
+Find federal notices with `Search_Federal_Contract_Opportunities` or reuse a notice from `Search_GovTribe`. Pass its `govtribe_id` in `federal_contract_opportunity_ids` to `Search_Government_Files` for PWSs, sources-sought notices and amendments. Read originals when excerpts are insufficient. Verify awardees and values with `Search_Federal_Contract_Awards`, options and funding with `Search_Federal_Transactions`. Cite returned records directly. Use external sources for specific gaps, such as corporate ownership or attachments published only on the buyer’s portal.
 
 Different awards can share vendors; keep unverified roles and eligibility unresolved. Analog vendors can remain leads without predecessor proof.
 

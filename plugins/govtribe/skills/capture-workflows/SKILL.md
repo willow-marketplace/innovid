@@ -5,7 +5,7 @@ description: Use to find and qualify government opportunities, make bid/no-bid d
 
 # GovTribe Capture Workflows
 
-Before your first GovTribe search, read [Choose a search mode and write queries](https://govtribe.com/docs/govtribe-for-agents/guides/choose-a-search-mode-and-write-queries), unless already in context. Alternatively, retrieve it with `Documentation` using `collections=["govtribe-for-agents"]` and `article_names=["Choose a search mode and write queries"]`.
+Before your first GovTribe search, reuse the search-mode guidance in this conversation. If needed, retrieve the [Choose a mode section](https://govtribe.com/docs/govtribe-for-agents/guides/choose-a-search-mode-and-write-queries#choose-a-mode) with the Documentation tool’s `article_urls` selector. Alternatively, retrieve it with `Documentation` using `collections=["govtribe-for-agents"]` and `article_names=["Choose a search mode and write queries"]`.
 
 ## Research workflows
 
@@ -13,9 +13,9 @@ Choose references that match the request. For follow-ups, keep the active opport
 
 - **Find opportunities for our company or pipeline:** [Relevant Opportunities](references/relevant-opportunities.md).
 - **Analyze an opportunity or decide whether to bid:** [Bid / No-Bid Review](references/conduct-bid-no-bid-review.md).
-- **Who is the incumbent?** [Find Incumbent](references/find-incumbent-for-federal-contract-opportunity.md) traces the performing contract or order.
+- **Who is the incumbent?** Read the PWS and amendments found with `Search_Government_Files` (notice ID in `federal_contract_opportunity_ids`). Check named contracts or orders with `Search_Federal_Contract_Awards` and parent vehicles with `Search_Federal_Contract_IDVs`. [Find Incumbent](references/find-incumbent-for-federal-contract-opportunity.md) covers predecessor verification.
 - **Who might bid, and how do we compare?** [Likely Bidders](references/likely-bidders.md); [Black Hat Review](references/conduct-black-hat-review.md) for competitor strengths and countermoves.
-- **Find or assess teaming partners:** Adapt [Likely Bidders](references/likely-bidders.md) discovery to complementary capabilities and buyer access; use [Past Performance Match](references/past-performance-match.md) to assess candidates against the workshare they would cover.
+- **Find or assess teaming partners:** [Likely Bidders](references/likely-bidders.md) covers capabilities and buyer access. For [expressed interest](references/team-on-an-opportunity.md), pass the federal notice’s `federal_meta_opportunity_id` in `teamable_ids` to `Search_Teaming_Interests`. Assess proposed workshare with [Past Performance Match](references/past-performance-match.md).
 - **Which past performance fits this requirement?** [Past Performance Match](references/past-performance-match.md).
 - **Expand into a federal buyer office:** [Federal Buyer Expansion Plan](references/federal-buyer-expansion-plan.md).
 - **Create or manage pipelines and pursuits:** [Manage Pipelines and Pursuits](references/workspace-pipeline-operations.md).
