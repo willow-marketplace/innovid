@@ -1,8 +1,8 @@
 {
   "name": "carta-cap-table",
-  "version": "6.124.14",
+  "version": "6.126.4",
   "description": "Carta Cap Table plugin — skills and hooks for querying cap tables, grants, SAFEs, 409A valuations, financing rounds, and more",
-  "updatedAt": "2026-12-02T00:01:29.513Z",
+  "updatedAt": "2026-12-03T00:01:34.573Z",
   "author": {
     "name": "Carta",
     "email": "engineering@carta.com"

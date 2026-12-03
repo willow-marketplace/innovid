@@ -1,10 +1,10 @@
 ---
 name: home-build
-description: Publishes the Carta CRM Home as a live artifact — a standalone page, at a stable URL, showing pipeline by stage, recent deals and contacts, object counts, latest notes and this week's meetings. The page reads the CRM itself through a read-only grant, so it refreshes whenever a viewer opens it. Use this skill when the user asks to "build crm home", "rebuild crm home", "publish my crm home", "pin my crm home", "deploy crm home", or asks for a CRM Home page they can bookmark. For a fund firm's Carta Home (SOI, fund performance, LP reporting) use carta-investors' carta-home-build; for a company's cap table use carta-cap-table's carta-captable-home-build. To see the Home inside this conversation rather than publish it, use the `home` skill.
+description: Publishes the Carta CRM Home as a live artifact — a standalone page, at a stable URL, showing pipeline by stage, recent deals and contacts, object counts, latest notes and this week's meetings. The page reads the CRM itself through a read-only grant, so it refreshes whenever a viewer opens it. Use this skill when the user asks to "build crm home", "rebuild crm home", "publish my crm home", "pin my crm home", "deploy crm home", or asks for a CRM Home page they can bookmark. For a fund firm's Carta Home (SOI, fund performance, LP reporting) use carta-investors' carta-home-build; for a company's cap table use carta-cap-table's carta-captable-home-build. To see the Home inside this conversation rather than publish it, use the `crm-home` skill.
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.20.28</carta-plugin>
+<carta-plugin>carta-crm:1.21.0</carta-plugin>
 
 # Carta CRM Home — publish
 
@@ -50,6 +50,11 @@ handing that to everyone who opens a URL is a different thing entirely from show
 dashboard.
 
 ## Step 0: Gates
+
+**Confirm this surface can publish.** Do this before any other call. If the `Artifact` tool
+is not present, say in one line that a bookmarkable page is not available here. Then invoke
+the `crm-home` skill to render the Home in the conversation, and stop. The `crm-home` skill renders
+in the conversation when the `Artifact` tool is missing, so it does not hand the request back.
 
 **Resolve the connector name.** Call `list_connectors` and take the Carta connector's display
 name. This is the one thing the page cannot work out for itself, and a wrong name fails every
@@ -193,10 +198,10 @@ Rebuild with the right name and republish to the same `url`.
 
 ## What this skill does not do
 
-**It does not render the Home in the conversation.** That is the `home` skill, and it is the
+**It does not render the Home in the conversation.** That is the `crm-home` skill, and it is the
 one that works everywhere the CRM MCP is reachable. This skill only publishes.
 
-**It does not choose between the two.** The `home` skill selects a target and calls this one
+**It does not choose between the two.** The `crm-home` skill selects a target and calls this one
 when the user wants a page.
 
 **It does not build the page.** If the Home looks wrong, the fix is in crm-api's

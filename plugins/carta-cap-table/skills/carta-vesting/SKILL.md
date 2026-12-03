@@ -1,18 +1,18 @@
 ---
 name: carta-vesting
-description: Vesting changes with a preview first (schedules, start dates, removal, acceleration, performance conditions), and vesting of certificates, RSAs, warrants or PIUs or on another date. Not for today's vesting of one person's options, RSUs, SARs or CBUs.
+description: Vesting changes with a preview first (schedules, start dates, removal, acceleration, performance conditions), and vesting of certificates, RSAs, warrants or PIUs or on another date. Also the acceleration that a board approves when someone leaves. Not for today's vesting of one person's options, RSUs, SARs or CBUs (use carta-grant-vesting), to stop vesting or cancel unvested equity at a departure (use carta-terminate-stakeholder), other edits of an issued security (use carta-manage-securities), or new equity (use carta-issuance).
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
+<carta-plugin>carta-cap-table:6.126.4</carta-plugin>
 
 # Vesting
 
 Read the vesting of issued securities, and change it. Carta checks each change in a
 **preview** and saves it as a plan. Nothing changes until the user approves and you apply it.
 To issue new equity, use `carta-issuance`. To stop the vesting of someone who left, that is a
-termination: say so, send the user to the termination flow in the Carta app, and change nothing
-here. An acceleration at a departure is done here.
+termination: say so, send the user to `carta-terminate-stakeholder`, and change nothing here. An
+acceleration at a departure is done here.
 
 Send `_instrumentation_v2: {"surface": "<surface>"}` with every Carta tool call, as a parameter
 of the tool next to `name` and `arguments`, never in `arguments`. `<surface>` is the closest of

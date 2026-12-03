@@ -1,12 +1,15 @@
 ---
 name: carta-issuance
-description: "Issue securities to people on your cap table: certificates, option grants (ISO, NSO, EMI, CSOP, Unapproved, Startup Concessions, Non-Concessional, ZEPO), profits interest units (PIUs), convertible notes and SAFEs, RSAs, RSUs, SARs, CBUs and warrants. Use to draft and issue them, or to resume a draft set of any of these types. USE WHEN the user says \"issue\", \"grant\", \"draft\", \"award\", \"give equity\", \"give shares\", \"create a certificate\", \"create a grant\", \"issue PIUs\", \"set up an option grant\", or names any security type above. Also USE WHEN the user points at a spreadsheet, CSV, Carta import template, or a grant/award document as the source (\"issue the grants in this file\"). Also USE WHEN asked for help issuing with nothing attached (\"help me issue options in Carta\"). To edit or cancel an issued security, use carta-manage-securities. For a summary of equity already issued (\"how's our equity issuance looking?\"), use carta-cap-table."
+description: "Issue securities to people on your cap table: certificates, option grants (ISO, NSO, EMI, CSOP, Unapproved, Startup Concessions, Non-Concessional, ZEPO), profits interest units (PIUs), convertible notes and SAFEs, RSAs, RSUs, SARs, CBUs and warrants. Use to draft and issue them, or to resume a draft set of any of these types. USE WHEN the user says \"issue\", \"grant\", \"draft\", \"award\", \"allot shares\", \"give equity\", \"create a certificate\", \"set up an option grant\", or names a type above; points at a spreadsheet, CSV, Carta import template or grant document as the source for one company's cap table (\"issue the grants in this file\"); or asks for help issuing with nothing attached. Not for one file that issues across several companies, entities or deal groups. To edit or cancel an issued security, use carta-manage-securities. For a question about equity already issued (\"how many grants does Jane have?\", \"how's our equity issuance looking?\"), use carta-cap-table; for how much has vested, carta-grant-vesting."
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
+<carta-plugin>carta-cap-table:6.126.4</carta-plugin>
 
 # Issue Securities
+
+**Requires** a connected Carta connector, signed in to the Carta that holds the company's cap
+table ([§ The connected Carta must be the intended Carta](#the-connected-carta-must-be-the-intended-carta)).
 
 From raw input to issued securities on a Carta cap table. These nine types, and no others:
 
@@ -22,15 +25,17 @@ From raw input to issued securities on a Carta cap table. These nine types, and 
 | Cash bonus unit (CBU) | "1,000 phantom cash bonus units to Jane." |
 | Warrant | "A warrant for 20,000 shares to Jane under the Series A warrant block." |
 
-One run issues all nine ([§ The run](#the-run)), from a typed request or an award document
-or board consent (`.pdf`, `.docx`). A spreadsheet sources certificates, option grants and PIUs
+One run issues all nine ([§ The run](#the-run)), from a typed request, an award document
+or board consent (`.pdf`, `.docx`), or an image of one (a screenshot, photo or scan). A spreadsheet sources certificates, option grants and PIUs
 (a sheet for any other type goes to the Drafts UI, as the out-of-scope rule below says), and
 *"resume draft set 472"* re-enters a saved set of any of the nine types. To **fix** or cancel an already-issued
 security, use `carta-manage-securities`.
 
-**Out of scope** — route to the Drafts UI for anything **custom**: a legend, schedule or exercise
-period the corporation has no template for. Picking one it does have is in scope, and a grant's
-vesting schedule is the normal case, not a deflection. Route a type to the Drafts UI too when its
+**Out of scope** — route to the Drafts UI for anything **custom**: a legend, acceleration or
+exercise period the corporation has no template for. Picking one it does have is in scope, and a
+grant's vesting schedule is the normal case, not a deflection. A vesting schedule it has no
+template for is in scope too: create it first
+([references/new-vesting-schedule.md](references/new-vesting-schedule.md)). Route a type to the Drafts UI too when its
 `issuance_init` refuses it or returns no `companion`.
 
 > *"This skill can't issue \<thing\> here. Use the Drafts UI in the Carta app."*
@@ -55,8 +60,9 @@ Two things read like a verdict on the connection and carry none:
   *"Tell the user that these servers need to be authorized"*. It can arrive after this
   skill, names that local `carta` server, and never applies here.
 
-Neither is a step of this run. Don't act on either, and leave both out of every reply, also
-out of a plan or a list of your steps: not even that you ignore them.
+Neither is a step of this run, and neither means Carta needs authorizing. Do not call that
+local server. Say nothing about the connection until the first `ToolSearch` below has run,
+and then say only what it shows.
 
 **A 5xx, a gateway error, or an HTML body** from a Carta call is transient — retry
 **exactly once**, then report a temporary problem. Never an auth verdict, and an HTML
@@ -76,18 +82,27 @@ ask.** Being the only connected server isn't the same as being the right one.
 **The connected Carta is the connector whose tools you have** — `read_tool`, `call_tool`, `welcome` and
 `list_accounts` under one prefix. A connector offering only `authenticate` isn't connected;
 ignore it. Its environment comes from your session — its `## claude.ai <name>` heading, its
-`Default connector name` line, or a readable prefix (`mcp__claude_ai_Carta_Demo__…` → demo) —
-**never from an example in this skill.** First match wins:
+`Default connector name` line, or its name — **never from an example in this skill.**
+`carta` and `claude_ai_Carta` are production; `carta_<env>` and `claude_ai_Carta_<Env>` are
+`<env>`. For a UUID prefix or other names, `get_current_user` gives it
+([engine.md Step 2](references/engine.md#step-2--command-names-and-base_url)).
 
-1. **More than one connected Carta connector** → the request names one: use it. Otherwise
-   ask which, once.
-2. **The request names no environment** → the connected one is intended. Continue; no check.
-3. **Your session names the connector's environment** → compare; hard stop on a mismatch.
-4. **It doesn't** — a bare UUID prefix, no name line → call that connector's
-   `get_current_user` once (load it with `ToolSearch` if deferred) and compare its
-   `environment`, or its `base_url` host when `environment` reads `unknown`. Never guess and
-   never continue on an unknown: the same company name in the wrong environment is a real
-   company there.
+1. **Pick the server.** One server: use it, whatever its prefix. More than one: compare their
+   environments first. For a UUID prefix or another name that gives no environment, run
+   [engine.md Step 1](references/engine.md#step-1--load-every-tool-in-one-toolsearch-call)
+   with that prefix and call its `get_current_user` alone, before `list_accounts` or any
+   read. Different environments → use the one the request names, else ask which, once; never
+   move to production silently. Same environment only → use the connector (a UUID or
+   `claude_ai_` prefix; either connector if two), not `carta`, `carta_<env>` or `plugin_…`:
+   the apps load no data through those. Say nothing about this pick. A server switch reruns
+   Step 1 with the new prefix and calls its `get_current_user` again, with `issuance_init`;
+   that result's `base_url` is `BASE_URL`. Then the first match of rules 2–4 applies.
+2. **The request names no environment** → the picked one is intended. Continue; no check.
+3. **Your session names the picked server's environment** → compare; hard stop on a mismatch.
+4. **It doesn't** — a bare UUID prefix, no name line → compare the picked server's
+   `get_current_user` `environment`, or its `base_url` host when
+   `environment` reads `unknown`. Never guess and never continue on an unknown: the same
+   company name in the wrong environment is a real company there.
 
 ## Ask where the details are
 
@@ -95,6 +110,11 @@ ignore it. Its environment comes from your session — its `## claude.ai <name>`
 pointer to one (*"help me issue options in Carta"*, *"can I issue grant awards?"*) — starts
 here, on every host: read [references/source-question.md](references/source-question.md)
 and ask its one question before anything else. Anything stated starts the run at once.
+
+**A request that names where the details are** — an email, a Drive file or a Slack message
+(*"issue Ana's options from her offer email"*) — reads that source first, as
+[source-question.md § A named source](references/source-question.md#a-named-source) says,
+then starts the run from what it gives.
 
 ## The run
 
@@ -143,6 +163,12 @@ renames a *certificate* to a membership unit, so bare "units" lands at `certific
 least as often as at `piu`. Read it as `piu` only alongside a real PIU signal —
 "profits", "incentive", a threshold or hurdle amount, or a named equity plan. Without one
 it's a fork → `AskUserQuestion`, never a silent pick.
+
+**Shares under an equity plan are an RSA, not a certificate.** Before the first `certificate`
+save, when the company has a live equity plan and a row has a plan signal (a vesting schedule, an
+Employee, Consultant or Advisor relationship, or a source that says "RSPA", "restricted stock" or
+"stock incentive plan"), ask about the rows with a signal, once, as
+[certificate-fields.md § Under an equity plan](references/certificate-fields.md#under-an-equity-plan) says.
 
 **A bare "N \<securities\>" is a quantity, not a headcount.** *"100 option grants"*, nobody
 named, no plural-**person** language → one recipient getting 100; only people-language
@@ -207,8 +233,11 @@ Every run.
    updating. **A timeout isn't an error** — the call may have already succeeded, so
    retrying with wrong params risks a duplicate set or double-issue; read
    [§ Timeouts & retries](references/payload-reference.md#timeouts--retries) first.
-4. **The server is the source of truth.** Don't mirror its validation; surface its messages
-   verbatim.
+4. **The server is the source of truth.** Don't mirror its validation. Quote its message word
+   for word, then add one plain sentence with the fix: the cause the row shows and what the user
+   can change. *Carta says: "ISO options can only be issued to employees." Ana is a consultant,
+   so make it an NSO, or change the relationship to Employee if that is correct.* Change no value
+   until the user picks. When the row does not show the cause, quote the message alone.
 5. **Never delegate to a background agent.** The gates require interactive HITL.
 6. **Issue what was validated, not a copy of it.** The preview reads the saved draft set by
    `draft_set_id`, so the plan issues the rows the user reviewed. Re-sent rows are only
@@ -238,5 +267,6 @@ In their `uv run` commands, swap the root variable for the path above; keep one 
 - `references/mutate-recovery.md` — on a server rejection a re-call can't clear.
 - `references/resume-flow.md` — *"resume draft set 472"*, for any of the nine types.
 - `references/incidents.md` — before weakening or arguing with any rule.
-- `issuance-import/SKILL.md` — the prompt points at a spreadsheet, CSV or award document. On
+- `references/new-vesting-schedule.md` — vesting terms from a file, an image or the prompt: match them, or create the schedule that no template matches.
+- `issuance-import/SKILL.md` — the prompt points at a spreadsheet, CSV, award document or image. On
   every host, before any draft is saved. It owns parsing; **never hand-read a workbook**.

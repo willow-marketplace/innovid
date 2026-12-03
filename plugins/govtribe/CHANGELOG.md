@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.3
+
+- Name GovTribe Inc. as the plugin author in the manifest. Earlier versions named its parent company, Government Executive Media Group LLC.
+- Keep the 1.3.2 README, skills, MCP endpoint, account permissions and other listing metadata unchanged.
+
+## 1.3.2
+
+- Add a README section on contact data: where it comes from, the basis for holding it and how to opt out.
+- Keep the 1.3.1 skills, MCP endpoint, account permissions and listing metadata unchanged.
+
 ## 1.3.1
 
 - Name the plugin GovTribe in its manifest again. Versions 1.2.1 and 1.3.0 called it "GovTribe Skills".

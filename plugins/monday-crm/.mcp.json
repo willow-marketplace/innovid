@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "monday": {
-      "url": "https://mcp.monday.com/mcp",
+      "url": "https://mcp.mondaycrm.ai/mcp",
       "type": "http"
     }
   }

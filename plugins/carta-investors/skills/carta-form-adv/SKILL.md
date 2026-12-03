@@ -1,10 +1,10 @@
 ---
 name: carta-form-adv
-description: 'Pulls Form ADV Part 1A filing data from Carta fund administration and builds an interactive HTML filing guide plus an Excel filing reference. Covers Items 5.D and 5.F (with a look-through of the non-US share, 5.F.(3)), Schedule D §7.B.(1) per fund, beneficial owner breakdown, asset class composition and capital activity, and flags the fields to enter by hand in IARD. Trigger on any of: "Form ADV", "Schedule D", "regulatory AUM", "Form PF" (NAV and fund data only, not the Form PF fields), "annual filing", "annual amendment", "SEC filing", "total AUM for the filing", "AUM for filing", "AUM for the SEC", "regulatory assets", "AUM across all funds for the SEC", "filing season", "RAUM", "how much AUM to report", "pull our Form ADV data", /carta-form-adv. Requires a Carta Fund Administration subscription. NOT FOR: 409A valuations, cap table ownership, LP reporting, fund financials, performance benchmarks, SPA coverage (use carta-spa-audit), general fund metrics or NAV lookups (use carta-explore-data).'
+description: 'Pulls Form ADV Part 1A filing data from Carta fund administration and builds an interactive HTML filing guide plus an Excel filing reference. Covers Items 5.C.(2), 5.D and 5.F (5.F.(3): RAUM of non-US funds), Schedule D §7.B.(1) per fund, beneficial owner breakdown, asset class composition and capital activity, and flags the fields to enter by hand in IARD. Trigger on any of: "Form ADV", "Schedule D", "regulatory AUM", "Form PF" (NAV and fund data only, not the Form PF fields), "annual filing", "annual amendment", "SEC filing", "total AUM for the filing", "AUM for filing", "AUM for the SEC", "regulatory assets", "AUM across all funds for the SEC", "filing season", "RAUM", "how much AUM to report", "pull our Form ADV data", /carta-form-adv. Requires a Carta Fund Administration subscription. NOT FOR: 409A valuations, cap table ownership, LP reporting, fund financials, performance benchmarks, SPA coverage (use carta-spa-audit), general fund metrics or NAV lookups (use carta-explore-data).'
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.73.3</carta-plugin>
+<carta-plugin>carta-investors:7.83.2</carta-plugin>
 
 > **If this plugin's files can't be found:** a path that still shows an unreplaced `${…}` variable, or a "not found" when you read or run one of this skill's files, means the skill loaded before this session's computer link was ready. Invoke this skill once more with the Skill tool and use the paths that copy gives. If they're still unreplaced, tell the user Carta's plugin files aren't available in this session yet (link your computer, then ask again) and stop. Don't search the disk for them.
 
@@ -19,7 +19,7 @@ description: 'Pulls Form ADV Part 1A filing data from Carta fund administration 
 
 Pulls Form ADV Part 1A data from Carta and delivers **two files**:
 
-- **Interactive HTML filing guide** (Items 5.D and 5.F with the 5.F.(3) look-through, Schedule D §7.B.(1) per fund, IARD checklist). Opens as an artifact in a session that has the `Artifact` tool; otherwise it is a saved file.
+- **Interactive HTML filing guide** (Items 5.C.(2), 5.D and 5.F with the 5.F.(3) RAUM of funds organized outside the US and the investor look-through beside it, the firm's own funds counted once, Schedule D §7.B.(1) per fund, IARD checklist; for an exempt reporting adviser, Schedule D §7.B.(1) per fund and the checklist of items to enter by hand). Opens as an artifact in a session that has the `Artifact` tool; otherwise it is a saved file.
 - **Excel filing reference** (same data, with a Manual Fields sheet for IARD entry). Always a saved file, because an artifact cannot be an Excel workbook.
 
 The guide and the Excel file ARE the deliverable. **Do not render Form ADV data as markdown tables in the chat window.** Chat output is limited to a brief status acknowledgment, applicable caveats, the compliance reminder, and a follow-up question.
@@ -62,7 +62,7 @@ Each run records each checkpoint at most once, and exactly one of `skill_finishe
 
 - **Default `reporting_date` to the most recent completed calendar year-end** — `(current year − 1)-12-31` based on today's date. Send this message, with the proposed date filled in, and proceed unless the user gives a different one:
 
-  > "I'll pull your Form ADV Part 1A data from Carta and build an interactive filing guide and Excel reference. I'll use **{YYYY}-12-31** as the reporting date — tell me if you want a different one. Items requiring manual IARD entry (auditor info, employee counts, fund IDs) will be flagged in both files."
+  > "I'll pull your Form ADV Part 1A data from Carta and build an interactive filing guide and Excel reference. I'll use **{YYYY}-12-31** as the reporting date — tell me if you want a different one. Items requiring manual IARD entry (auditor info, fund IDs, firm-level items) will be flagged in both files."
 
 - Accept any natural-language override ("December 2023", "end of 2022", "Dec 31, 2024") and resolve to YYYY-12-31. Do not silently use a hardcoded year.
 - If this is the first query, call `list_contexts` then `set_context` to establish the firm context.
@@ -70,14 +70,131 @@ Each run records each checkpoint at most once, and exactly one of `skill_finishe
 
 ### Step 3 — Run the queries (silently)
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/references/queries.md` for the SQL. Execute all six queries in order via `read_tool({"name": "dwh__execute__query", "arguments": {"sql": "..."}})`:
+Read `${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/references/queries.md` for the SQL. Then read `${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/references/filing-guide.md` Step 2 before Query 1: it defines `<DATA_DIR>` and how each result is saved, checked and paged. Run this once, before Query 1, so no file from an earlier run is read:
+
+```bash
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/build_form_adv_data.py clear --dir <DATA_DIR>
+```
+
+Run the queries one at a time, in order, saving each result as filing-guide.md Step 2 says before you run the next. Call each one like this:
+
+```
+read_tool({"name": "dwh__execute__query", "arguments": {"sql": "...", "limit": 10000, "format": "ndjson"}})
+```
 
 1. **Query 1** — per-fund AUM, fund detail, capital activity, point-in-time portfolio composition.
-2. **Query 2** — per-fund investor demographics (point-in-time membership and NAV from `PARTNER_MONTHLY_NAV_CALCULATIONS`, mutually-exclusive entity-type buckets).
-3. **Query 3** — firm-level LP aggregates (Items 5.D, 5.F.(3)). This block is **required**: the generators read LP counts from `firm_aggregates` instead of summing per-fund counts (which double-counts any LP in multiple funds).
-4. **Query 4** — LP NAV by fund reporting currency (Item 5.F.(3)). This block is **required**: funds can report in different currencies and Carta does not convert them, so partner NAV is summed only within one currency. The generators read it from `lp_nav_by_currency`.
-5. **Query 5** — funds not placed: each Fund/SPV that Queries 1–4 do not place in the filing, with its name, `vintage_date` and a `reason`: `formed_after_reporting_date` (`vintage_date` after the reporting date) or `onboarding_status_unknown` (no onboarding status in Carta). Run it with the others. It is not stored in the data file: Step 5 and Fund Scope Disambiguation name each row to the user. No rows is normal and means no fund was left out.
-6. **Query 6** — LP detail: one row per LP and fund reporting currency, with the investor's name, country on file, US / non-US / no-country group (per currency, and across the firm) and LP NAV. The filing guide lists these investors under the Item 5.F.(3) tables and the Excel file gets an Investor List tab. The generators read it from `lp_detail`; without it there are no investor lists and no tab.
+
+**Hard gate — no fund-accounting data.** Right after Query 1, before any other query or the adviser-type question, look at it. If it returned funds but every one of them has `net_asset_value`, `fair_market_value`, `cash`, `other_assets` and `total_gross_assets` all null, Carta holds no ledger data for the firm at the reporting date. Stop here: do not build the data file, do not run either generator, do not offer a guide with $0 figures. Say this, with the fund count and date filled in, then record `skill_failed`:
+
+> "Carta has {N} funds for your firm, but none of them has a NAV or balance sheet as of {reporting_date}, so there is no fund-accounting data to build a filing from. Check the reporting date, and confirm with your Carta fund admin that these funds are onboarded to Carta Fund Administration with ledger data for that date."
+
+If at least one fund has data, carry on. A fund with none shows `—` in both files and Step 5 names it. Both generators repeat this check: if it was skipped, they print the reason to stderr, exit 2 and write no file, and the user gets the message above.
+
+**Adviser type — find the firm's SEC filing, then confirm.** Item 5 is filed only by registered advisers, so what the guide holds depends on whether the firm is a registered adviser or an exempt reporting adviser (ERA). The SEC's public adviser records say which, so look the firm up and let the user confirm instead of asking cold. If the user has already said which they are, use that, skip the lookup and the questions below, and pass no prior-filing flags to the build.
+
+1. Save the firm's fund names from Query 1 and read the firm name back (no row passes through your hands):
+
+   ```bash
+   uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/build_form_adv_data.py names --dir <DATA_DIR>
+   ```
+
+   It prints JSON with `firm_name`, `fund_names_file` and `fund_count`.
+
+2. Run the lookup once, with those values:
+
+   ```bash
+   uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/sec_adviser_lookup.py search --name "<firm_name>" --funds <fund_names_file> --reporting-date <reporting_date>
+   ```
+
+   Only the firm name goes to the SEC's public adviser search. For each active candidate it downloads the adviser's latest public Form ADV PDF into memory and compares the private fund names in its Schedule D §7.B.(1) with the firm's own fund names, which stay on this machine. It can take a minute. It prints JSON and writes no file. A firm is `confirmed` only when enough fund names match, so a similar-sounding firm with different funds is never confirmed.
+
+   The SEC's site shows only each adviser's **latest** Form ADV, never older ones. The result's `latest_filing_type` (`annual`, `other_than_annual`, `other` or null) and `latest_filing_date` come from that PDF's cover, and `filing_use` says what the filing can be: `last_year` (an annual amendment filed on or before the reporting date), `current_season` (a filing, annual or not, dated after it: this season's filing, which the user has already made), `other_than_annual` (an interim amendment filed on or before it) or `unknown` (the cover's type or date could not be read). Never say or imply that older annual filings are available from the SEC.
+
+3. Read the result:
+
+   - **`confirmed: true` and `status` is `registered` or `era`.** Ask with `AskUserQuestion`: "The SEC lists **{legal_name}** (CRD {crd}) as {a registered investment adviser | an exempt reporting adviser (ERA)}. The latest Form ADV it shows is {an Annual Amendment | an Other-Than-Annual Amendment} filed {latest_filing_date}. Is this your firm? I'll set up the guide for {a registered adviser | an ERA}." Options: "Yes, this is my firm", "No, that is a different firm". On yes, `<adviser_type>` is `registered` for `registered` and `era` for `era`: the status is the default and the user only confirms it. On no, ask the combined question below and record nothing from the SEC result. Set `prior_filing` from `filing_use`, once the user says yes:
+     - `last_year`: source `sec_latest`, the CRD, `latest_filing_date` and `latest_filing_type`, and read it with the prior filing step below. Say plainly: "This is the latest filing the SEC shows, an Annual Amendment filed {latest_filing_date}."
+     - `other_than_annual`: source `sec_latest`, with the same values, read the same way. Say plainly: "This is the latest filing the SEC shows, an Other-Than-Annual Amendment filed {latest_filing_date}. It may not have refreshed Item 5 or Schedule D."
+     - `current_season`, or `unknown`: do not record it as last year's. For `current_season`, say: "The latest filing the SEC shows is {an Annual Amendment | an Other-Than-Annual Amendment} filed {latest_filing_date}, which is this season's filing for {reporting_date}. The SEC does not list older filings, so I don't have last year's." Then ask for last year's Form ADV (a link or a PDF in this chat; the user can download each filing's PDF from their own CRD or IARD filing history), by adding it to the end of the confirmation question's text before you ask it (one question, not two). A link or PDF becomes source `user` (the CRD, and the date and type if the user says them) and is read with the prior filing step below; no reply with one becomes source `none` with the CRD. For `unknown`, say the cover's filing type or date could not be read and treat it the same way.
+   - **`confirmed: true` and `status` is `state-only` or `unknown`.** Tell the user the SEC does not list this firm as an SEC-registered or SEC exempt reporting adviser (a state-only filer, or no longer filing), and set nothing from it. Ask the combined question below.
+   - **`confirmed: false`.** Ask the combined question below. `unconfirmed_candidates` are names the search returned that did not match the firm's funds: you may list up to three in the question as possibilities so the user can recognize their CRD, and never pick one or set anything from one.
+   - **The command exits non-zero** (the SEC is blocked, the network is offline, a timeout): ask the combined question below. Run the lookup once more only for exit 1; never for exit 2 or 3 (3 means the SEC blocked the request) and never a third time.
+
+**The combined question — ask once, in one `AskUserQuestion` call.** Put everything in the one question so the user answers it in one reply. Question: "I couldn't match your firm to an SEC filing automatically, so I need three things. (1) Are you a registered investment adviser or an exempt reporting adviser (ERA)? Last year's Form ADV cover page says. (2) Do you know your firm's CRD number? (3) Do you have last year's Form ADV to share, as a link or a PDF in this chat? The SEC's site shows only a firm's latest filing, so last year's has to come from you, from your own CRD or IARD filing history." Options: "Registered investment adviser", "Exempt reporting adviser (ERA)", "Not sure". Tell the user they can type everything under Other, for example `ERA, CRD 123456, last year's Form ADV: <link>`.
+
+- `<adviser_type>` is `registered` for the first option, `era` for the second. Never guess from the fund list or the firm name, and never use an unconfirmed candidate.
+- If they give a CRD, check it once: `uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/sec_adviser_lookup.py status --crd <crd>`. Show the legal name, status and latest filing date. When they chose "Not sure" and `status` is `registered` or `era`, use it as `<adviser_type>`. When they named a type and `status` disagrees, say so in one line and keep their answer. When `found` is false, say the SEC has no such CRD and carry on without it. A failed `status` is not retried: carry on without it.
+- If they share last year's Form ADV (a link or a PDF), read it with the **prior filing step** below. If they share none, record source `none` (with the CRD if they gave one).
+- For "Not sure" with no verified CRD, use `registered` and say, in the Step 5 message, that the Item 5 figures apply only to registered advisers and ask the user to check last year's Form ADV cover page; if they are an ERA, run the skill again.
+
+Keep `<adviser_type>` for the build in Step 4 (`--adviser-type`). With a read whose status is `ok`, the build takes `--prior-filing-read <DATA_DIR>/prior_read.json` and `--crd <crd>` only; leave `--crd` out when there is no CRD. The read sets the source, date and type, so never pass `--prior-filing-source`, `--prior-filing-date` or `--prior-filing-type` with it. With no read, the `prior_filing` values (`source`, `crd`, `date`, `type`) become `--prior-filing-source`, `--crd`, `--prior-filing-date` and `--prior-filing-type`.
+
+**Prior filing step — read last year's Form ADV, once.** Last year's filing carries forward Schedule D §7.B.(1) values and lets the guide show, per item, Carta's value beside last year's with a status (same, changed, not in last year's filing), so the user reviews only what changed. Run it only when there is a source; one read per run, never a second try with a variation (a different link, another CRD, a rewritten path) unless the user supplies it. Write the result to `<DATA_DIR>/prior_read.json`:
+
+- **From the SEC** (the user confirmed the firm and `filing_use` is `last_year` or `other_than_annual`):
+
+  ```bash
+  uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/prior_filing.py read --source sec --crd <crd> --reporting-date <reporting_date> --out <DATA_DIR>/prior_read.json
+  ```
+
+- **From the user's PDF** (a file in this chat; use the path the chat gives it): `prior_filing.py read --source client --pdf <pdf_path> --reporting-date <reporting_date> --out <DATA_DIR>/prior_read.json`
+- **From the user's link**: `prior_filing.py read --source client --url <https_url> --reporting-date <reporting_date> --out <DATA_DIR>/prior_read.json`. Fetch only an https link the user pasted in this chat. The script refuses any other scheme, a local or private address and a redirect off https.
+
+It prints JSON and a `status`:
+
+- `ok`: pass `--prior-filing-read <DATA_DIR>/prior_read.json` and `--crd <crd>` to the build in Step 4, and no other `--prior-filing-*` flag: the read sets the source, date and type. Tell the user in one line which filing it read (its type and date, from the SEC or from their file). For an Other-Than-Annual Amendment add that it may not have refreshed Schedule D.
+- `not_last_year`: say what the result's `notes` say (the filing is dated after `<reporting_date>`, so it is this season's, or its cover's type or date could not be read), ask the user for last year's filing (once, by the confirmation question or in Step 5), and pass no `--prior-filing-read`.
+- `no_text` (a scanned PDF): say the PDF is a scan with no text to read and ask the user to enter last year's values themselves; pass no `--prior-filing-read`.
+- `not_form_adv` or `no_private_funds`: say the file does not look like a Form ADV with Schedule D §7.B.(1) funds and ask for the right file; pass no `--prior-filing-read`.
+- Exit 2 (the link was refused, or an argument or file is not usable): say why, from the message, ask the user to attach the PDF to this chat, and do not retry the link. Carry on without a read.
+- Exit 1 (a download or read failure) or exit 3 (the site blocked the request): do not retry. Ask the user to attach the PDF to this chat, and carry on without a read.
+
+Never use values from a file that is not `ok`. The read's `yes_no` says whether the PDF has form fields; no Yes/No item is read, so the guide says to enter them from last year's filing. Never guess a checkbox.
+
+**Q11 gross asset value method — ask once.** Schedule D §7.B.(1) Q11 is filed two ways, so ask with `AskUserQuestion`, here in the main conversation, unless the user has already said which they use:
+
+- Question: "Which did you use last year for each fund's gross asset value: gross assets plus uncalled (unfunded) commitments (default), or gross assets only? If you don't know, we use gross plus uncalled commitments."
+- Options: "Gross assets plus uncalled (unfunded) commitments (default)", "Gross assets only", "Not sure".
+
+Record the answer as `<gross_method>`: `gross_only` for the second option, `gross_plus_uncalled` for the first and for "Not sure" or no answer. It goes to the build as `--gross-method`. Both files headline each fund's Q11 by this method and show the other beside it, per currency and never added across currencies; a fund with no uncalled-commitments figure shows a dash for gross plus uncalled and its gross assets. Item 5.F.(2) regulatory AUM stays gross assets + unfunded commitments whichever is chosen.
+
+Then run the rest, in order:
+
+2. **Query 2** — per-fund investor demographics (point-in-time membership and NAV from `PARTNER_MONTHLY_NAV_CALCULATIONS`, mutually-exclusive entity-type buckets). It also returns each fund's GP share of committed capital (`pct_gp_commitment`, Q14) and the NAV share held by investors Carta types as a fund of funds (`pct_fund_of_funds_nav`, Q15.(a)); both files show them per fund, for either adviser type, with Q2, Q3, Q6, Q8, Q23 and Q26 marked Verify or Manual.
+
+Both adviser types also run **Query 5** after Query 2 — funds not placed: each Fund/SPV that Queries 1–4 do not place in the filing, with its `fund_uuid`, name, `entity_type_name`, `legal_structure`, `vintage_date` and a `reason`: `formed_after_reporting_date` (`vintage_date` after the reporting date) or `onboarding_status_unknown` (no onboarding status in Carta). It is not stored in the data file: Step 5 and Fund Scope Disambiguation name each row to the user. No rows is normal and means no fund was left out.
+
+For `registered`, also:
+
+3. **Query 3** — firm-level LP aggregates (Item 5.D, and the Item 5.F.(3) investor look-through). This block is **required**: the generators read LP counts from `firm_aggregates` instead of summing per-fund counts (which double-counts any LP in multiple funds).
+4. **Query 4** — LP NAV by fund reporting currency (the Item 5.F.(3) investor look-through). This block is **required**: funds can report in different currencies and Carta does not convert them, so partner NAV is summed only within one currency. The generators read it from `lp_nav_by_currency`.
+6. **Query 6** — LP detail: one row per LP and fund reporting currency, with the investor's name, country on file, US / non-US / no-country group (per currency, and across the firm) and LP NAV. The filing guide lists these investors under the Item 5.F.(3) investor look-through tables and the Excel file gets an Investor List tab. The generators read it from `lp_detail`; without it there are no investor lists and no tab.
+
+**Registered advisers only: confirm which funds are organized outside the US.** Item 5.F.(3) starts from the regulatory AUM of the funds organized outside the US ("RAUM of funds organized outside the US"), and Item 5.C.(2) counts those funds out of all funds: for a private fund adviser each fund is the client. Carta holds fund domicile in its warehouse, but the data role these queries use cannot read it, so the user says which funds they are. List the funds, numbered in Query 1 order, each with a suggestion drawn from its reporting currency and legal structure:
+
+```bash
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/build_form_adv_data.py funds --dir <DATA_DIR>
+```
+
+Then ask once with `AskUserQuestion`. Question: "Which of these funds are organized outside the US? The data role I query with cannot read fund domicile, so please confirm. The suggestion comes from each fund's currency and legal structure and misses offshore funds that report in USD." Put the numbered fund list in the question text. Options: "Use the suggestion" (`suggested`), "None, all organized in the US" (`none`), "All organized outside the US" (`all`). The user types fund numbers such as `1,4,7` under Other. Keep the answer word or the numbers for the build in Step 4 (`--outside-us`). Ask at most twice: if the reply still does not map to numbers, or `AskUserQuestion` is not available, build without `--outside-us`: both files then mark every fund's domicile as a suggestion to confirm, and Step 5 says so. A prior-year run asks again.
+
+7. **Query 7** — positions in pooled vehicles, with the warehouse's own link (`invested_fund_uuid`) when the position is an investment in another fund of the firm.
+8. **Query 8** — LP records per fund, with name, country group, entity type, NAV and commitment.
+
+**Registered advisers only: count the firm's own funds once.** A feeder's assets are its master's, and an LP record named like another of the firm's funds is the firm's own fund, not an investor. Adding them up double counts Item 5.F.(2), 5.F.(3), 5.D, Q13 and Q16. Save Queries 7 and 8 like the others, then run:
+
+```bash
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/build_form_adv_data.py own-funds --dir <DATA_DIR>
+```
+
+It prints what the build will take out and ends with `ask: yes` or `ask: no`. The build takes it out by default, at the grain the evidence has: a fund whose holdings are at least 95% positions in other funds of the firm is a feeder and its whole regulatory AUM leaves the firm figure; a fund that holds some assets directly and some through another fund loses only that position; an LP record that is one of the firm's own funds leaves the counts, the owners and the look-through, with its NAV, and the fund's other investors stay. Each fund still shows its own assets. The strongest signal is the warehouse's own link, which needs no question.
+
+- **`ask: no`**: say nothing and build with no `--feeders` or `--own-fund-lps`. Carta marks no feeder or master, so the guide labels each role by its source.
+- **`ask: yes`**: some of it rests on names alone (an issuer or LP spelled like one of the firm's funds). Ask once with `AskUserQuestion`, in two short sentences: "These look like your own funds, matched by name only: {the name-only lines}. I'll take them out of the firm totals, so they aren't counted twice." Options: "Take them out (recommended)" (`--feeders suggested --own-fund-lps suggested`), "Keep them in" (`--feeders data-only --own-fund-lps data-only`, which keeps what the warehouse link shows). The user can type fund numbers under Other for the funds that are feeders (`--feeders 2,5 --own-fund-lps suggested`; those funds are added as whole-fund feeders, and what the warehouse link shows stays removed). If the user says none of these are their own funds, that is "Keep them in" (`--feeders data-only --own-fund-lps data-only`): what the warehouse link shows stays removed. Never pass `none` from this question. If `AskUserQuestion` is not available or the reply is unclear, build without the flags: the name-only findings are still applied and the guide marks them unconfirmed. Ask at most once.
+- A fund whose name says feeder or master but that no position links to another fund is listed on its own line and removes nothing; it does not trigger the question. If the user says it is a feeder, give its number to `--feeders`.
+- If Query 7 or 8 cannot be run, delete the one that was saved and build without them, and say in Step 5 that feeders and own-fund LP records were not checked.
+
+For `era`, skip Queries 3, 4, 6, 7 and 8: they feed only Items 5.D and 5.F.(3), which an exempt reporting adviser does not file, and nothing in the ERA guide reads them.
 
 **Do not echo raw rows or render markdown tables** of the results.
 
@@ -86,7 +203,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/references/queries.md` for the
 Read `${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/references/filing-guide.md` and execute its six steps in order, every time:
 
 1. Resolve `<WORKDIR>`, the folder the user can open.
-2. Build `~/.cache/carta-form-adv/form_adv_data.json` with the actual query result values (no placeholders).
+2. Check the saved results and build `<DATA_DIR>/form_adv_data.json` with `build_form_adv_data.py`; it refuses an incomplete or unreadable result.
 3. Run `generate_form_adv_artifact.py` → the HTML filing guide, written into `<WORKDIR>`.
 4. Run `form_adv_excel_generator.py` → the Excel filing reference, written into `<WORKDIR>`.
 5. Deliver the guide. With the `Artifact` tool, publish the HTML as an artifact and keep its link. Without it, keep the HTML file's full path.
@@ -96,9 +213,9 @@ Check for the `Artifact` tool the way `${CLAUDE_PLUGIN_ROOT}/references/gate-has
 
 If any sub-step fails, see **Error Handling** — do not silently skip.
 
-### Step 5 — Acknowledge in chat (no data tables)
+### Step 5 — Acknowledge in chat (no figure tables)
 
-Send a brief plain-text message. Substitute the resolved values. With the `Artifact` tool:
+Send a brief message. Substitute the resolved values. With the `Artifact` tool:
 
 > Pulled your Form ADV Part 1A data for **{reporting_date}** across **{N} funds**. Two files are ready:
 >
@@ -118,15 +235,25 @@ Without it, the guide is a saved file:
 
 Always give each path in full, as the script printed it — never a bare file name and never a path inside a temp folder.
 
+For a firm matched to its SEC filing, say in one line which filing it was matched to (legal name, CRD, and the latest filing's type and date) so the user can check it.
+
+For `era`, say in one line that the guide covers the items an exempt reporting adviser files (Schedule D §7.B.(1) per fund, and a checklist of the firm-level items to enter by hand) and has no Item 5 figures. Add that the Firm Overview shows Schedule D Section 2.B private fund assets per currency, to enter only if the firm reports under 203(m) and never a 203(l) venture capital adviser. For "Not sure", say that the Item 5 figures in the guide apply only to registered advisers, ask the user to check last year's Form ADV cover page, and add that if they are an exempt reporting adviser you can run the skill again with that answer.
+
 After the status, surface only caveats that **apply to this specific filing** (e.g., "NAV for [fund] is not calculated for [date] — those fields show `—`"). Do not enumerate every possible caveat — full caveat list is in the Excel file's Legend sheet.
 
-Always name every fund Query 5 returned, one line per fund, so that no fund is cut from the filing without the user knowing.
+Always name every fund Query 5 returned, one line per fund, so that no fund is cut from the filing without the user knowing. Start each line with how to identify the fund: `[fund] ({entity_type_name}, {legal_structure}, id {fund_uuid})`, with the legal structure left out when it is empty. The lines below show it as `[fund]`; keep the identification wherever they say `[fund]`.
+
+For a registered adviser whose guide has a "Your own funds, counted once" section, say in one line how many funds and LP records were left out of the firm figures and that each fund still shows its own assets. Name each fund left out with its role and why (a Carta link, or a name match), and say that name matches the user did not answer are unconfirmed suggestions to check against the fund documents. If two funds hold each other, neither is taken out: name the pair and say to check it against the fund documents. If Queries 7 and 8 were not run, say feeders and own-fund LP records were not checked.
+
+For a registered adviser, when the build ran without `--outside-us`, say: "Item 5.F.(3) uses a suggestion for which funds are organized outside the US, not your confirmation. Confirm each fund's domicile before filing." Also say one plain sentence: most filers report the fund-domicile figure ("RAUM of funds organized outside the US") for Item 5.F.(3), so confirm it against last year's filing. The investor look-through (Q16-style estimate) sits beside it as a second view.
 
 For a `formed_after_reporting_date` row: "Left out [fund] (formed {vintage_date}, after {reporting_date}). If it was formed on or before {reporting_date}, ask your fund admin to correct its vintage date in Carta, then run the filing again." The formation date is Carta's GL vintage date, which can differ from the legal formation date, so ask the user to check it against the formation documents; that check leads into the correction step.
 
 For an `onboarding_status_unknown` row: "[fund] has no onboarding status in Carta, so it is not in this filing. If your firm advises it, ask your fund admin to confirm its status in Carta, then run the filing again." Add one line saying such entities are often subsidiary vehicles that roll up into a parent fund, so the user decides whether any belongs on the filing. Never add one to the filing yourself.
 
-Also name every fund in Query 1 whose `formation_date` is null, one line per fund, because Carta cannot say when it was formed and it is kept in the filing. For one with no balance sheet, NAV or investor data (every amount `—`): "[fund] has no formation date and no data as of {reporting_date}. It is included in this filing: its Schedule D section, one of the Item 5.F accounts and one of the Item 5.D clients. If your firm does not advise it, leave its Schedule D section out and enter one fewer account in Item 5.F and one fewer client in Item 5.D." For one with data: "[fund] has no formation date. Ask your fund admin to add it in Carta, then run the filing again." Form ADV asks for each private fund the firm advises, so whether an empty fund belongs in the filing is the user's and their compliance team's call. Never drop it.
+Also name every fund in Query 1 whose `formation_date` is null, one line per fund, because Carta cannot say when it was formed and it is kept in the filing. For one with no balance sheet, NAV or investor data (every amount `—`): "[fund] has no formation date and no data as of {reporting_date}. It is included in this filing: its Schedule D section, one of the Item 5.F accounts and one of the Item 5.D clients. If your firm does not advise it, leave its Schedule D section out and enter one fewer account in Item 5.F and one fewer client in Item 5.D." For `era`, drop the Item 5.F and 5.D parts: "It is included in this filing as one of the Schedule D sections. If your firm does not advise it, leave its Schedule D section out." For one with data: "[fund] has no formation date. Ask your fund admin to add it in Carta, then run the filing again." Form ADV asks for each private fund the firm advises, so whether an empty fund belongs in the filing is the user's and their compliance team's call. Never drop it.
+
+**More than 15 funds in the filing: one table, not one line per fund.** Do not write the per-fund lines above for the funds that are in the filing (no formation date, own funds left out or held by each other). Send one table instead, with a row for exactly the funds those lines would have named and a single "Review" cell with the reason each line would have given: no formation date; no formation date and no data as of {reporting_date}; own fund left out (Carta link); own fund left out (name match, unconfirmed); held by another fund it also holds (check the pair); domicile suggested as outside the US (only when the build ran without `--outside-us`). Funds with none of these get no row; end with one line saying how many of the {N} funds that is. The guide and the Excel file still show every fund. The funds Query 5 returned stay named one by one, because they are not in the filing.
 
 Then close with the Escalation Contract reminder and Response Closing.
 
@@ -162,16 +289,22 @@ Then close with the Escalation Contract reminder and Response Closing.
 
 ## Error Handling
 
-> **Checkpoint on every stop before this run has recorded `skill_finished`**, once this run has recorded `skill_started` and whether or not this table lists it: call `mcp__<SERVER>__skill_checkpoint(skill_name="carta-investors:carta-form-adv", checkpoint_label="skill_failed", notes="<one-line reason>")` instead of `skill_finished`. That includes Step 1's No Fund Admin stop, Query 1, 2, 3 or 4 returning no rows, a failed `set_context`, a 403, both generators failing, and plugin files still unavailable after the second invocation. `skill_finished` means the guide's link or at least one file's full path reached the user; a stop that produced none, including Step 1's No Fund Admin message, is a failure, and counting it as finished makes failed runs look like fast successful ones. Rows that recover and continue (a null NAV or currency surfaced as a caveat, a fund count mismatch or unmatched fund name the user confirms, a corrected reporting date, one generator failing while the other file still reaches the user) do not checkpoint. Paths before `skill_started` record nothing: a `welcome` error, which leaves no Carta server to record to.
+> **Checkpoint on every stop before this run has recorded `skill_finished`**, once this run has recorded `skill_started` and whether or not this table lists it: call `mcp__<SERVER>__skill_checkpoint(skill_name="carta-investors:carta-form-adv", checkpoint_label="skill_failed", notes="<one-line reason>")` instead of `skill_finished`. That includes Step 1's No Fund Admin stop, Query 1 returning no rows, the no-fund-accounting-data gate in Step 3 or a generator's exit 2 for it, a failed `set_context`, a 403, `build_form_adv_data.py` refusing twice or a query over 50,000 rows, both generators failing, and plugin files still unavailable after the second invocation. `skill_finished` means the guide's link or at least one file's full path reached the user; a stop that produced none, including Step 1's No Fund Admin message, is a failure, and counting it as finished makes failed runs look like fast successful ones. Rows that recover and continue (a null NAV or currency surfaced as a caveat, an empty Query 2, 3, 4 or 6 result when at least one fund has data, a fund count mismatch or unmatched fund name the user confirms, a corrected reporting date, one generator failing while the other file still reaches the user) do not checkpoint. Paths before `skill_started` record nothing: a `welcome` error, which leaves no Carta server to record to.
 
 | Symptom | Likely cause | Tell the user |
 |---|---|---|
-| Query 1, 2, 3 or 4 returns no rows | `reporting_date` precedes any fund's formation date or data, or firm context not set | "No data found for that date. Confirm the reporting date and firm context, then try again." |
+| Query 1 returns no rows | `reporting_date` precedes any fund's formation date, or firm context not set | "No data found for that date. Confirm the reporting date and firm context, then try again." |
+| Query 1 returns funds, but none has a NAV or balance sheet | Carta holds no ledger data for the firm at that date: wrong reporting date, funds not onboarded, or no access to their ledgers | The gate message in Step 3. Stop; build no file. |
+| Query 2, 3, 4 or 6 returns no rows while at least one fund has data | No investors, or no LP has NAV, at that date. This is a result, not an error | Carry on. `build_form_adv_data.py build` writes the empty block (`{}` for Query 2 and 3, `[]` for Query 4 and 6), so the files show `—` and say there is no LP NAV, not that the block is missing. |
 | `set_context` fails | MCP not connected or user lacks access | "I wasn't able to find your firm. Make sure the Carta MCP server is connected." |
 | Permission denied (403) | User lacks Fund Administration access for this data | "I couldn't read your Form ADV data with this account. Ask your Carta admin to confirm you have Fund Administration access, or reconnect Carta in Settings → Connectors." |
 | All NAV fields null for a fund | Monthly NAV calculation hasn't run for that period | "NAV not calculated for [fund] as of [date] — performance and Net AUM will be blank. Ask your fund admin to run the NAV before filing." |
 | `reporting_currency` is null for a fund | Fund admin hasn't set the currency in Carta | "Reporting currency is not set for [fund name]; its amounts are shown without a currency until your fund admin sets it." |
+| `sec_adviser_lookup.py` exits non-zero (SEC blocked or unreachable, a timeout) | The SEC's public adviser site cannot be reached from this machine | Nothing about the failure beyond one plain line ("I couldn't reach the SEC's adviser records"). Ask the combined question in Step 3. Run `search` again at most once, only after exit 1, never after exit 2 or 3 (a block), and never guess the adviser type from the firm name. Not a stop: no `skill_failed` checkpoint. |
 | Fund count mismatch | Excluded entity type (e.g., GP entity), or a fund formed after the reporting date | "I found [N] Fund/SPV entities formed on or before {reporting_date}. If you expected [M], a fund formed later is named in the left-out line, or it may be a different entity type — check with your Carta admin." |
+| A generator exits 2 with "Carta holds no fund-accounting data" | Step 3's gate was skipped | The gate message in Step 3. Stop; do not retry or edit the data file; build no file. |
+| `build_form_adv_data.py` refuses a query result again after it was fetched and saved a second time (unreadable file, a page missing, a row cut off), or says `run clear` a second time in one run. Not a refusal that names `--outside-us`: that is the user's answer, and `references/filing-guide.md` says what to do | The reply was damaged or came back in a shape the script does not know | "I couldn't read all of your Form ADV data from Carta, so I stopped rather than build a guide from part of it. Try again in a few minutes; if it happens again, open an issue." |
+| A query's `total_rows` is over 50,000 | The firm's data is too large to pull in one run | "Your firm's data is larger than I can pull in one run, so I stopped rather than build a guide from part of it. Open an issue so this can be handled for your firm." |
 | HTML generator fails | Missing `uv`, malformed JSON, or unwritable output path | "I couldn't generate the interactive filing guide. Try again, or open an issue if it persists." If the Excel file was saved, add its full path. |
 | Excel generator fails | Missing `uv`/`openpyxl`, malformed JSON, or unwritable path | "I couldn't generate the Excel filing reference. Try again or contact support." If the guide was published or saved, add its link or full path. |
 | `Artifact` publish fails | The tool rejects the call or returns no link | "I couldn't open the filing guide as an artifact, so it's saved at `<full path to the .html>`; open it in a browser." Deliver it as the saved file. |

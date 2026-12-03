@@ -1,6 +1,6 @@
 ---
 name: manage
-description: "REST recipes to configure and manage a Wix site's business solutions — stores, bookings, donations, payments, CMS, and more — and to publish HTML, CSS and JavaScript files as a live Wix site, with or without a Wix account. Open the matching recipe for the exact endpoint, method, and payload before calling — never guess a Wix API, never write Wix dashboard URL from memory. Routes to: automations, stores, bookings, donations, get-paid, CMS, contacts, forms, media, multilingual, app-installation, custom-apps, pricing-plans, restaurants, ricos rich-content, sites, studio-workspace, blog, calendar, domains, events, site-properties, ecommerce, marketing, online-programs, google-ads, google-business-profile, analytics, accessibility, seo, dashboard-navigation."
+description: "REST recipes to configure and manage a Wix site's business solutions — stores, bookings, donations, payments, CMS, and more — and to publish HTML, CSS and JavaScript files as a live Wix site, with or without a Wix account. Open the matching recipe for the exact endpoint, method, and payload before calling — never guess a Wix API, never write Wix dashboard URL from memory. Routes to: automations, aria-routines, stores, bookings, donations, get-paid, CMS, contacts, forms, media, multilingual, app-installation, custom-apps, pricing-plans, restaurants, ricos rich-content, sites, studio-workspace, blog, calendar, domains, events, site-properties, ecommerce, marketing, online-programs, premium, google-ads, google-business-profile, analytics, accessibility, seo, dashboard-navigation."
 ---
 
 # Management Recipes Index
@@ -43,7 +43,7 @@ Lists all apps installed on a site using Apps Installer API. Useful for verifyin
 ## SEO
 
 ### [Manage a Wix Site's SEO Tags](references/seo/manage-seo-tags.md)
-Read and update SEO titles and tags at the right level, and publish static-page SEO changes. "Change my site's SEO title" names no page, so its default is one question and no write, also under instructions to work autonomously or pick defaults: ask whether the user means the homepage, a specific page, or a page-type pattern, with no API call; site-level tags accept meta tags only, never titles. Discover item IDs and pattern variables, preserve existing tags, and report resolved tags with their sources.
+Read and update SEO titles and tags at the right level, set the focus keyword of a page, product, blog post, or booking service, and publish static-page SEO changes. "Change my site's SEO title" names no page, so its default is one question and no write, also under instructions to work autonomously or pick defaults: ask whether the user means the homepage, a specific page, or a page-type pattern, with no API call; site-level tags accept meta tags only, never titles. Discover item IDs and pattern variables, preserve existing tags, and report resolved tags with their sources.
 
 ### [Manage URL Redirects on a Wix Site](references/seo/manage-url-redirects.md)
 "Retrieve, create, and delete URL redirects on a Wix site using the public SEO Redirects API. Covers exact and group redirects, language-scoped redirects for multilingual sites, bulk creates of up to 100 and bulk deletes of up to 500, and the change flow for a redirect that already exists. This API has no query, search, or update method: List Redirects is the only read-many. Redirects do not chain, so creating one that points at a path another redirect starts from permanently deletes that other redirect; list and check before every write."
@@ -68,6 +68,9 @@ Run a Wix accessibility scan for a full site, one page, or every page in any sup
 ### [Query Site Analytics](references/analytics/query-site-analytics.md)
 Retrieve a Wix site's analytics through the Semantic Model API. Covers listing semantic models, inspecting a model's schema (measures, dimensions, parameters), and querying model data with a required time interval, filters, sorting, paging, and human-readable formatting.
 
+### [Analyze Site Speed and Core Web Vitals](references/analytics/analyze-site-speed.md)
+Report how fast a Wix site is for its real visitors — the Core Web Vitals (LCP, INP, CLS) and FCP, per device, with ratings, the slowest pages and days, and a link to the Site Speed dashboard — from the site's own analytics, for Wix sites and Wix Headless sites alike.
+
 ### [Analytics Dashboard Navigation](references/analytics/analytics-dashboard-navigation.md)
 "Builds direct links to Wix Analytics dashboard pages on manage.wix.com — highlights, reports, per-domain overviews (traffic, behavior, sales, marketing), and performance insights/benchmarks. Pairs analytics data with its read API so you can answer a question via API and hand back a 'see it in your dashboard' link. Use when the user asks where something is in the Wix dashboard, wants a direct link to a dashboard page, or you need a dashboard URL to include with the result of an API operation."
 
@@ -88,6 +91,9 @@ Creates and publishes blog posts using Blog Posts API. Covers resolving the requ
 
 ## Bookings
 
+### [Google Bookings Plan](references/bookings/google-bookings-plan.md)
+Helps a Wix bookings business get booked from Google once clients can book it from its Google listing: a short note on why Google suits the business, then a plan the owner picks from, covering replies to Google reviews, a review-request email after each session, photos of the owner's work on the Google Business Profile and a local ad with Google Ads with Wix. Use when the owner says clients can book them from Google, or asks how to get more bookings from Google or Maps. Doesn't connect the booking channel or check whether it's connected.
+
 ### [Booking Service Policy Setup](references/bookings/booking-service-policy-setup.md)
 Sets up booking policies, cancellation rules, and waitlist configuration using the Booking Policies API — query for the (default) bookingPolicy entity, then PATCH it with its revision. Covers cancellationPolicy, reschedulePolicy, booking-notice limits, waitlistPolicy, and participants limits — e.g. "customers can cancel up to 24 hours before".
 
@@ -102,6 +108,9 @@ Sets up booking policies, cancellation rules, and waitlist configuration using t
 
 ### [End-to-End Booking Flow](references/bookings/end-to-end-booking-flow.md)
 Books and settles appointments, classes and courses with the site owner's credentials — an operator managing bookings, or server-side code booking as the owner. Covers service discovery, availability with Time Slots V2, creating the booking, and settling it by direct confirmation or by taking payment through eCommerce checkout. A visitor booking for themselves needs a visitor token instead; this recipe links that path.
+
+### [Instagram and Facebook Bookings Plan](references/bookings/instagram-facebook-bookings-plan.md)
+Helps a Wix bookings business get booked from Instagram and Facebook once clients can book it there: a short note on why those channels suit the business, then a plan the owner picks from, covering two weeks of posts that point people to book, a referral reward for clients who bring a friend, and a booking ad with Facebook & Instagram Ads with Wix. Use when the owner says clients can book them from Instagram or Facebook, or asks how to get more bookings there. Doesn't connect the booking channel or check whether it's connected.
 
 ### [External Calendar Integration](references/bookings/external-calendar-integration.md)
 OAuth-based integration with Google Calendar, Microsoft Outlook, and Apple Calendar. Covers authentication flows, sync configuration, and bidirectional event management.
@@ -335,6 +344,9 @@ Creates payment links for unpaid bookings using Payment Links API. Links booking
 ### [Get Paid Dashboard Navigation](references/get-paid/get-paid-dashboard-navigation.md)
 "Builds direct links to Wix payments and invoicing dashboard pages on manage.wix.com — payment links, invoices (list, create, settings), recurring invoices, and the accept-payments settings page. Pairs each main get-paid entity with its read API so you can fetch an entity and hand back a 'view it in your dashboard' link. Use when the user asks where something is in the Wix dashboard, wants a direct link to a dashboard page, or you need a dashboard URL to include with the result of an API operation."
 
+### [Understand Why a Payment Was Declined](references/get-paid/understand-why-a-payment-was-declined.md)
+Reference for reading a site's declined customer payments and their decline reasons through the public Cashier Transactions List and Reason Codes. Covers finding the declined payment by date, amount, customer name or email, order number or payment ID, naming the payment provider, telling Wix Payments from other providers, mapping the decline reason code to plain language with the next step for the merchant or customer, and the provider dashboard link. Read-only: a declined payment can't be retried, refunded or changed from here, and the recipe says what the merchant or customer can do instead.
+
 ---
 
 ## Google Ads
@@ -384,6 +396,9 @@ Connect the authenticated Wix site to a Google Business Profile account, check w
 ### [Manage Google Business Profile Locations for a Wix Site](references/google-business-profile/manage-google-business-profile-locations.md)
 Import Google Business Profile locations into the authenticated Wix site, list and query them with or without live Google data, update Wix-side and Google-side details through the correct method for each, create a new Google listing, check whether a profile is actually live on Google, and remove a location from Wix or delete its Google listing. Checks the site's Google connection first and reports a missing one as a setup step, warns before destructive or Google-visible writes, and respects Google's shared rate budget.
 
+### [Reply to Google Reviews and Add Photos to a Google Business Profile](references/google-business-profile/google-business-profile-reviews-and-photos.md)
+Read a Wix site's Google reviews and rating, write replies for the owner to approve, post, change or remove a reply, and add the owner's own photos to the Google Business Profile without duplicates. Checks the site's Google connection first, asks before anything shows on Google, and paces writes to Google's per-profile limit. Use for "reply to my Google reviews" or "add photos to my Google profile" on any Wix business. When a bookings business says clients book it from Google, use the Google Bookings Plan instead, which runs these steps with its own reply rules.
+
 ---
 
 ## Groups
@@ -403,6 +418,9 @@ Creates a Wix Groups group on a site step by step, suggesting a name and a descr
 
 ### [Review and Send Email Campaigns](references/marketing/review-and-send-email-campaigns.md)
 "Reads a Wix site's email marketing campaigns and reports on them: which campaigns were sent and when, drafts and scheduled campaigns, the subject and content of a campaign (for example whether one mentions a discount code, or its word count), delivery and engagement results, the contacts who received, opened or clicked a campaign, and the site's monthly email quota. Also sends or schedules an existing draft once the user confirms. Use when the user asks about their email campaigns or newsletters, how a campaign performed or who it reached, or wants an existing draft sent."
+
+### [Add Tracking Codes and Third-Party Scripts](references/marketing/add-tracking-codes-and-third-party-scripts.md)
+"Adds, lists, changes and turns off code from outside services on a Wix site: tracking pixels and tags (Meta Pixel, Google Analytics, Google Tag Manager, Google Ads, TikTok, Yandex Metrica), chat widgets, heatmaps, verification meta tags and other third-party snippets. Uses the site's Custom Code (Custom Embeds API) and marketing integrations (Marketing Tags API), so the code runs on every page, follows the visitor's cookie consent, and is listed in the site's dashboard where the owner can turn it off. Works on editor sites and Wix Headless sites. Use when the user pastes a script, pixel or tracking ID to add to their site, or asks which custom code or tracking a site has."
 
 ### [Marketing Dashboard Navigation](references/marketing/marketing-dashboard-navigation.md)
 "Builds direct links to Wix marketing dashboard pages on manage.wix.com — the social posts hub (drafts, scheduled and published posts across connected channels), post design templates, saved designs, and the email marketing pages (campaigns list, campaign templates, campaign analytics). Pairs each main marketing entity (social post item, connected social account, marketing-plan post, email campaign) with its read API so you can fetch an entity and hand back a 'view it in your dashboard' link. Use when the user asks where something is in the Wix dashboard, wants a direct link to a dashboard page, or you need a dashboard URL to include with the result of an API operation."
@@ -430,6 +448,13 @@ Generates an image from a text prompt with the Wix AI APIs (Runware). Returns a 
 
 ### [Manage Online Program Categories](references/online-programs/manage-program-categories.md)
 Lists, creates and renames the categories of a Wix site's Online Programs, shows which programs a category holds, and adds a program to a category, removes it, or moves it from one category to another. Use when the user wants to see, create or rename a program category, or change which categories a program is in.
+
+---
+
+## Premium
+
+### [Find Premium Billing Issues and Unassigned Subscriptions](references/premium/find-premium-billing-issues-and-unassigned-subscriptions.md)
+For a user who reports a payment problem, failed payment, declined charge, billing problem or suspended billing on their Wix plans, domains or other subscriptions, in any language, or asks whether they have billing issues; or who asks about unassigned, floating or not-connected subscriptions, or paid plans that aren't connected to a site: checks the signed-in account's active Premium subscriptions for a failed or declined charge, a payment retry pending, or a payment that must be made manually, and lists the subscriptions that aren't connected to any site (shown with "—" in the Site/Role column of Premium Subscriptions), with each one's plan, site, status, renewal, last and next payment and payment method.
 
 ---
 
@@ -495,6 +520,8 @@ Authoritative recipe for hand-authoring valid Ricos rich-content JSON (the richC
 
 ## Sites
 
+- **Code from an outside service for the whole site** (a tracking pixel, analytics tag, chat widget or verification meta tag, on an uploaded or editor-built site) → use [Add Tracking Codes and Third-Party Scripts](references/marketing/add-tracking-codes-and-third-party-scripts.md), not the site's files.
+
 ### [Create Site from Template](references/sites/create-site-from-template.md)
 Creates new Wix sites from templates using account-level APIs. Covers template search, site creation, and publishing. Not for headless sites.
 
@@ -538,8 +565,17 @@ Collects a client's project content with Studio workspace Content Collector inta
 ### [Collect Client Feedback on a Site](references/studio-workspace/collect-client-feedback.md)
 Runs a client review round on a Wix site with Studio workspace Feedback — opens a feedback session and gets the link reviewers comment through, finds a site's existing review links, reads the comments reviewers pinned to the site and who left them, triages them as new, open or resolved, and replies to them. Use when an agency or partner wants a client to review a site, wants to know what the client said, or is working through the client's comments.
 
+### [Manage a Wix Partner Profile](references/studio-workspace/manage-a-wix-partner-profile.md)
+For a user who asks to see, create, update or delete their Wix Partner profile, asks for their partner profile link or page, asks whether their profile changes passed verification, or asks about another partner's public profile, in any language: works with the agency or freelancer profile shown in the Partner Directory, the Wix Marketplace and the Templates Marketplace through the Partner Profile API, and reads any partner's published profile by ID or slug.
+
 ### [Manage Custom Site Templates](references/studio-workspace/manage-custom-site-templates.md)
 For a user who wants to create a new site from one of their own templates, save one of their sites as a reusable template, or see, rename, publish, delete, share or sell the custom templates they made, in any language ("create a site from my template", "save this site as a template", "where is the template I saved?", "how do I sell my template?"): works with a Wix Studio partner's own custom templates through the Templates API, lists them with how many client sites came from each, and explains how to edit, preview, duplicate or download one. Not for a plain "templates" or "show me templates" request, or for choosing a template from Wix's gallery.
+
+### [Track Partner Earnings](references/studio-workspace/track-partner-earnings.md)
+Reports a Wix Studio partner's own revenue-share earnings, in USD, through the read-only Earnings APIs — what they earned in a month or period, how it splits across premium plans, client payment volume (GPV), marketplace template sales, app market and Symphony, what Wix has invoiced and paid, and whether Wix's latest payment to them went through. Use when an agency or partner asks how much they earned or made in revenue share, wants the figures their Wix Studio earnings dashboard shows, asks whether Wix has paid them or why a payment failed, or which client sites or plans their revenue share came from. Not for Partner Program level or points, or for a site's own sales and payouts.
+
+### [Track a Client's Site Status](references/studio-workspace/track-client-site-status.md)
+Reports where one client's Wix site stands after launch, for the agency or partner that built it — whether it's published and when it was last updated, whether it has a Premium plan, whether a custom domain is connected, and whether the client has access — as a short read-only status summary with what's set up, what's missing and one suggested next step. Use when a partner asks how a client's site is doing, whether it's live, whether it has a Premium plan, or whether anything is missing on it. Not for traffic, visitors or sales (use Query Site Analytics).
 
 ---
 
@@ -560,6 +596,9 @@ Find, search, query, and list products from a Wix Store using Catalog V3 Search 
 ### [Query Products (Catalog V1)](references/stores/query-products-catalog-v1.md)
 Query and list products from a Wix Store using the Catalog V1 Query Products endpoint. Use this recipe when the site's catalog version is CATALOG_V1. Covers basic queries, filtering, sorting, and paging.
 
+### [Pinterest Catalogs Sales Plan](references/stores/pinterest-catalogs-sales-plan.md)
+Helps a Wix store sell on Pinterest after it uploads its product catalog to a Pinterest business account through the Pinterest Catalogs sales channel: a short note on why Pinterest suits the business, then a plan the owner picks from, covering product readiness for Pinterest's catalog rules and a month of scheduled Pins that link to the products. Use when the owner says their store is connected to Pinterest, or asks what to do next to sell there. Its product check needs Catalog V3. Doesn't connect the channel or check whether it's connected.
+
 ### [Manage Store Categories (Catalog V3)](references/stores/manage-store-categories-catalog-v3.md)
 Organizes a Wix Store's products into categories with the Catalog V3 Categories API. Covers listing the category tree and finding a category by name; creating categories and subcategories; renaming a category or changing its description or URL slug; hiding or showing it; reordering it or moving it under another parent; deleting it; and adding products to a category, removing them, listing what a category holds, or moving all of a category's products to another category. Use when the user wants to see, set up, reorganize or clean up their store categories, or asks which products are in a category.
 
@@ -569,10 +608,17 @@ Changes the stock and pre-order settings of existing Catalog V3 product variants
 ### [Update Product with Options (Catalog V3)](references/stores/update-product-with-options.md)
 Start here for existing Catalog V3 product updates, including digital products that fail at add-to-cart with ITEM_NOT_FOUND_IN_CATALOG. Includes name lookup, Get Product, and PATCH in one flow, plus importing a supplied PDF and attaching it to the existing variant. Covers options, variant prices and SKUs, variant shipping weight in the site's weight unit, product visibility (hide/unhide through `visible`, never delete), description edits that preserve Rich Content, and revision-based updates. Read another recipe only for a field or operation this flow does not cover.
 
+### [Meta Catalog Sales Plan](references/stores/meta-catalog-sales-plan.md)
+Helps a Wix store sell on Instagram and Facebook after it connects to Meta through the Meta Catalog sales channel: a short note on why those channels suit the business, then a plan the owner picks from, covering product readiness for Meta's catalog, social posts, a discount email, cart reminders and a sales ad. Use when the owner says their store is connected to Instagram or Facebook, or asks what to do next to sell there. Its product check needs Catalog V3. Doesn't connect the channel or check whether it's connected.
+
 ### [Stores Dashboard Navigation](references/stores/stores-dashboard-navigation.md)
 "Builds direct links to Wix Stores and eCommerce dashboard pages on manage.wix.com — products list, edit a specific product, categories, inventory, orders list, a specific order, abandoned checkouts, gift cards, shipping and tax settings. Pairs each main Stores/eCommerce entity with its read API so you can fetch an entity and hand back a 'view it in your dashboard' link. Use when the user asks where something is in the Wix dashboard, wants a direct link to a dashboard page, or you need a dashboard URL to include with the result of an API operation."
 
 <!-- automations-builder-sync:begin -->
+## Aria Routines
+
+---
+
 ## Automations
 
 ### [Build and Manage Wix Automations](references/automations/build-and-manage-automations.md)

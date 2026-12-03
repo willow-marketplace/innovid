@@ -62,6 +62,14 @@ Example requests:
 
 The plugin connects to `https://govtribe.com/mcp`. Available tools depend on the connected account and client. Skills contain Markdown reference guides and outlines only; Claude builds documents and workbooks with its own file tools. Workspace changes and outbound messages require a user request.
 
+## Contact data
+
+Some GovTribe tools return business contact details for people named in government contracting records, such as contracting officers and other listed points of contact.
+
+- **Where it comes from:** public government procurement records and the documents published with them. This includes points of contact on government contract and grant opportunity notices, contacts on contract award records, and people named in notice text and government-published files. Some contacts for people at companies come from GovExec, GovTribe's parent company, which collects business contact details under its [privacy policy](https://www.govexec.com/about/privacy-policy/).
+- **Legal basis:** government agencies publish these details in public procurement records. US privacy laws such as California's treat information from government records as publicly available.
+- **Opting out:** to ask that your personal information not be sold, or that it be removed, submit GovExec's [Do Not Sell My Personal Information](https://www.govexec.com/do-not-sell/) form. GovTribe applies these requests to its contact records.
+
 ## Support, privacy, and license
 
 - [Connection troubleshooting](SETUP.md)
@@ -72,6 +80,6 @@ The plugin connects to `https://govtribe.com/mcp`. Available tools depend on the
 
 Do not include credentials or private account data in GitHub issues. The plugin is licensed under [Apache-2.0](LICENSE). GovTribe service access is subject to the [GovTribe Terms of Use](https://govtribe.com/docs/govtribe-user-guide/terms-of-use/).
 
-## Release 1.3.1
+## Release 1.3.3
 
-This release restores the plugin's display name, GovTribe; its skills are the same as 1.3.0. It contains Market Intelligence (including Deep Dive), Capture, Pricing, Proposal Workflows, File Templates, GovCon Writing and GovTribe Docs. It refreshes the skill text for GovTribe's Auto search mode and aggregation controls. It ships no template files or scripts: the file template guides describe each document's structure, and Claude creates the file natively. See [release provenance](docs/provenance.md) for integrity checks and known limitations.
+This release names GovTribe Inc. as the plugin author; its skills are the same as 1.3.0. It contains Market Intelligence (including Deep Dive), Capture, Pricing, Proposal Workflows, File Templates, GovCon Writing and GovTribe Docs. It refreshes the skill text for GovTribe's Auto search mode and aggregation controls. It ships no template files or scripts: the file template guides describe each document's structure, and Claude creates the file natively. See [release provenance](docs/provenance.md) for integrity checks and known limitations.

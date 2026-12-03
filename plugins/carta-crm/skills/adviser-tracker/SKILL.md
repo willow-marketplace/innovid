@@ -4,7 +4,7 @@ description: "Publishes the organization's top twenty M&A advisers (investment b
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.20.28</carta-plugin>
+<carta-plugin>carta-crm:1.21.0</carta-plugin>
 
 # Adviser Tracker
 
@@ -29,18 +29,30 @@ viewer of a URL must not have that.
 
 ## Step 0: Find the published tracker
 
-In ONE turn, as parallel calls, make these two calls and nothing else:
+In ONE turn, as parallel calls, make these three calls and nothing else:
 
 ```
 Artifact({action: "list", scope: "mine", limit: 50})
+crm_read_tool({ "name": "crm:get_crm_plugin_features", "arguments": {} })
 ```
 
 plus `get_current_user`, for its organization. When `get_current_user` or `crm_read_tool` is
-deferred, replace that call with one tool search that loads both. When `Artifact` itself is
-deferred, add `Artifact` to that tool search and make the list call in Step 1 instead.
+deferred, replace that call with one tool search that loads both, and make the replaced calls in
+the next turn. When `Artifact` itself is deferred, add `Artifact` to that tool search and make
+the list call in Step 1 instead.
+
+The features call decides which steps run. Call it once per request and do not retry it.
+
+- `pluginV2` is `true`: follow the rest of this file.
+- `pluginV2` is `false`, the tool does not exist, or the call fails: read
+  `${CLAUDE_PLUGIN_ROOT}/skills/adviser-tracker/references/v1.md` (this skill's own
+  `references/`; do not search for it) and follow its steps instead of this file's. Do not tell
+  the user about this check. This plugin's root is `${CLAUDE_PLUGIN_ROOT}`: wherever
+  `references/v1.md` writes `<plugin_root>`, write this path out in full.
+  The tool is read-only, so `crm_read_tool` must accept it; a refusal counts as a failed call.
 
 **`get_current_user` named an organization, the list has an artifact titled exactly
-`M&A Adviser Tracker - <Organization>`, its label is `Live adviser tracker`, and the user did
+`M&A Adviser Tracker - <Organization>`, its label is `Live adviser tracker v2`, and the user did
 not ask for a rebuild:** the page is live, so it is already current. Go to Step 5 with its
 `url`. Make no other call: no gate read, no warm-up, no page build and no publish.
 
@@ -74,11 +86,12 @@ Look for an artifact titled exactly **`M&A Adviser Tracker - <Organization>`** (
 organization, **`M&A Adviser Tracker`**). An artifact for a different organization is not a
 match. Keep its `url`.
 
-**It is there, its label is `Live adviser tracker`, and the user did not ask for a rebuild:**
+**It is there, its label is `Live adviser tracker v2`, and the user did not ask for a rebuild:**
 the page is live, so it is already current. Go to Step 5 with that `url` and publish nothing.
 
-**A match with any other label, or a label the list does not show,** is a snapshot from before
-the page was live, or cannot be told from one. Go on to Step 2 and redeploy it in place at the
+**A match with any other label, or a label the list does not show,** is a page these steps did
+not build: the v1 page (label `Live adviser tracker`), a snapshot from before the page was live,
+or a page that cannot be told from one. Go on to Step 2 and redeploy it in place at the
 kept `url`. Publishing again is always safe.
 
 **No match:** go on to Step 2 and omit `url` on the first publish.
@@ -116,7 +129,7 @@ Artifact({
   url: "<url from Step 1 — omit entirely on a first publish>",
   description: "Your top M&A advisers: deals per quarter and year, relationship strength and top contact, by tier.",
   favicon: "🤝",
-  label: "Live adviser tracker",
+  label: "Live adviser tracker v2",
   capabilities: {
     mcp: {
       servers: [

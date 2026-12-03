@@ -4,7 +4,7 @@ description: Updates an existing investor record in the Carta CRM. Use this skil
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.20.28</carta-plugin>
+<carta-plugin>carta-crm:1.21.0</carta-plugin>
 
 ## Overview
 

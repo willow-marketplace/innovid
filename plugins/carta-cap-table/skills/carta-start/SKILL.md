@@ -4,7 +4,7 @@ description: 'Get started: see what Claude can do with your cap table. Use when 
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
+<carta-plugin>carta-cap-table:6.126.4</carta-plugin>
 
 # Carta start
 

@@ -4,7 +4,7 @@ description: "Internal step of carta-reporting: walks you through shaping a repo
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
+<carta-plugin>carta-cap-table:6.126.4</carta-plugin>
 
 # Transform Configuration
 

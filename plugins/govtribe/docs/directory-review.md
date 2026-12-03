@@ -17,5 +17,9 @@ GovTribe PNG icon. From 1.3.0 the icon is a smaller copy of the earlier 1000-pix
 image; it holds image data only, with no text or metadata chunks. Directory listing
 fields are ignored by Claude Code at runtime.
 
+From 1.3.2 the README has a contact data section. It says where the business
+contact details returned by GovTribe tools come from, the basis for holding them,
+and how a listed person opts out.
+
 See [Anthropic's pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist)
 and [directory manifest fields](https://code.claude.com/docs/en/plugins-reference#directory-listing-fields).

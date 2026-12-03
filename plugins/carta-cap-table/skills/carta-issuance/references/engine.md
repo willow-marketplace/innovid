@@ -18,7 +18,7 @@ Two more reads, each at its own moment:
   [option-grant-fields.md](option-grant-fields.md), *or*
   [certificate-fields.md](certificate-fields.md), *or* [piu-fields.md](piu-fields.md), *or*
   [other-types.md](other-types.md) for the other six types, once that
-  resolves — exactly one, and never before. A grant run has no use for Rule 144.
+  resolves — exactly one, and never before.
 
 ---
 
@@ -29,9 +29,11 @@ five bind too, because they govern building the rows and the payload.
 
 1. **The field contract lives in [payload-reference.md](payload-reference.md).** Read it before
    constructing any payload. No invented keys.
-2. **Templates only — no custom payloads** for legends, vesting, acceleration, or exercise
-   periods: *"Custom \<thing\> isn't supported here. Set it up in the Drafts UI in the Carta
-   app."* Then stop. Do not save a draft for it unless the user asks for one.
+2. **Templates only — no custom payloads** for legends, acceleration, or exercise periods:
+   *"Custom \<thing\> isn't supported here. Set it up in the Drafts UI in the Carta app."* Then
+   stop. Do not save a draft for it unless the user asks for one. Vesting terms that no company
+   schedule matches are not a stop: create the schedule as
+   [new-vesting-schedule.md](new-vesting-schedule.md) says.
 3. **No id sniffing.** Required values come from user input, the stakeholder roster this run
    resolved against, or a documented default — never scraped from another grant or certificate.
    If none of the three applies, ask via `AskUserQuestion`.
@@ -42,24 +44,24 @@ five bind too, because they govern building the rows and the payload.
    `issue_date_relationship` / `email` / `stakeholder_kind`; (c) `AskUserQuestion`.
    Both failures are **silent**: `save_drafts` accepts incomplete rows, and at issue time a row
    with `stakeholder_id=null` slips duplicate detection and creates zero securities, yet returns
-   success. That the server accepts a row is never a reason to send one — **never offer to save past a missing
+   success. **Never offer to save past a missing
    `always` field, and never describe the server's tolerance to the user as an option**: *"Carta
    will accept these rows but they'll fail validation"* is not a choice to offer.
 5. **Never ask who the grantees are before the rest.** A missing recipient is one open input
-   among the others, never a gating question ahead of them. Two sub-rules follow from it:
+   among the others, never a gating question ahead of them.
    - **A bare "N \<securities\>" is a quantity, not a headcount.** *"100 option grants"*,
      *"100 certificates"* — the server's `quantity` field counts shares/options for **one**
      recipient, so with no named people and no plural-**person** language, build **one** row
      with `quantity` already set to N.
    - **Only open multiple rows when the language counts people** — *"100 employees"*, *"grants
      for 100 new hires"*, or an explicit list of names.
-   - Two questions that are real forks, **not** this forbidden one: a genuinely ambiguous
+   - Two questions that are real forks, **not** this forbidden one: an ambiguous
      quantity-vs-headcount (rare), and *"which file did you mean?"* when the prompt referenced
      a file and [Phase 0.25](#phase-025--ingest-an-uploaded-file) found zero or several
      candidates, or the workbook has several importable sheets. Never ask *who* is in the
      file, and never ask in place of parsing a path the prompt already gave.
 
-The incidents behind these rules — including the ones that look redundant — are in
+The incidents behind these rules are in
 [incidents.md](incidents.md). Read it before weakening any of them.
 
 ---
@@ -80,9 +82,23 @@ The incidents behind these rules — including the ones that look redundant — 
 - **Dates display as `MM/DD/YYYY`** everywhere the user sees them. Payload formats follow
   [payload-reference.md](payload-reference.md). Never quote a draft set's Carta name (such as
   `Drafts 2026-11-12 06:18`): say "the draft set".
-- **Explain jargon on first use** (Rule 144 date, Section 4(a)(2), INDIVIDUAL, legend).
+- **Explain jargon on first use** (Rule 144 date, Section 4(a)(2), INDIVIDUAL, legend). The
+  first time a question, a card item's `body` or a *What I drafted* line names a term of the
+  table below, add its sentence there. In *What I drafted*, the sentence goes at the end of the
+  line that names the term, and the line limit still holds.
 - **No raw ids or payload field names in customer-facing text — ever**
   ([SKILL.md hard rule 8](../SKILL.md#hard-rules)).
+
+| Term | Sentence |
+|---|---|
+| ISO and NSO (US companies only) | Employees can get ISOs, which can have tax benefits. Consultants, advisors and non-employee directors get NSOs. |
+| Cliff | Nothing vests before the cliff. |
+| RSA Purchased and Not purchased | Purchased: the holder paid, or got the shares for services. Not purchased: the holder pays later. The issue date stays empty until then. |
+| PIU threshold | The value on the issue date, per unit or for the whole company. The holder gets only the growth above it. |
+| PIU threshold type | Per unit: a value for each unit. Total company value: one value for the whole company. |
+| SAR | A SAR gives the holder the rise in share value above the base price, in cash or in shares. The holder pays nothing to exercise. |
+| CBU Dilutive | Yes: the units use shares from an equity plan or a share class. No: the units use no shares, for example cash-only units. |
+| CBU base value | The unit value on the grant date. The payout is the growth in value above it. |
 
 ---
 
@@ -96,7 +112,11 @@ Four steps, in order, **all before any user interaction and before gathering any
 steps are the only round trips this preflight may spend: one `ToolSearch`, one
 `list_accounts` (plus at most three disambiguation probes), one `issuance_init` that
 doubles as the account-level hard stop and as Phase 0.5's reference-data fetch, and one
-`get_current_user` for `BASE_URL`, in the same message as `issuance_init`.
+`get_current_user` for `BASE_URL` and one `cap_table:get:company_profile` for the country, both in
+the same message as `issuance_init`. For a UUID prefix or another name that gives no environment,
+beside another server, its `get_current_user` goes first, alone. A server switch adds one `ToolSearch` and
+one `get_current_user`
+([SKILL.md § The connected Carta](../SKILL.md#the-connected-carta-must-be-the-intended-carta)).
 
 ### Step 1 — Load every tool in ONE ToolSearch call
 
@@ -104,15 +124,15 @@ doubles as the account-level hard stop and as Phase 0.5's reference-data fetch, 
 ToolSearch: "select:mcp__carta__read_tool,mcp__carta__call_tool,mcp__carta__search_tools,mcp__carta__welcome,mcp__carta__list_accounts,mcp__carta__get_current_user,mcp__carta__cap_table__get__draft_set_companion,mcp__carta__cap_table__mutate__apply_plan,mcp__carta__view_remote_inline,mcp__carta__view_remote_panel,mcp__carta__skill_checkpoint"
 ```
 
-`mcp__carta__` is the placeholder prefix ([Step 2](#step-2--command-names-and-base_url)) — when
-the session's Carta tools carry a different prefix, substitute it into the `select:` string; the
-names after the prefix never change. Zero matches on the literal `mcp__carta__` names means the
-wrong prefix, not a disconnected server — re-check the session's tool list and re-run the
-`select:` with the prefix it actually carries.
+`mcp__carta__` is the placeholder prefix ([Step 2](#step-2--command-names-and-base_url)):
+substitute the prefix
+[SKILL.md § The connected Carta](../SKILL.md#the-connected-carta-must-be-the-intended-carta)
+picks; the names after it never change. Zero matches on the literal `mcp__carta__`
+names means the wrong prefix, not a disconnected server — re-run the `select:` with that prefix.
 
 **This call is the only place this skill concludes anything about the connection.** Only when
 no tool ending in `read_tool` / `call_tool` / `list_accounts` / `welcome` exists, under any prefix, is Carta
-genuinely gone: say so and stop. Everything else that looks like an answer is not one
+gone: say so and stop. Everything else that looks like an answer is not one
 ([SKILL.md § Do not diagnose the Carta connection](../SKILL.md#do-not-diagnose-the-carta-connection)).
 
 One call, the complete set for the run. `view_remote_inline`, `view_remote_panel` and
@@ -120,13 +140,11 @@ One call, the complete set for the run. `view_remote_inline`, `view_remote_panel
 lists no `view_remote_panel`, and that is never a connection signal. `cap_table__mutate__apply_plan`
 is the issue ([SKILL.md § Issue](../SKILL.md#issue)). `skill_checkpoint` logs each hand-off
 ([SKILL.md § Log each hand-off](../SKILL.md#log-each-hand-off-to-the-drafts-page)).
-**Every tool is loaded here, up front**, so no call after the user confirms waits on a load —
-that would be serial latency at the worst possible moment.
+**Every tool is loaded here, up front**, so no call after the user confirms waits on a load.
 
-**Don't call `search_tools` in the hot path.** Every command name is hardcoded in
-[Step 2](#step-2--command-names-and-base_url), and `read_tool` / `call_tool` reach all of them directly;
-looking up a name you already know is a pure round trip. `search_tools` is for a command that
-table doesn't name.
+**Don't call `search_tools` in the hot path.** [Step 2](#step-2--command-names-and-base_url)
+names every command, and `read_tool` / `call_tool` reach them all. `search_tools` is for a
+command that table doesn't name.
 
 ### Step 2 — Command names and `BASE_URL`
 
@@ -145,6 +163,7 @@ way; `arguments`, never `params`. Names this skill once got wrong are marked.
 |---|---|
 | `cap_table:get:issuance_bootstrap` | `cap_table__get__issuance_bootstrap` |
 | `cap_table:get:issuance_init` | `cap_table__get__issuance_init` |
+| `cap_table:get:company_profile` | `cap_table__get__company_profile` |
 | `cap_table:get:issuable_field_manifest` | `cap_table__get__issuable_field_manifest` |
 | `cap_table:list:stakeholders` | `cap_table__list__stakeholders` |
 | `cap_table:list:equity_plans` | `cap_table__list__equity_plans` |
@@ -153,6 +172,8 @@ way; `arguments`, never `params`. Names this skill once got wrong are marked.
 | `cap_table:get:document_sets` | `cap_table__get__document_sets` |
 | `cap_table:list:legends` | `cap_table__list__legends` |
 | `cap_table:list:vesting_templates` | `cap_table__list__vesting_templates` |
+| `cap_table:get:vesting_template` | `cap_table__get__vesting_template` |
+| `cap_table:compute:create_vesting_template_preview` | `cap_table__compute__create_vesting_template_preview` |
 | `cap_table:list:acceleration_templates` | `cap_table__list__acceleration_templates` |
 | `cap_table:list:valuations` with `type: "409a"` — **not** `valuations_409a` | `cap_table__list__valuations` |
 | `cap_table:list:valuations` without `type` — every source; **not** `international_valuations` | `cap_table__list__valuations` |
@@ -173,34 +194,31 @@ call either.
 > only (e.g. percent-of-fully-diluted for a grant), never a payload source.
 
 **`mcp__carta__` is a placeholder** — here, in every code block below, and in every reference
-file. The real prefix is environment-dependent (`mcp__claude_ai_Carta__call_tool`, plugin-scoped and
-UUID-suffixed connector forms all occur). Resolve it from the session's tool list and substitute
-it everywhere; only the prefix varies — tool and command names never do. The one exception:
+file. Substitute the Step 1 prefix everywhere; tool and command names never vary. The one exception:
 SKILL.md's frontmatter `allowed-tools` entries are literal grant patterns — never substitute
 there. `read_tool` and `call_tool` are the only surface
 ([incidents.md § Round-trips](incidents.md#round-trips-that-bought-nothing)). And **never call
 `set_context`** — every command takes `corporation_id` as a direct param.
 
-**Record `BASE_URL` here**, from the session's `get_current_user` result — it returns `base_url`
-(e.g. `https://demo.carta.team`) alongside `environment`. Call it on every run,
-also when the environment check below needs nothing: every closing has a link. Every Carta link this skill emits is
-built from it, because a hardcoded host sends the user into a different environment than the one
-they just wrote to. Never derive it from the tool prefix. If it is genuinely absent, say the
-environment is unknown rather than assuming production.
+**Record `BASE_URL` here**, from the picked server's `get_current_user` `base_url` (e.g.
+`https://demo.carta.team`). Call it on every run: every closing has a link, and every Carta
+link is built from it, because a hardcoded host sends the user to another environment. Never
+derive it from the tool prefix. If it is absent, say the environment is unknown; never assume
+production.
 
 #### The connected Carta must be the intended Carta — check before the first call
 
 The hard stop is
 [SKILL.md § The connected Carta must be the intended Carta](../SKILL.md#the-connected-carta-must-be-the-intended-carta)'s,
 and it binds here too. The connected environment is
-the one behind the `read_tool` and `call_tool` you loaded in Step 1 — a readable prefix names it
-(`…_Carta_Demo__` → demo, a `-test` or sandbox suffix likewise, unsuffixed → production), and
-`get_current_user`'s `environment` settles it, including behind a UUID prefix (its `base_url`
-host when `environment` reads `unknown`). Three cases:
+the one behind the `read_tool` and `call_tool` you loaded in Step 1 — its name or
+`get_current_user`'s `environment` gives it (its `base_url` host when `environment` reads
+`unknown`). First match wins:
 
+- **Servers for different environments, the request names neither** → **hard stop:** ask
+  which, once: *"You have Carta for \<env A\> and \<env B\>. Which should I use?"*
 - **The request names no environment** → the connected one is intended. Continue, say nothing.
-- **It names or implies one and that differs** → **hard stop before the first Carta call.**
-- **Two Carta surfaces are connected and they disagree** → **hard stop.**
+- **It names or implies one and that differs** → **hard stop before the first Carta call:**
 
 > *"Your Carta connection points at \<connected\>, and this request looks like it's about
 > \<intended\>. Corporation ids don't match across environments, so I'd be reading — and then
@@ -209,15 +227,14 @@ host when `environment` reads `unknown`). Three cases:
 
 #### When a call fails
 
-Classify the failure before you report it: no Carta tool under any prefix means genuinely
-disconnected and you stop ([Step 1](#step-1--load-every-tool-in-one-toolsearch-call)); a 5xx,
+Classify the failure before you report it: no Carta tool under any prefix means
+disconnected: stop ([Step 1](#step-1--load-every-tool-in-one-toolsearch-call)); a 5xx,
 gateway error, HTML body or timeout is transient and gets **one** retry
 ([SKILL.md § Do not diagnose the Carta connection](../SKILL.md#do-not-diagnose-the-carta-connection)).
 
 **The retry cap is one, and it is a hard cap.** It counts **the failing operation, not the
 call**: if `save_drafts` fails twice, a follow-up issue preview against the same draft set
-is not a fresh attempt — it is the third try at the same write. A second failure means waiting: re-running the same call against a 502 cannot
-succeed.
+is the third try at the same write. After a second failure, wait.
 Do not vary the call to make a retry look novel, and do not fall back to a different tool or a
 `search_tools` probe.
 
@@ -269,7 +286,8 @@ add a path around any gate: Phase 1 still resolves, and the run still saves, che
 [companion-surface.md](companion-surface.md) says.
 
 Supported: `.xlsx` `.xlsm` `.csv` `.tsv` (deterministic) and `.pdf` `.docx` (text extraction).
-Parsing is a local script, so the phase needs `Bash`.
+Parsing is a local script, so the phase needs `Bash`. An image (a screenshot, photo or scan)
+needs neither: you read it, as the import sub-skill's *Image mode* says.
 
 **[../issuance-import/SKILL.md](../issuance-import/SKILL.md) owns this phase end to end**: the
 Bash check and what to say when there is none, locating the file, both parser runs, merging the
@@ -338,6 +356,12 @@ standalone command, except `valuations_409a`, which is `{count, current_409a, hi
   the fixed pair `Unit` / `Overall`. `draft_set_init` carries the issuer's `thresholdNoun`
   (`"hurdle"` on the growth-shares preset), `isLLC` and `lastThresholds`, the threshold of the
   newest PIU per unit class: the threshold type default and the value hint read it.
+- *Option grant, RSU, SAR, RSA, certificate* — also `issuance_defaults`, when Carta sends it:
+  `is_409a_required` (true only for option grants, RSUs and SARs), `latest_409a` (`price`
+  `{amount, currency}`, `effective_date`, `is_stale`: expired or over 12 months old,
+  `has_financing_after`: a priced round, SAFE or note after it; null when there is none or the
+  user cannot see it) and `default_vesting_template`. Read each key only when it is present:
+  an older Carta sends none. [§ 409A checks](#409a-checks) reads it.
 
 Every section is fetched server-side in parallel, so `stakeholder_names` and
 `include_bootstrap` cost no extra wall-clock — they remove round trips rather than adding them.
@@ -498,6 +522,25 @@ C-corp** — not the draft-set views, not the validators — so this check exist
 - **absent or `null`** (the section failed, or the field is missing) → treat as **unknown, not
   as `false`**. Continue without the warning — never block on a failed fetch.
 
+### 409A checks
+
+When `issuance_defaults.is_409a_required` is true, check the 409A once per set, before the
+first save, and say it in one line of *What I drafted*:
+
+- **Option grant or SAR**: `latest_409a.has_financing_after` true → *"A new financing came after
+  your 409A of <effective_date>. A grant priced from this 409A can cause tax penalties. Update
+  your 409A before you issue."* Else `is_stale` true → *"Your 409A of <effective_date> is more
+  than 12 months old or expired. A grant priced from this 409A can cause tax penalties. Update
+  your 409A before you issue."* A price below the 409A needs no line here: the save's check
+  warns, and § 6 asks it.
+- **RSU**: an RSU has no price, so only a missing 409A matters, never its age. `latest_409a`
+  null → *"I can't find a 409A in Carta for <grant date>. An RSU needs one on its grant date."*,
+  and ask whether the company has one. Only when the user says it has none, make the 409A offer
+  [mutate-recovery.md § Fix it in this chat](mutate-recovery.md#fix-it-in-this-chat) gives: a
+  null can also mean the user may not see valuations.
+
+With no `issuance_defaults`, or `is_409a_required` false, say none of these.
+
 ### Option grant: resolve the FMV and the jurisdiction
 
 **Skipped entirely for `certificate` and `piu`** — neither has an exercise price, so there is
@@ -555,7 +598,9 @@ the precedence order is:
 1. the active valuation's `currency` (`GBP` → UK, `AUD` → AU, `USD` → US);
 2. `option_plans[].scheme_type == "EMI"` → UK;
 3. an `EMI`/`CSOP` `support_reference_type` in the valuations payload → UK;
-4. otherwise `US` — and say so in the reply, so a wrong guess is visible and correctable rather
+4. the company's `country` from [companion-surface.md § 3](companion-surface.md#3-start)'s
+   `cap_table:get:company_profile` read: `GBR` → UK, `AUS` → AU;
+5. otherwise `US` — and say so in the reply, so a wrong guess is visible and correctable rather
    than silent.
 
 **Never offer all nine option types across US/UK/AU at once.** Three, for the resolved
@@ -660,19 +705,26 @@ Loading a set by id or name, of any of the nine types, and entering the run on i
 The picklist source, default posture and what gets stamped for each field that picks among the
 company's records. Each one the files and prompt leave open is an item in the one ask
 ([companion-surface.md § 6](companion-surface.md#6-ask-whats-missing-once)), never a question of
-its own.
+its own, except the option-grant schedule below.
 
 ### Vesting resolution
 
 Use the `vesting_templates` section from the Phase 0.5 `issuance_init` payload: one option per
 template (name + `summary_short` + `vesting_type`) → `vesting_template: <id>`; `"No vesting"` →
-leave unset.
+leave unset. When a file, an image or the prompt states vesting terms, read
+[new-vesting-schedule.md](new-vesting-schedule.md) before you pick, also when a template seems to
+match: it completes the terms, matches them, or creates the schedule that none matches.
 
 | Flow | Default posture | "No vesting" |
 |---|---|---|
 | Certificate | Opt-in (only if the user volunteers) | Normal |
 | PIU | Opt-in (only if the user volunteers) | Normal |
 | Option grant | Required server-side | Accepted, but warn — atypical |
+
+On an option grant whose `issuance_defaults.default_vesting_template` is set, that template is the
+pick when no file or the prompt gives a schedule, as
+[companion-surface.md § 5](companion-surface.md#5-build-the-draft-set) step 1 says; it is not an
+item in the ask.
 
 ### Acceleration resolution
 

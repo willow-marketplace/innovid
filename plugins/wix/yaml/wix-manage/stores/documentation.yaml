@@ -22,6 +22,10 @@ apiDoc:
       title: Create Product (Catalog V1)
       docsEntry: https://dev.wix.com/docs/api-reference/business-solutions/stores
       tags: [stores]
+    - file: ../../../skills/wix-manage/references/stores/pinterest-catalogs-sales-plan.md
+      title: Pinterest Catalogs Sales Plan
+      docsEntry: https://dev.wix.com/docs/api-reference/business-solutions/stores
+      tags: [stores]
     - file: ../../../skills/wix-manage/references/stores/manage-store-categories-catalog-v3.md
       title: Manage Store Categories (Catalog V3)
       docsEntry: https://dev.wix.com/docs/api-reference/business-solutions/stores
@@ -32,6 +36,10 @@ apiDoc:
       tags: [stores]
     - file: ../../../skills/wix-manage/references/stores/update-product-stock-and-pre-order.md
       title: Update Product Stock and Pre-Order (Catalog V3)
+      docsEntry: https://dev.wix.com/docs/api-reference/business-solutions/stores
+      tags: [stores]
+    - file: ../../../skills/wix-manage/references/stores/meta-catalog-sales-plan.md
+      title: Meta Catalog Sales Plan
       docsEntry: https://dev.wix.com/docs/api-reference/business-solutions/stores
       tags: [stores]
     - file: ../../../skills/wix-manage/references/stores/stores-dashboard-navigation.md

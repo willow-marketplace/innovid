@@ -4,7 +4,7 @@ description: "Build or open a live dashboard for one company's cap table, publis
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
+<carta-plugin>carta-cap-table:6.126.4</carta-plugin>
 
 # Carta Home (cap table) — Build / Redeploy / Open
 
@@ -367,6 +367,14 @@ Look for an artifact titled exactly **`Carta Home - <Company>`**. If one is ther
 company gets its own artifact. An artifact for a *different* company is not a match — reusing
 its `url` would overwrite that company's page.
 
+**No Home for this company?** Tell Carta, so the welcome card stops offering to open a page
+this account doesn't have (one deleted, or published from another Claude account). Call your
+own prefixed `skill_checkpoint` with `skill_name: "carta-cap-table:carta-captable-home-build"`,
+`checkpoint_label: "home_not_found"` and `notes:` the bare corporation pk from Step 0b. When the
+tool is not loaded, load it with one `ToolSearch` `"select:<prefix>__skill_checkpoint"`. When it
+is still missing, or the call fails, carry on and say nothing about it. Skip this call when a
+bare `Carta Home` 📊 page is still waiting on the user's answer.
+
 **A bare `Carta Home` with no company suffix** is a page from before the title carried the
 company. Its favicon says which skill built it: **📊** is a cap-table page, **🏠** is
 carta-investors' firm dashboard — never redeploy over a 🏠, it would replace a firm's
@@ -394,8 +402,10 @@ cap table home" still works if that's what they meant. If they then ask how to p
 give "Keeping Carta Home handy" below.
 
 A bare `Carta Home` 📊 page from Step 2 counts only if the user confirms it is this
-company's. If Step 2 found no Home for this company, say so and build it (Step 1, then
-Step 3 onward).
+company's. If Step 2 found no Home for this company, build it (Step 1, then Step 3 onward)
+and open with this line, so it does not contradict a welcome card that offered to open one:
+
+> I couldn't find your Carta Home for <Company> in this Claude account, so I'm building it now.
 
 ### Step 3: Publish the artifact
 

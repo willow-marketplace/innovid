@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "posthog": {
-      "url": "https://mcp.posthog.com/mcp",
+      "url": "${POSTHOG_MCP_URL:-https://mcp.posthog.com/mcp}",
       "type": "http",
       "headers": {
         "x-posthog-mcp-consumer": "plugin"

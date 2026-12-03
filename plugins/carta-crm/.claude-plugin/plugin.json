@@ -1,8 +1,8 @@
 {
   "name": "carta-crm",
-  "version": "1.20.28",
+  "version": "1.21.0",
   "description": "Manage the Carta CRM conversationally — search, add, update, and enrich investors, companies, contacts, deals, notes, and fundraisings via the Carta CRM MCP Server",
-  "updatedAt": "2026-12-02T00:02:07.867Z",
+  "updatedAt": "2026-12-03T00:02:24.598Z",
   "author": {
     "name": "Carta",
     "email": "crm@carta.com"

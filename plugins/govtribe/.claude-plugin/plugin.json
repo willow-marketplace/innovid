@@ -1,10 +1,10 @@
 {
   "name": "govtribe",
-  "version": "1.3.1",
+  "version": "1.3.3",
   "description": "GovCon research and capture",
-  "updatedAt": "2026-12-02T00:01:54.515Z",
+  "updatedAt": "2026-12-03T00:02:20.495Z",
   "author": {
-    "name": "Government Executive Media Group LLC"
+    "name": "GovTribe Inc."
   },
   "homepage": "https://govtribe.com/docs/govtribe-for-agents",
   "repository": "https://github.com/GovTribe/claude-plugin",

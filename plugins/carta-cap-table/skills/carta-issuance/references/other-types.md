@@ -10,13 +10,13 @@ their columns to the run's § 2, gives the block step a note or warrant set need
 | | `convertible_note` | `rsa` | `warrant` | `rsu` | `sar` | `cbu` |
 |---|---|---|---|---|---|---|
 | Account gate | one note block per set, from `note_block_terms`: the one the files or prompt name, else ask which in the chat, each block and `New terms`; with none, or `New terms`, [§ No block yet](#no-block-yet). Its `id` is `note_block_id` on the first save | stop when `option_plans` is empty: the company needs an equity plan in Carta | each row's block, from `warrant_blocks`, saved as its `prefix`: the one the files or prompt name, else an open input; with none, or new terms, [§ No block yet](#no-block-yet) | stop when `option_plans` has no live plan or `document_sets` is empty. The plan the files or prompt name, else the only live one, else ask which in the chat; its `id` is `equity_plan_id` on the first save | the RSU gate | none: the plan is optional. A dilutive row (`from_plan` true) takes the `id` of a plan in `option_plans` as `option_plan` or, with no plan, of a share class in `certificate_share_classes` as `share_class`, never both; a phantom row (`from_plan` false) takes neither. Never send `equity_plan_id` |
-| `company_setup` picks | note block | plan, legend, vesting template, acceleration | warrant block, legend, vesting template | plan, vesting template, acceleration, document set | plan, vesting template, acceleration, document set | plan, share class, vesting template, acceleration |
-| Summary adds | the note block, the total principal per currency | price per share and where it comes from, plan room left | each block and its share class, shares added to fully diluted | the plan and its pool room left | the plan, the base price and the pool room left | the base value or threshold, and the plan room left for dilutive rows |
+| `company_setup` picks | note block | plan, legend, vesting template, acceleration, document set | warrant block, legend, vesting template | plan, vesting template, acceleration, document set | plan, vesting template, acceleration, document set | plan, share class, vesting template, acceleration |
+| Summary adds | the note block, the total principal per currency | price per share and where it comes from, plan room left | each block and its share class, shares added to fully diluted | the plan and its pool room left | the plan, the base price and the pool room left, and what a SAR is, in [engine.md § Voice & defaults](engine.md#voice--defaults)'s sentence | the base value or threshold, and the plan room left for dilutive rows |
 | `set_label` | `Convertibles #<draft_set_id>` | `RSAs #<draft_set_id>` | `Warrants #<draft_set_id>` | `RSUs #<draft_set_id>` | `SARs #<draft_set_id>` (`UARs #<draft_set_id>` at an LLC) | `CBUs #<draft_set_id>` |
 | Issue button | **Issue convertibles** | **Issue RSAs** | **Issue warrants** | **Issue RSUs** | **Issue SARs** (**Issue UARs** at an LLC) | **Issue CBUs** |
 | `cap_table:list:securities` `type` | `convertible_note` | `rsa` | `warrant` | `rsu` | `sar` | `cbu` |
-| Ledger path | `debt/list/<CORP_ID>/` | `options/rsa/list/<CORP_ID>/` | `warrants/list/<CORP_ID>/` | `options/list/rsus/<CORP_ID>/` | `options/list/sars/<CORP_ID>/` | `options/list/cbus/<CORP_ID>/` |
 | Library `document_type` | `Convertible Note / SAFE`, `Board Consent` | `Restricted Stock Award`, `Stock Purchase Agreement`, `Board Consent`, `Equity Plan` | `Warrant`, `Board Consent` | `RSU Award Agreement`, `Board Consent`, `Equity Plan` | `Board Consent`, `Equity Plan` | `Board Consent`, `Equity Plan` |
+| Signed agreement `document_type` | `Convertible Note / SAFE` | `Restricted Stock Award`, `Stock Purchase Agreement` | `Warrant` | `RSU Award Agreement` | none | none |
 | Never recommend | a note block, a valuation cap, a discount, an interest rate, a maturity | a purchase price | a warrant block, a share class, a prefix, an exercise price | a plan, a tax filing status | a plan, a base price | a plan, a share class, a base value or threshold |
 
 An RSA row's `status` is `committed` while the holder has not paid, with no `issue_date`; else
@@ -25,14 +25,31 @@ common-class rule: one "How the holder paid" question, then only the matching am
 company, give the 83(b) note of [certificate-fields.md § Tax notes](certificate-fields.md#tax-notes),
 in *What I drafted* and again after the set issues.
 
-An RSU has no price: never ask for a 409A. Each RSU row stays a draft until a board admin
-approves it in a board consent: say so, and offer to draft an amended consent. When Issue or the
-preview says the company gives a Rule 701 disclosure, the admin issues the set on the Drafts page,
-where the disclosure runs: say so, and issue nothing from the chat.
+An RSA row's document set is the agreement each holder signs, and Carta generates it from that
+set's template. Carta does not require one, but [companion-surface.md § 5](companion-surface.md#5-build-the-draft-set)
+step 1 resolves `document_set_id` on every RSA set as though `field_spec` required it, its
+Documents item recommending none. In *What I drafted*, name the set: "Each holder signs <set
+name>." When `document_sets` has `count` 0, or the user says their own agreement is not in
+Carta, save none and say: "These RSAs issue with no agreement. To use your own, add it as an RSA
+document set at \<BASE_URL\>/corporations/\<CORP_ID\>/templates/#js-document-sets, then tell
+me." When they do, read `cap_table:get:document_sets` with `security_type` `rsa` again and save
+the pick.
+
+An RSU has no price: never ask for a 409A price. When Carta shows no 409A, say so in *What I
+drafted*, as [engine.md § 409A checks](engine.md#409a-checks) says. An RSU row with
+`needs_board_approval` true stays a draft until a board admin approves it in a board consent: say
+so, and offer to draft an amended consent. When Issue or the preview says the company gives a Rule
+701 disclosure, the admin issues the set on the Drafts page, where the disclosure runs: say so,
+and issue nothing from the chat.
+
+A signed RSU award agreement approves the grant as
+[option-grant-fields.md § Board approval resolution](option-grant-fields.md#board-approval-resolution)
+says; for an RSU, send `board_approval_date` and `issue_date` also when `field_spec` does not
+list them.
 
 A SAR's base price is its `exercise_price`, and its grant date is its `issue_date`: both are
-required. A SAR gets no FMV check: never read or name a 409A for it, and never compare the base
-price to one. The company is an LLC when `issuance_init`'s `knowns_seed.is_llc` or
+required. Never compare the base price to a 409A. An old 409A, or one with a financing after it,
+gets the warning of [engine.md § 409A checks](engine.md#409a-checks). The company is an LLC when `issuance_init`'s `knowns_seed.is_llc` or
 `draft_set_init.isLLC`, or the `cap_table:get:draft_set_companion` read's `is_llc`, is true.
 There Carta calls SARs UARs: say UARs, and use the LLC `set_label` and Issue button.
 
@@ -47,6 +64,13 @@ required with no default. With none given, its item is a `pick_one` of three opt
 `detail` `The most common term`, then 5 and 7 years. The user may type another. Its `body` asks the user to check the warrant agreement: *"Expiry: 10 years after the
 issue date (<date>), the most common term. Is that what the warrant agreement says? Or 5 or 7
 years?"*
+
+A note row takes its block's terms first: the save sends on each row every term the
+`note_block_terms.results[]` row of its block has, when Carta sends them (`price_cap`,
+`discount_percent`, `interest_rate`, `board_approval_date`), each with a `company_setup` source named for the block (*"From your note block 2026 Seed SAFE"*). Ask only
+the terms the block does not have, with the choices of [§ No block yet](#no-block-yet). A board
+approval date that neither the block nor the files give is an item that offers today, not
+recommended.
 
 A note row's maturity date, when it is a gap, is a `pick_one` of 12, 18, 24 and 36 months after
 the issue date, none recommended. A SAFE row with a valuation cap takes the post-money
@@ -91,18 +115,14 @@ sends you here:
 
 ## Close
 
-[issue-and-close.md](issue-and-close.md) names its per-type text for certificates, option grants
-and PIUs only. For `convertible_note`, `rsa`, `warrant`, `rsu`, `sar` and `cbu`, use this in its
-place, with the nouns of the type's `set_label`:
+[issue-and-close.md](issue-and-close.md)'s confirm rule, *What happens next* list and per-type
+table (row columns and ledger path) cover these six types too. Its § Closing names a template for
+certificates, option grants and PIUs only. For `convertible_note`, `rsa`, `warrant`, `rsu`, `sar`
+and `cbu`, use this in its place, with the nouns of the type's `set_label`:
 
-- **The confirm** says what the preview's `side_effects` say confirming does, word for word, with
-  no sentence of your own.
-- **On success** leads with what the run's *What issued* (its § 8) or `issue_summary.sentence`
-  says happened. The table of rows is Holder · Quantity (Principal for a convertible) · Issue
-  date.
 - **Issued**: *"N \<securities\> issued on \<company\> — \<issue date\>. Open \<company\>'s
   securities ledger in Carta — link text *\<company\>'s securities ledger*, href
-  `\<BASE_URL\>/\<Ledger path\>` — to see them."*
+  `\<BASE_URL\>/\<VIEW_URL_PATH\>` — to see them."*
 
-`BASE_URL` is the one issue-and-close.md names, and the path is the type's *Ledger path* row
-above. Never build another path.
+`BASE_URL` and the type's `VIEW_URL_PATH` are the ones issue-and-close.md § On success names.
+Never build another path.

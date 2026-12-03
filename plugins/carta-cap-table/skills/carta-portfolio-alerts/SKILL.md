@@ -4,7 +4,7 @@ description: Flag what needs attention at one company or across your portfolio, 
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
+<carta-plugin>carta-cap-table:6.126.4</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 

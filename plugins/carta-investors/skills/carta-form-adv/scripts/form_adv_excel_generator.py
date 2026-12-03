@@ -10,11 +10,19 @@ Blue cells  = Carta-sourced value. Safe to use directly in IARD.
 Orange cells = Must be entered manually in the IARD web portal.
 """
 
-import json, argparse, re
+import json, argparse, re, sys
+from datetime import datetime
 from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+from form_adv_ledger_gate import no_ledger_data_message
+from build_form_adv_data import DOMICILE_USER
+from schedule_d_answers import MANUAL_FIELDS, NOTE_Q14, UNCALLED_UNKNOWN_NOTE
+from prior_filing import (
+    GROSS_ONLY, GROSS_PLUS_UNCALLED, NO_CURRENCY_LABEL, currency_sort_key, gross_method, norm_currency, q11_figures,
+    to_number,
+)
 
 # ── Colour palette ───────────────────────────────────────────────────────────
 CARTA_FILL   = PatternFill("solid", fgColor="DBEAFE")   # light blue  — Carta-sourced
@@ -38,6 +46,7 @@ COUNT_FORMAT    = "#,##0"
 FUND_COUNT_FORMAT = '0" private fund(s)"'
 PCT_FORMAT      = "0.0%"
 MULTIPLE_FORMAT = '0.00"x"'
+DATE_FORMAT     = "yyyy-mm-dd"
 
 # Zoom each sheet opens at. The investor table is eleven columns wide, so a larger zoom
 # would push it past a laptop screen.
@@ -52,7 +61,6 @@ MIXED_CURRENCY_NOTE = (
     "Funds report in more than one currency. Carta does not convert currencies, so amounts are "
     "shown per currency. " + MIXED_CURRENCY_ACTION
 )
-NO_CURRENCY_LABEL = "No currency set"
 NO_COUNTRY_LABEL = "No country on file"
 # What the firm-level investor count is: partner records, so an investor in several funds can count once per fund.
 # The HTML guide's LP_RECORDS_LABEL uses the same wording.
@@ -62,18 +70,96 @@ INVESTOR_LIST_SHEET = "Investor List"
 # (its RESIDENCY map). NO_COUNTRY_LABEL is the group of LPs whose partner_country is empty.
 RESIDENCY_LABELS = {"us": "US persons", "non_us": "Non-US persons", "no_country": NO_COUNTRY_LABEL}
 RESIDENCY_ORDER = {key: i for i, key in enumerate(RESIDENCY_LABELS)}
+# Item 5.F.(3) starts from the regulatory AUM of the funds organized outside the US: for a private fund adviser the
+# clients are the funds, and most filers report this figure. The HTML template carries the same wording.
+NON_US_RAUM_LABEL = "RAUM of funds organized outside the US"
+NON_US_RAUM_TITLE = "Item 5.F.(3) — " + NON_US_RAUM_LABEL
+ITEM_5C2_TITLE = "Item 5.C.(2) — Funds organized outside the US (% of clients)"
+LOOK_THROUGH_TITLE = "Item 5.F.(3) — Investor look-through (Q16-style estimate)"
+CONFIRM_AGAINST_LAST_YEAR = "Most filers report the fund-domicile figure; confirm it against last year's filing."
+# Shown only when the own-fund check (Queries 7 and 8) did not run; when it ran, the "Your own funds, counted once"
+# section says what was taken out.
+DOUBLE_COUNT_NOTE = (
+    "Carta does not mark feeders or funds that hold other funds of the same firm, so the figure may count some "
+    "assets twice. Remove any your filing leaves out.")
+OWN_FUNDS_CHECKED_NOTE = (
+    "The own-fund check ran (Queries 7 and 8): feeders and funds held through your other funds are counted once. "
+    "Anything it found is on the Own Funds sheet.")
+OWN_FUNDS_NOTHING_REMOVED = "Own-fund check: nothing was removed from the firm figures."
+OWN_FUNDS_MUTUAL_PAIRS = ("These funds hold each other, so neither is taken out; check them against the fund "
+                          "documents: {names}.")
+FUNDS_OUTSIDE_US_LABEL = "Funds organized outside the US"
+ALL_FUNDS_RAUM_LABEL = "Regulatory AUM, all funds"
+EACH_FUND_IS_ONE_CLIENT = "each fund is one client"
+DOMICILE_FIELD_LABEL = "Organized outside the US? (Item 5.F.(3))"
+DOMICILE_SUGGESTED_MARK = " (suggested, confirm)"
+DOMICILE_MISSING_WARNING = (
+    "Fund domicile is not in the data file, so the figure is not shown. Run the filing again and "
+    "confirm which funds are organized outside the US.")
+# {unconfirmed} and {total} are the counts of funds whose domicile answer is only the suggestion, and of all funds.
+DOMICILE_UNCONFIRMED_WARNING = (
+    "The domicile of {unconfirmed} of {total} funds is only Carta's suggestion (from reporting currency and legal "
+    "structure), not your confirmation. Confirm each fund's domicile before filing.")
+LOOK_THROUGH_NOTE = (
+    "An estimate of the non-US share held through each fund's investors, as Schedule D Question 16 asks per fund. "
+    "It can differ from the figure above; agree the method with your compliance team.")
 # Carta does not record whether a fund's assets are managed with discretion, so Item 5.F's
 # non-discretionary figure is fixed at 0. The HTML template carries the same wording.
 NON_DISCRETIONARY_ASSUMPTION = "assumed; Carta does not track discretion"
 
-# Funds with no NAV for the reporting date still count as Item 5.F accounts and Item 5.D clients.
-# The HTML template's noNavNote builds the same sentence.
-def no_nav_note(funds):
+# An exempt reporting adviser (ERA) does not complete Item 5, so the ERA files carry no regulatory
+# AUM, 5.D, 5.F, 5.F.(3) or asset composition. The data file's `adviser_type` is "era" for one; absent
+# or anything else is a registered adviser. The HTML template's ERA_BANNER carries the same wording.
+ERA_BANNER = ("Exempt reporting advisers do not complete Item 5; this guide covers Schedule D 7.B.(1) "
+              "per fund (Q1, Q8, Q10, Q11, Q13, Q14, Q15, Q16, Q26)")
+GP_SHARE_NOTE = NOTE_Q14  # the Q14 row of schedule_d_answers.py; the HTML template carries a copy
+
+
+def is_era(data):
+    """True when the data file says the firm is an exempt reporting adviser."""
+    return str((data or {}).get("adviser_type") or "").strip().lower() == "era"
+
+# Schedule D §7.B.(1) Q11 gross asset value. Firms file it two ways: gross assets plus uncalled commitments (the
+# default, the SEC's reading of private fund value for RAUM) or gross assets only. The data file's `gross_method`
+# is one of the two method names; absent or anything else is the default. The method names, `gross_method` and
+# `q11_figures` live in prior_filing.py, which compares the same figure; the HTML template repeats the names and
+# the wording below, and a test keeps both in step.
+Q11_LABELS = {GROSS_PLUS_UNCALLED: "Gross assets + uncalled (unfunded) commitments", GROSS_ONLY: "Gross assets only"}
+Q11_TITLE = "Q11 Gross asset value"
+RAUM_UNCHANGED_NOTE = "Item 5.F.(2) regulatory AUM is gross assets + uncalled (unfunded) commitments whichever Q11 method you choose."
+
+
+def q11_columns(method):
+    """(headline method, other method): the chosen one first, the alternative beside it."""
+    other = GROSS_ONLY if method == GROSS_PLUS_UNCALLED else GROSS_PLUS_UNCALLED
+    return method, other
+
+
+def q11_header(method, alternative=False):
+    return f"{Q11_TITLE}: {Q11_LABELS[method]}" + (" (alternative)" if alternative else "")
+
+
+def q11_note(fund):
+    """The caveat for a fund whose gross + uncalled figure is unknown but whose gross assets are known."""
+    figures = q11_figures(fund)
+    if figures[GROSS_PLUS_UNCALLED] is None and figures[GROSS_ONLY] is not None:
+        return UNCALLED_UNKNOWN_NOTE
+    return ""
+
+
+# Funds with no NAV for the reporting date: a registered adviser still counts them as Item 5.F accounts and
+# Item 5.D clients; an ERA still needs a Schedule D 7.B.(1) section for each. The HTML template's noNavNote
+# builds the same two sentences.
+def no_nav_note(funds, era=False):
     """Warning for funds with no NAV at the reporting date, or None when every fund has one."""
     missing = sum(1 for f in funds if f.get("net_asset_value") in (None, ""))
     if not missing:
         return None
     one = missing == 1
+    if era:
+        return (f"{missing} of {len(funds)} funds {'has' if one else 'have'} no NAV for the reporting date. "
+                f"{'It still needs' if one else 'They still need'} a Schedule D 7.B.(1) section; "
+                f"remove any your firm does not advise.")
     return (f"{missing} of {len(funds)} funds {'has' if one else 'have'} no NAV for the reporting date. "
             f"{'It still counts' if one else 'They still count'} as {'an account' if one else 'accounts'} in Item 5.F "
             f"and {'a client' if one else 'clients'} in Item 5.D; remove any your firm does not advise.")
@@ -82,17 +168,62 @@ def no_nav_note(funds):
 # Amounts that sum across funds, rolled up within one currency.
 ROLLUP_KEYS = [
     "regulatory_aum", "total_active_fmv",
+    "fair_market_value", "cash", "other_assets", "total_gross_assets", "unfunded_commitments",
+    "total_borrowings_outstanding", "other_liabilities", "net_asset_value",
     "fmv_exchange_traded_equity", "fmv_private_equity",
     "fmv_pooled_investment_vehicles", "fmv_options_and_warrants",
     "fmv_digital_assets", "fmv_other_alternatives",
 ]
 
 
-def norm_currency(code):
-    """ISO-style 3-letter code, upper-cased; None when missing or not a code."""
-    if isinstance(code, str) and re.fullmatch(r"[A-Za-z]{3}", code.strip()):
-        return code.strip().upper()
+# The Firm Overview balance sheet, from gross assets down to NAV: (label, amount, note).
+# `amount` is a rollup key, or "net_assets" / "difference" for the two computed lines. The HTML
+# guide's "Balance Sheet Components" table shows the same labels and notes; a test compares them.
+BALANCE_SHEET_ROWS = [
+    ("Fair Market Value (FMV)",          "fair_market_value",            "Accounts 1100+1101"),
+    ("Cash & cash equivalents",          "cash",                         "Accounts 1000–1099"),
+    ("Other assets",                     "other_assets",                 "Accounts 1102–1899"),
+    ("Total Gross Assets",               "total_gross_assets",           ""),
+    ("+ Unfunded commitments",           "unfunded_commitments",         "Commitment − contributions"),
+    ("= Regulatory AUM",                 "regulatory_aum",               ""),
+    ("− Borrowings (LOC outstanding)",   "total_borrowings_outstanding", "Accounts 2000–2099 (negated)"),
+    ("− Other liabilities",              "other_liabilities",            "Accounts 2100–2999 (negated). Not part of regulatory AUM"),
+    ("= Net assets per balance sheet",   "net_assets",                   "Gross assets − borrowings − other liabilities"),
+    ("Total NAV",                        "net_asset_value",              "From NAV calculations"),
+    ("Difference",                       "difference",                   "Net assets per balance sheet − Total NAV. Ask your fund admin if it is large"),
+]
+
+
+# Between "+ Unfunded commitments" and "= Regulatory AUM" when the own-fund check took assets out of the firm figure.
+HELD_THROUGH_OTHER_FUNDS_ROW = ("− Held through your other funds", "raum_excluded",
+                                "Feeder assets and positions held through another of your funds, counted there")
+
+
+def balance_sheet_rows(rollup):
+    """BALANCE_SHEET_ROWS, with the own-funds line added when the rollup has assets held through other funds."""
+    rows = list(BALANCE_SHEET_ROWS)
+    if rollup.get("raum_excluded"):
+        at = next(i for i, row in enumerate(rows) if row[1] == "regulatory_aum")
+        rows.insert(at, HELD_THROUGH_OTHER_FUNDS_ROW)
+    return rows
+
+
+def balance_sheet_amounts(rollup):
+    """The rollup plus its two computed lines: net assets per balance sheet, and its difference from NAV."""
+    net_assets = (rollup["total_gross_assets"] - rollup["total_borrowings_outstanding"]
+                  - rollup["other_liabilities"])
+    return {**rollup, "net_assets": net_assets, "difference": net_assets - rollup["net_asset_value"]}
+
+
+def parse_iso_date(v):
+    """A datetime for a yyyy-mm-dd string (a time part is ignored), else None."""
+    if isinstance(v, str) and re.match(r"\d{4}-\d{2}-\d{2}", v.strip()):
+        try:
+            return datetime.strptime(v.strip()[:10], "%Y-%m-%d")
+        except ValueError:
+            return None
     return None
+
 
 def currency_label(code):
     return code or NO_CURRENCY_LABEL
@@ -103,17 +234,12 @@ def currency_suffix(code, show):
     return f" ({currency_label(code)})" if show else ""
 
 
-def currency_sort_key(code):
-    """Sort order for anything grouped by currency: codes A-Z, the no-currency group last."""
-    return (code is None, code or "")
-
-
-def sort_funds_by_regulatory_aum(funds):
-    """Largest regulatory AUM first within each currency (codes A-Z, no-currency last), funds with
-    no regulatory AUM after those, ties by name, ignoring case. Amounts in different currencies are never ranked
+def sort_funds_by_amount(funds, amount_key):
+    """Largest `amount_key` first within each currency (codes A-Z, no-currency last), funds with
+    no amount after those, ties by name, ignoring case. Amounts in different currencies are never ranked
     against each other."""
     def key(f):
-        aum = f.get("regulatory_aum")
+        aum = f.get(amount_key)
         return (currency_sort_key(norm_currency(f.get("reporting_currency"))),
                 aum is None, -(aum or 0), (f.get("fund_name") or "").casefold())
     return sorted(funds, key=key)
@@ -138,10 +264,49 @@ def rollup_by_currency(funds):
     rollups = []
     for code in sorted(groups, key=currency_sort_key):
         r = {k: sum(f.get(k) or 0 for f in groups[code]) for k in ROLLUP_KEYS}
+        # The firm's own funds are counted once: a feeder's assets, or a position held through another fund of the
+        # firm, leave the firm figure (`raum_excluded`) and stay on the fund's own row.
+        r["raum_before_exclusion"] = r["regulatory_aum"]
+        r["raum_excluded"] = sum(f.get("raum_excluded") or 0 for f in groups[code])
+        r["regulatory_aum"] -= r["raum_excluded"]
+        # Unfunded stays missing (shown as —) until a fund in the currency has a figure; a real 0 is a figure.
+        if all(f.get("unfunded_commitments") in (None, "") for f in groups[code]):
+            r["unfunded_commitments"] = None
         r["currency"] = code
         r["fund_count"] = len(groups[code])
+        # Funds organized outside the US, added within this currency only.
+        outside = [f for f in groups[code] if f.get("organized_outside_us") is True]
+        r["non_us_fund_count"] = len(outside)
+        # Only the part held in a fund also outside the US leaves this figure: the other fund counts it.
+        r["non_us_regulatory_aum"] = sum((f.get("regulatory_aum") or 0) - (f.get("raum_excluded_outside_us") or 0)
+                                         for f in outside)
         rollups.append(r)
     return rollups
+
+
+def domicile_summary(funds):
+    """Where every fund is organized, for Item 5.F.(3) and 5.C.(2). `complete` is False when any fund has no
+    organized_outside_us flag (a data file built without the domicile answer): the figures then show a dash.
+    `unconfirmed` counts funds whose answer is the suggestion, not the user's."""
+    flagged = [f for f in funds if isinstance(f.get("organized_outside_us"), bool)]
+    complete = bool(funds) and len(flagged) == len(funds)
+    non_us = sum(1 for f in flagged if f["organized_outside_us"])
+    return {
+        "complete": complete,
+        "total": len(funds),
+        "non_us": non_us,
+        "unconfirmed": sum(1 for f in flagged if f.get("domicile_source") != DOMICILE_USER),
+        "pct": non_us / len(funds) * 100 if complete else None,
+    }
+
+
+def domicile_basis_note(dom):
+    """The sentence under the 5.F.(3) figure about how far the domicile answers are confirmed, or None."""
+    if not dom["complete"]:
+        return DOMICILE_MISSING_WARNING
+    if dom["unconfirmed"]:
+        return DOMICILE_UNCONFIRMED_WARNING.format(unconfirmed=dom["unconfirmed"], total=dom["total"])
+    return None
 
 def fmt_pct(v, decimals=1):
     if v is None: return "—"
@@ -150,12 +315,6 @@ def fmt_pct(v, decimals=1):
 
 def fmt_val(v):
     return "—" if (v is None or v == "") else str(v)
-
-def to_number(v):
-    """A float, or None for a missing or non-numeric value (a stored number is never text)."""
-    if v is None or isinstance(v, bool): return None
-    try: return float(v)
-    except (TypeError, ValueError): return None
 
 def carta(ws, row, col, value, number_format=None):
     c = ws.cell(row=row, column=col, value=value)
@@ -234,7 +393,7 @@ def kv(ws, row, label, value, is_carta=True, val_col=2):
 
 # ── Sheet builders ───────────────────────────────────────────────────────────
 
-def build_legend(wb, firm_name, reporting_date, has_investor_list):
+def build_legend(wb, firm_name, reporting_date, has_investor_list, era=False):
     ws = wb.create_sheet("Legend")
     hdr(ws, 1, [""], col_widths=[6, 30, 60])
 
@@ -251,43 +410,66 @@ def build_legend(wb, firm_name, reporting_date, has_investor_list):
         ws.cell(row=row, column=3, value=desc)
 
     ws.cell(row=8, column=1, value="Sheets").font = BOLD
-    sheets = [
-        ("Firm Overview",         "Items 5.D and 5.F, with the non-US look-through (5.F.(3)) — regulatory AUM and non-US investor share"),
-        ("Per-Fund Detail",       "Schedule D §7.B.(1) — balance sheet, NAV, capital activity, investor counts per fund"),
-        ("Investor Demographics", "US vs. non-US breakdown and entity type breakdown per fund"),
-    ]
-    if has_investor_list:
-        sheets.append((INVESTOR_LIST_SHEET, "Item 5.F.(3) — each LP with its country on file, US / non-US group and LP NAV"))
-    sheets += [
-        ("Asset Composition",     "Schedule D §5.K.(1) — FMV by asset class"),
-        ("Manual Fields",         "All fields requiring manual IARD entry, organized by ADV item"),
-    ]
+    if era:
+        sheets = [
+            ("Firm Overview",         "Schedule D §7.B.(1) per fund — Q11 gross asset value, Q13 beneficial owners, Q14 share owned by the adviser, Q16 non-US share"),
+            ("Per-Fund Detail",       "Schedule D §7.B.(1) — balance sheet, NAV, capital activity, investor counts per fund"),
+            ("Investor Demographics", "US vs. non-US breakdown and entity type breakdown per fund"),
+            ("Manual Fields",         "All fields requiring manual IARD entry, organized by ADV item"),
+        ]
+    else:
+        sheets = [
+            ("Firm Overview",         "Items 5.C.(2), 5.D and 5.F — regulatory AUM, RAUM of funds organized outside the US (5.F.(3)) with the investor look-through beside it, and the balance sheet down to NAV"),
+            ("Per-Fund Detail",       "Schedule D §7.B.(1) — balance sheet, NAV, capital activity, investor counts per fund"),
+            ("Investor Demographics", "US vs. non-US breakdown and entity type breakdown per fund"),
+        ]
+        if has_investor_list:
+            sheets.append((INVESTOR_LIST_SHEET, "Item 5.F.(3) — each LP with its country on file, US / non-US group and LP NAV"))
+        sheets += [
+            ("Asset Composition",     "Schedule D §5.K.(1) — FMV by asset class"),
+            ("Manual Fields",         "All fields requiring manual IARD entry, organized by ADV item"),
+        ]
     for i, (name, desc) in enumerate(sheets, 9):
         ws.cell(row=i, column=2, value=name).font = BOLD
         ws.cell(row=i, column=3, value=desc)
 
     ws.cell(row=16, column=1, value="Data caveats").font = Font(bold=True, color="B45309")
-    for i, text in enumerate([
-        "Non-US share (Item 5.F.(3)) is a look-through of each fund's investors by their country on file, and is approximate. The form asks for the part of regulatory AUM held by non-US clients; for a private fund adviser the clients are usually the funds, so agree the method with your compliance team.",
-        "Investor counts: 'point-in-time' = as of reporting date. 'Snapshot' = current state; verify against subscription register.",
-        "Legal fund names may differ from display names in Carta. Always verify against fund formation documents.",
-        "Fund type classification is derived from investment_strategy_code — confirm legal classification with counsel.",
-        "Regulatory AUM = Gross Assets + Unfunded Commitments (balance sheet method, per SEC instructions for private fund advisers).",
-        "Each fund's amounts are in that fund's reporting currency. Carta does not convert currencies: firm-level amounts are subtotals per currency, never one cross-currency total.",
-    ], 17):
+    if era:
+        caveats = [
+            ERA_BANNER + ".",
+            GP_SHARE_NOTE,
+            "Q16 is the non-US share of LP NAV, a look-through by each investor's country on file, and is approximate.",
+            "Investor counts: 'point-in-time' = as of reporting date. 'Snapshot' = current state; verify against subscription register.",
+            "Legal fund names may differ from display names in Carta. Always verify against fund formation documents.",
+            "Fund type classification is derived from investment_strategy_code — confirm legal classification with counsel.",
+            "Each fund's amounts are in that fund's reporting currency. Carta does not convert currencies: firm-level amounts are subtotals per currency, never one cross-currency total.",
+        ]
+    else:
+        caveats = [
+            f"{NON_US_RAUM_TITLE}: for a private fund adviser the clients are the funds, so this is the regulatory AUM of the funds organized outside the US. The data access this filing uses cannot read fund domicile, so each fund's answer comes from you or is a suggestion marked unconfirmed. {CONFIRM_AGAINST_LAST_YEAR}",
+            f"{LOOK_THROUGH_TITLE}: the non-US share held through each fund's investors, by their country on file. It is approximate and can differ from the figure you file; agree the method with your compliance team.",
+            "Investor counts: 'point-in-time' = as of reporting date. 'Snapshot' = current state; verify against subscription register.",
+            "Legal fund names may differ from display names in Carta. Always verify against fund formation documents.",
+            "Fund type classification is derived from investment_strategy_code — confirm legal classification with counsel.",
+            "Regulatory AUM = Gross Assets + Unfunded Commitments (balance sheet method, per SEC instructions for private fund advisers).",
+            "Each fund's amounts are in that fund's reporting currency. Carta does not convert currencies: firm-level amounts are subtotals per currency, never one cross-currency total.",
+        ]
+    for i, text in enumerate(caveats, 17):
         ws.cell(row=i, column=2, value=f"• {text}")
 
 
 def _firm_lp_aggregates(firm_aggregates, demos):
-    """Prefer SQL-computed firm_aggregates (LP records across funds). Fall back to summing per-fund
-    counts if absent, which double-counts any LP committed to multiple funds — flag the
+    """Prefer SQL-computed firm_aggregates (LP records across funds). An empty block is Query 3 with
+    no rows: no investors, so the counts are 0. Fall back to summing per-fund counts only if the
+    block is absent (None), which double-counts any LP committed to multiple funds — flag the
     fallback so the caller can surface a warning in the sheet.
     """
-    fa = firm_aggregates or {}
-    if fa and (fa.get("total_lp_investors") is not None or fa.get("us_lp_investors") is not None):
+    fa = firm_aggregates
+    if isinstance(fa, dict):
+        total = fa.get("total_lp_investors")
         return {
             "source": "firm_aggregates",
-            "total_lp":   fa.get("total_lp_investors"),
+            "total_lp":   total if total is not None or fa else 0,
             "us_lp":      fa.get("us_lp_investors") or 0,
             "non_us_lp":  fa.get("non_us_lp_investors") or 0,
             "no_country": fa.get("lp_investors_no_country_on_file") or 0,
@@ -302,21 +484,25 @@ def _firm_lp_aggregates(firm_aggregates, demos):
 
 
 def _nav_rows(lp_nav_by_currency):
-    """Query 4 rows normalised to {currency, total, us, non_us, no_country, pct}. Never summed across
-    currencies. The non-US amount and share are Query 4's, over LPs with a country on file;
+    """Query 4 rows normalised to {currency, total, us, non_us, no_country, pct, pct_us}. Never summed
+    across currencies. The non-US amount and share are Query 4's, over LPs with a country on file;
     a NULL share stays None and shows "—"."""
     rows = [{"currency": norm_currency(r.get("reporting_currency")),
              "total": r.get("total_lp_nav"), "us": r.get("us_lp_nav"),
              "non_us": r.get("non_us_lp_nav"), "no_country": r.get("no_country_lp_nav"),
              "pct": r.get("pct_non_us_lp_nav")}
             for r in lp_nav_by_currency or []]
+    for r in rows:
+        # Both shares are over LPs with a country on file, so they add to 100%.
+        r["pct_us"] = None if r["pct"] is None else 100 - float(r["pct"])
     rows.sort(key=lambda r: currency_sort_key(r["currency"]))
     return rows
 
 
-def build_firm_overview(wb, rollups, funds, demos, firm_aggregates, lp_nav_by_currency):
+def build_firm_overview(wb, rollups, funds, demos, firm_aggregates, lp_nav_by_currency, method=GROSS_PLUS_UNCALLED,
+                        own_funds_checked=False):
     ws = wb.create_sheet("Firm Overview")
-    hdr(ws, 1, [""], col_widths=[42, 22, 22, 38, 22, 22])
+    hdr(ws, 1, [""], col_widths=[42, 22, 22, 38, 22, 22, 22])
 
     fund_count = len(funds)
     mixed = len(rollups) > 1
@@ -355,7 +541,15 @@ def build_firm_overview(wb, rollups, funds, demos, firm_aggregates, lp_nav_by_cu
             if note:
                 ws.cell(row=row, column=4, value=note).font = ITALIC
             row += 1
+        if r["raum_excluded"]:
+            ws.cell(row=row, column=1, value="Before leaving out your own funds").font = ITALIC
+            carta_money(ws, row, 2, r["raum_before_exclusion"], cur)
+            ws.cell(row=row, column=4, value=f"{currency_label(cur)} {r['raum_excluded']:,.0f} is held through other funds "
+                    f"of yours; see the {OWN_FUNDS_SHEET} sheet.").font = ITALIC
+            row += 1
         row += 1
+
+    row = build_q11_table(ws, row, funds, method)
 
     # Item 5.D
     sect(ws, row, "Item 5.D — Client Types", 4); row += 1
@@ -367,8 +561,42 @@ def build_firm_overview(wb, rollups, funds, demos, firm_aggregates, lp_nav_by_cu
         carta_count(ws, row, 2, lp_agg["total_lp"]); row += 1
 
     row += 1
-    # Item 5.F.(3)
-    sect(ws, row, "Item 5.F.(3) — Non-US Client AUM", 4); row += 1
+    # Item 5.F.(3), starting from the funds organized outside the US (what most filers report).
+    dom = domicile_summary(funds)
+    sect(ws, row, NON_US_RAUM_TITLE, 4); row += 1
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=4)
+    ws.cell(row=row, column=1, value=CONFIRM_AGAINST_LAST_YEAR).font = BOLD; row += 1
+    basis = domicile_basis_note(dom)
+    if basis:
+        warn_banner(ws, row, basis); row += 1
+    hdr(ws, row, ["Item", "Amount", "# Funds", "Notes"]); row += 1
+    for r in rollups:
+        cur = r["currency"]
+        suffix = currency_suffix(cur, mixed)
+        ws.cell(row=row, column=1, value=NON_US_RAUM_LABEL + suffix).font = BOLD
+        if dom["complete"]:
+            carta_money(ws, row, 2, r["non_us_regulatory_aum"], cur); carta_count(ws, row, 3, r["non_us_fund_count"])
+        else:
+            carta_count(ws, row, 2, None); carta_count(ws, row, 3, None)
+        row += 1
+        ws.cell(row=row, column=1, value=ALL_FUNDS_RAUM_LABEL + suffix).font = BOLD
+        carta_money(ws, row, 2, r["regulatory_aum"], cur); carta_count(ws, row, 3, r["fund_count"])
+        row += 1
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=4)
+    ws.cell(row=row, column=1, value=OWN_FUNDS_CHECKED_NOTE if own_funds_checked else DOUBLE_COUNT_NOTE).font = ITALIC
+    row += 2
+
+    sect(ws, row, ITEM_5C2_TITLE, 4); row += 1
+    ws.cell(row=row, column=1, value=FUNDS_OUTSIDE_US_LABEL).font = BOLD
+    carta_count(ws, row, 2, dom["non_us"] if dom["complete"] else None)
+    carta_pct(ws, row, 3, dom["pct"])
+    ws.cell(row=row, column=4, value=f"out of {dom['total']} funds ({EACH_FUND_IS_ONE_CLIENT})").font = ITALIC
+    row += 2
+
+    # The investor look-through, beside it.
+    sect(ws, row, LOOK_THROUGH_TITLE, 4); row += 1
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=4)
+    ws.cell(row=row, column=1, value=LOOK_THROUGH_NOTE).font = ITALIC; row += 1
     hdr(ws, row, ["", "LP records", "% of LP records", "Approx. % of LP NAV"]); row += 1
 
     us_lp      = lp_agg["us_lp"]
@@ -377,19 +605,20 @@ def build_firm_overview(wb, rollups, funds, demos, firm_aggregates, lp_nav_by_cu
     known      = us_lp + non_us_lp
 
     nav_rows = _nav_rows(lp_nav_by_currency)
-    # One currency with nothing to label: a real percentage. Otherwise the cell is a note (text).
-    pct_nav = None
-    if len(nav_rows) == 1 and not mixed:
-        pct_nav = nav_rows[0]["pct"]
-    elif len(nav_rows) == 1:
-        n = nav_rows[0]
-        pct_nav = fmt_pct(n["pct"]) + currency_suffix(n["currency"], mixed)
-    elif nav_rows:
-        pct_nav = "See per-currency NAV below"
+    def nav_share(key):
+        """One currency with nothing to label: a real percentage. Otherwise the cell is a note (text)."""
+        if len(nav_rows) == 1 and not mixed:
+            return nav_rows[0][key]
+        if len(nav_rows) == 1:
+            n = nav_rows[0]
+            return fmt_pct(n[key]) + currency_suffix(n["currency"], mixed)
+        if nav_rows:
+            return "See per-currency NAV below"
+        return None
 
     for label, count, pct_c, pct_n in [
-        (RESIDENCY_LABELS["us"],         us_lp,      us_lp / known * 100 if known else None,      None),
-        (RESIDENCY_LABELS["non_us"],     non_us_lp,  non_us_lp / known * 100 if known else None,  pct_nav),
+        (RESIDENCY_LABELS["us"],         us_lp,      us_lp / known * 100 if known else None,      nav_share("pct_us")),
+        (RESIDENCY_LABELS["non_us"],     non_us_lp,  non_us_lp / known * 100 if known else None,  nav_share("pct")),
         (RESIDENCY_LABELS["no_country"], no_country, None, None),
     ]:
         ws.cell(row=row, column=1, value=label).font = BOLD
@@ -401,30 +630,166 @@ def build_firm_overview(wb, rollups, funds, demos, firm_aggregates, lp_nav_by_cu
         row += 1
 
     row += 1
-    sect(ws, row, "Item 5.F.(3) — LP NAV by currency", 6); row += 1
+    sect(ws, row, "Item 5.F.(3) — Investor look-through: LP NAV by currency", 7); row += 1
     hdr(ws, row, ["Currency", "Total LP NAV", "US LP NAV", "Non-US LP NAV",
-                  NO_COUNTRY_LABEL, "% of LP NAV (non-US)"]); row += 1
+                  NO_COUNTRY_LABEL, "% of LP NAV (non-US)", "% of LP NAV (US)"]); row += 1
     if nav_rows:
         for n in nav_rows:
             ws.cell(row=row, column=1, value=currency_label(n["currency"])).font = BOLD
             for col, key in enumerate(["total", "us", "non_us", "no_country"], 2):
                 carta_money(ws, row, col, n[key], n["currency"])
-            carta_pct(ws, row, 6, n["pct"]); row += 1
+            carta_pct(ws, row, 6, n["pct"]); carta_pct(ws, row, 7, n["pct_us"]); row += 1
     else:
         ws.cell(row=row, column=1, value="All funds").font = BOLD
-        for col in range(2, 7):
+        for col in range(2, 8):
             carta_count(ws, row, col, None)
         row += 1
-        warn_banner(ws, row,
-            "LP NAV is not shown — lp_nav_by_currency block missing from data file. "
-            "Run Query 4 to populate it; NAV is never summed across currencies.")
+        # An empty list is Query 4 with no rows; only an absent block is missing.
+        if isinstance(lp_nav_by_currency, list):
+            warn_banner(ws, row, "No LP NAV — no investor has NAV at the reporting date.")
+        else:
+            warn_banner(ws, row,
+                "LP NAV is not shown — lp_nav_by_currency block missing from data file. "
+                "Run Query 4 to populate it; NAV is never summed across currencies.")
         row += 1
 
     ws.cell(row=row + 1, column=1,
-        value="⚠ Non-US % is a look-through of fund investors and is approximate; see the Legend.").font = ITALIC
+        value="⚠ The investor look-through is approximate; see the Legend.").font = ITALIC
+    row += 3
+
+    # Balance sheet: one block per currency, from gross assets down to NAV.
+    for r in rollups:
+        cur = r["currency"]
+        amounts = balance_sheet_amounts(r)
+        sect(ws, row, "Balance Sheet Components" + currency_suffix(cur, mixed), 4); row += 1
+        hdr(ws, row, ["Component", "Amount", "", "Notes"]); row += 1
+        for label, key, note in balance_sheet_rows(r):
+            ws.cell(row=row, column=1, value=label).font = BOLD
+            carta_money(ws, row, 2, amounts[key], cur)
+            if note:
+                ws.cell(row=row, column=4, value=note).font = ITALIC
+            row += 1
+        row += 1
 
 
-def build_per_fund_detail(wb, funds):
+def build_era_firm_overview(wb, rollups, funds, demos, method=GROSS_PLUS_UNCALLED, data=None):
+    """Firm Overview for an exempt reporting adviser: no Item 5 content, one Schedule D 7.B.(1) row per fund."""
+    ws = wb.create_sheet("Firm Overview")
+    hdr(ws, 1, [""], col_widths=[42, 26, 26, 22, 26, 22])
+    row = 1
+    sect(ws, row, ERA_BANNER, 6); row += 2
+
+    no_nav = no_nav_note(funds, era=True)
+    if no_nav:
+        warn_banner(ws, row, no_nav, 6)
+        row += 2
+    if len(rollups) > 1:
+        warn_banner(ws, row, MIXED_CURRENCY_NOTE, 6)
+        row += 2
+
+    headline, other = q11_columns(method)
+    sect(ws, row, "Schedule D §7.B.(1) — per private fund", 6); row += 1
+    hdr(ws, row, ["Fund", q11_header(headline), q11_header(other, True), "Q13 Beneficial owners",
+                  "Q14 % owned by the adviser (GP share of commitments)", "Q16 % non-US (LP NAV)"]); row += 1
+    for f in funds:
+        d = demos.get(f.get("fund_uuid"), {}) if f.get("fund_uuid") else {}
+        cur = norm_currency(f.get("reporting_currency"))
+        figures = q11_figures(f)
+        ws.cell(row=row, column=1, value=f.get("fund_name", "—")).font = BOLD
+        carta_money(ws, row, 2, figures[headline], cur)
+        carta_money(ws, row, 3, figures[other], cur)
+        carta_count(ws, row, 4, f.get("total_beneficial_owners"))
+        carta_pct(ws, row, 5, d.get("pct_gp_commitment"))
+        carta_pct(ws, row, 6, d.get("pct_non_us_lp_nav"))
+        row += 1
+    row += 1
+    unknown = sum(1 for f in funds if q11_note(f))
+    if unknown:
+        ws.cell(row=row, column=1, value="⚠ " + UNCALLED_UNKNOWN_NOTE + f" ({unknown} of {len(funds)} funds)").font = ITALIC
+        row += 1
+    ws.cell(row=row, column=1, value="⚠ " + GP_SHARE_NOTE).font = ITALIC
+    row += 1
+    ws.cell(row=row, column=1,
+        value="⚠ Q16 excludes investors with no country on file from the share; Q13 counts partner records per fund.").font = ITALIC
+    write_private_fund_assets(ws, row + 2, data or {}, 6)
+
+
+def write_answers(ws, row, data, fund):
+    """One fund's Schedule D 7.B.(1) Q2, Q3, Q6, Q8, Q14, Q15, Q23 and Q26 rows, as schedule_d_answers.py wrote them.
+    Returns the next free row; nothing is written when the data file has none for the fund."""
+    block = data.get("schedule_d_answers") or {}
+    rows = (block.get("by_fund") or {}).get(fund.get("fund_uuid"))
+    if not rows:
+        return row
+    sect(ws, row, block.get("title", ""), 5); row += 1
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=5)
+    ws.cell(row=row, column=1, value=block.get("sub", "")).font = ITALIC; row += 1
+    hdr(ws, row, ["Question", "Carta's answer", "Status", "Source", "Notes"]); row += 1
+    for r in rows:
+        ws.cell(row=row, column=1, value=f"{r['q']} {r['label']}").font = BOLD
+        if r["status_kind"] == "manual":
+            manual(ws, row, 2, r["display"])
+        else:
+            carta(ws, row, 2, r["display"])
+        ws.cell(row=row, column=3, value=r["status"])
+        ws.cell(row=row, column=4, value=r["source_label"])
+        ws.cell(row=row, column=5, value=r["note"]).font = ITALIC
+        row += 1
+    return row
+
+
+def write_private_fund_assets(ws, row, data, ncols):
+    """Schedule D Section 2.B private fund assets for an ERA: one total per currency. Returns the next free row."""
+    b = (data.get("schedule_d_answers") or {}).get("private_fund_assets")
+    if not b or not b.get("rows"):
+        return row
+    sect(ws, row, b["title"], ncols); row += 1
+    for text in (b["note"], b["feeders_note"], b.get("convert_note")):
+        if text:
+            ws.cell(row=row, column=1, value="⚠ " + text).font = ITALIC; row += 1
+    hdr(ws, row, ["Private fund assets", "Funds", "Status", "Source"][:ncols]); row += 1
+    for r in b["rows"]:
+        carta(ws, row, 1, r["display"])
+        ws.cell(row=row, column=2, value=r["fund_count"])
+        ws.cell(row=row, column=3, value=b["status"])
+        ws.cell(row=row, column=4, value=b["source_label"])
+        if r.get("flag"):
+            row += 1
+            ws.cell(row=row, column=1, value="⚠ " + r["flag"]).font = ITALIC
+        row += 1
+    return row + 1
+
+
+def build_q11_table(wb_sheet, row, funds, method):
+    """Registered adviser: the Q11 gross asset value of each fund, headline method first, the other beside it.
+    Each amount is in its own fund's currency and nothing is added across funds."""
+    ws = wb_sheet
+    headline, other = q11_columns(method)
+    sect(ws, row, "Schedule D §7.B.(1) — " + Q11_TITLE + " per fund", 4); row += 1
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=4)
+    ws.cell(row=row, column=1, value=RAUM_UNCHANGED_NOTE).font = ITALIC; row += 1
+    hdr(ws, row, ["Fund", q11_header(headline), q11_header(other, True), "Notes"]); row += 1
+    for f in funds:
+        cur = norm_currency(f.get("reporting_currency"))
+        figures = q11_figures(f)
+        ws.cell(row=row, column=1, value=f.get("fund_name", "—")).font = BOLD
+        carta_money(ws, row, 2, figures[headline], cur)
+        carta_money(ws, row, 3, figures[other], cur)
+        ws.cell(row=row, column=4, value=" ".join(x for x in (currency_label(cur), q11_note(f)) if x)).font = ITALIC
+        row += 1
+    return row + 1
+
+
+def domicile_cell(f):
+    """Yes or No for a fund's domicile, marked when it is only Carta's suggestion; a dash when none was given."""
+    flag = f.get("organized_outside_us")
+    if not isinstance(flag, bool):
+        return "—"
+    answer = "Yes" if flag else "No"
+    return answer if f.get("domicile_source") == DOMICILE_USER else answer + DOMICILE_SUGGESTED_MARK
+
+
+def build_per_fund_detail(wb, funds, demos=None, era=False, method=GROSS_PLUS_UNCALLED, data=None):
     ws = wb.create_sheet("Per-Fund Detail")
     hdr(ws, 1, [""], col_widths=[42, 22, 22, 22, 22])
 
@@ -445,32 +810,50 @@ def build_per_fund_detail(wb, funds):
             ("Investment strategy code (Carta)",                 f.get("investment_strategy_code"),    True),
             ("Legal structure",                                  f.get("legal_structure"),              True),
             ("Reporting currency",                               currency_label(cur),                  True),
-            ("Formation date",                                   fmt_val(f.get("formation_date")),     True),
+            *([] if era else [(DOMICILE_FIELD_LABEL,            domicile_cell(f),                     True)]),
+            ("Formation date",                                   parse_iso_date(f.get("formation_date")) or fmt_val(f.get("formation_date")), True),
             ("Fiscal year end month",                            None,                                 False),
             ("Open to new investors? (Y/N)",                     None,                                 False),
             ("3(c)(1) or 3(c)(7) exemption?",                   None,                                 False),
             ("Form D file number (021- from SEC EDGAR)",         None,                                 False),
             ("Minimum investment amount",                        None,                                 False),
         ]:
-            kv(ws, row, label, fmt_val(val) if val else None, is_carta=is_carta); row += 1
+            is_date = isinstance(val, datetime)
+            kv(ws, row, label, val if is_date else fmt_val(val), is_carta=is_carta)
+            if is_date:
+                value_cell = ws.cell(row=row, column=2)
+                value_cell.number_format = DATE_FORMAT
+                value_cell.alignment = Alignment(horizontal="left")
+            row += 1
 
         # Balance sheet
-        sect(ws, row, "Balance Sheet & Regulatory AUM", 5); row += 1
+        sect(ws, row, "Balance Sheet" if era else "Balance Sheet & Regulatory AUM", 5); row += 1
         hdr(ws, row, ["Field", "Amount", "", "", ""]); row += 1
+        headline, other = q11_columns(method)
+        figures = q11_figures(f)
         for label, key in [
             ("Fair market value (cost + unrealized G/L)",  "fair_market_value"),
             ("Cash",                                        "cash"),
             ("Other assets",                                "other_assets"),
             ("Total gross assets",                          "total_gross_assets"),
             ("Total borrowings outstanding",                "total_borrowings_outstanding"),
-            ("Unfunded commitments",                        "unfunded_commitments"),
-            ("Regulatory AUM (gross assets + unfunded)",   "regulatory_aum"),
+            ("Unfunded commitments",                    "unfunded_commitments"),
+            *([] if era else [("Regulatory AUM (gross assets + unfunded)", "regulatory_aum")]),
             ("Net asset value (NAV)",                       "net_asset_value"),
             ("LP NAV",                                      "lp_nav"),
             ("GP NAV",                                      "gp_nav"),
         ]:
             ws.cell(row=row, column=1, value=label).font = BOLD
             carta_money(ws, row, 2, f.get(key), cur); row += 1
+        for label, value in ((q11_header(headline), figures[headline]),
+                             (q11_header(other, True), figures[other])):
+            ws.cell(row=row, column=1, value=label).font = BOLD
+            carta_money(ws, row, 2, value, cur); row += 1
+        note = q11_note(f)
+        if note:
+            ws.cell(row=row, column=1, value="⚠ " + note).font = ITALIC; row += 1
+        if not era:
+            ws.cell(row=row, column=1, value="⚠ " + RAUM_UNCHANGED_NOTE).font = ITALIC; row += 1
 
         # Investor counts
         sect(ws, row, "Beneficial Owners (Q.13)", 5); row += 1
@@ -485,6 +868,17 @@ def build_per_fund_detail(wb, funds):
         ws.cell(row=row, column=1,
             value=f"Count basis: {'Point-in-time as of reporting date' if pit else '⚠ Current snapshot — verify against subscription register'}").font = ITALIC
         row += 1
+
+        if era:
+            d = (demos or {}).get(f.get("fund_uuid"), {}) if f.get("fund_uuid") else {}
+            sect(ws, row, "Question 16 (Schedule D §7.B.(1))", 5); row += 1
+            for label, key in [
+                ("Q16 % non-US (LP NAV)",                                "pct_non_us_lp_nav"),
+            ]:
+                ws.cell(row=row, column=1, value=label).font = BOLD
+                carta_pct(ws, row, 2, d.get(key)); row += 1
+
+        row = write_answers(ws, row, data or {}, f)
 
         # Capital activity — annual
         sect(ws, row, "Capital Activity — Annual", 5); row += 1
@@ -532,7 +926,6 @@ def build_per_fund_detail(wb, funds):
             "Who performs valuation (internal / third-party)?",
             "Side pocket arrangement? (Y/N)",
             "Gate on investor redemptions? (Y/N)",
-            "Fund-of-funds? (Y/N)",
             "Primary adviser for this fund? (Y/N)",
         ]:
             ws.cell(row=row, column=1, value=label).font = BOLD
@@ -595,6 +988,130 @@ def build_investor_list(wb, lp_detail):
     ws.freeze_panes = "A2"
 
 
+OWN_FUNDS_SHEET = "Own Funds"
+
+
+def build_own_funds(wb, block):
+    """What the firm's own funds took out of the firm figures, and why. Amounts stay in their own currency."""
+    ws = wb.create_sheet(OWN_FUNDS_SHEET)
+    hdr(ws, 1, [""], col_widths=[38, 16, 26, 22, 22, 22, 70])
+    row = 1
+    sect(ws, row, "Your own funds, counted once", 7); row += 1
+    pairs = block.get("circular") or []
+    pair_note = OWN_FUNDS_MUTUAL_PAIRS.format(names=", ".join(str(n) for n in pairs)) if pairs else ""
+    if not block.get("detected"):
+        ws.cell(row=row, column=1, value=" ".join(t for t in (OWN_FUNDS_NOTHING_REMOVED, pair_note) if t)).font = ITALIC
+        return
+    ws.cell(row=row, column=1, value=(
+        "A feeder's assets are its master's, so they are left out of the firm's regulatory AUM; each fund keeps its "
+        "own assets in Schedule D. An LP record that is one of your own funds is left out of the investor counts, "
+        "owners (Q13) and the Q16 look-through. Never added across currencies.")).font = ITALIC
+    row += 1
+    if pair_note:
+        ws.cell(row=row, column=1, value=pair_note).font = ITALIC
+        row += 1
+    unconfirmed = len(block.get("unconfirmed_funds") or []) + (block.get("unconfirmed_lp_records") or 0)
+    if unconfirmed:
+        warn_banner(ws, row, f"{unconfirmed} of these rest on names alone, not on a link in Carta. They are applied as "
+                    "suggestions and are unconfirmed; confirm each before filing.", cols=7)
+        row += 2
+    hdr(ws, row, ["Item 5.F.(2)", "Currency", "", "Before", "Held through your other funds", "Counted"]); row += 1
+    for c in block.get("raum_by_currency") or []:
+        cur = norm_currency(c.get("currency"))
+        ws.cell(row=row, column=1, value="Regulatory AUM").font = BOLD
+        carta(ws, row, 2, currency_label(cur))
+        carta_money(ws, row, 4, c.get("before"), cur); carta_money(ws, row, 5, c.get("excluded"), cur)
+        carta_money(ws, row, 6, c.get("after"), cur)
+        row += 1
+    row += 1
+    hdr(ws, row, ["Fund", "Role", "Basis", "Its assets (regulatory AUM)", "Left out", "Counted", "Why"]); row += 1
+    for f in block.get("funds") or []:
+        cur = norm_currency(f.get("currency"))
+        carta(ws, row, 1, fmt_val(f.get("fund_name")))
+        carta(ws, row, 2, fmt_val(f.get("role_label")))
+        carta(ws, row, 3, fmt_val(f.get("basis_label")) if f.get("role_source") else "—")
+        carta_money(ws, row, 4, f.get("regulatory_aum"), cur)
+        carta_money(ws, row, 5, f.get("raum_excluded") or None, cur)
+        carta_money(ws, row, 6, f.get("raum_counted"), cur)
+        carta(ws, row, 7, fmt_val(f.get("reason")))
+        row += 1
+    records = block.get("lp_records") or []
+    if records:
+        row += 1
+        sect(ws, row, "LP records that are your own funds (left out of counts and look-through)", 7); row += 1
+        for c in block.get("lp_excluded_by_currency") or []:
+            cur = norm_currency(c.get("currency"))
+            ws.cell(row=row, column=1, value=f"Left out ({currency_label(cur)})").font = BOLD
+            carta_count(ws, row, 2, c.get("records")); carta_money(ws, row, 4, c.get("nav"), cur)
+            row += 1
+        hdr(ws, row, ["Fund", "Currency", "Basis", "LP NAV", "", "", "LP record, matches"]); row += 1
+        for r in records:
+            cur = norm_currency(r.get("currency"))
+            carta(ws, row, 1, fmt_val(r.get("fund_name")))
+            carta(ws, row, 2, currency_label(cur))
+            carta(ws, row, 3, fmt_val(r.get("basis_label")))
+            carta_money(ws, row, 4, r.get("lp_nav"), cur)
+            carta(ws, row, 7, f"{fmt_val(r.get('partner_name'))} -> {fmt_val(r.get('matched_fund_name') or 'one of your funds')}")
+            row += 1
+    ws.freeze_panes = "A2"
+
+
+PRIOR_SHEET = "Last Year's Filing"
+# The status, source and filing words come from the comparison (prior_filing.compare writes them), so the guide and
+# this sheet show the same ones.
+
+
+def _prior_cell(ws, row, col, item, value, currency, is_carta):
+    """One value of a compared item: an amount in its own currency, a count, or a percent."""
+    if is_carta:
+        if item == "Q11": return carta_money(ws, row, col, value, currency)
+        if item == "Q13": return carta_count(ws, row, col, value)
+        return carta_pct(ws, row, col, value)
+    n = to_number(value)
+    if n is None:
+        c = ws.cell(row=row, column=col, value="—")
+    elif item == "Q11":
+        c = ws.cell(row=row, column=col, value=int(round(n)))
+        c.number_format = money_format(currency)
+    elif item == "Q13":
+        c = ws.cell(row=row, column=col, value=int(round(n)))
+        c.number_format = COUNT_FORMAT
+    else:
+        c = ws.cell(row=row, column=col, value=n / 100)
+        c.number_format = PCT_FORMAT
+    c.border = THIN
+    c.alignment = RIGHT
+    return c
+
+
+def build_prior_filing(wb, comparison):
+    """Carta's Schedule D 7.B.(1) values beside last year's, one row per fund and item, with a status."""
+    ws = wb.create_sheet(PRIOR_SHEET)
+    hdr(ws, 1, ["Fund", "Item", "Carta", "Last year", "Status", "Note"], col_widths=[34, 38, 20, 20, 26, 60])
+    review = ", ".join(comparison.get("review_labels") or [])
+    ws.cell(row=2, column=1, value=f"Last year's values are from the {comparison.get('filing_label')}, from {comparison.get('source_label')}. Review the rows with a status of: {review}.").font = BOLD
+    row = 3
+    for note in comparison.get("notes") or []:
+        warn_banner(ws, row, note, 6); row += 1
+    message = (comparison.get("yes_no") or {}).get("message")
+    if message:
+        warn_banner(ws, row, message, 6); row += 1
+    for fund in comparison.get("funds") or []:
+        for it in fund.get("items") or []:
+            ws.cell(row=row, column=1, value=fmt_val(fund.get("fund_name"))).border = THIN
+            ws.cell(row=row, column=2, value=f"{it.get('item')} {it.get('label')}").border = THIN
+            _prior_cell(ws, row, 3, it["item"], it.get("carta"), it.get("currency"), True)
+            _prior_cell(ws, row, 4, it["item"], it.get("prior"), it.get("prior_currency"), False)
+            ws.cell(row=row, column=5, value=fmt_val(it.get("status_label"))).border = THIN
+            ws.cell(row=row, column=6, value=it.get("note") or "").border = THIN
+            row += 1
+    for gone in comparison.get("not_in_carta") or []:
+        ws.cell(row=row, column=1, value=fmt_val(gone.get("name"))).border = THIN
+        ws.cell(row=row, column=2, value="In last year's filing, not among Carta's funds for this date").border = THIN
+        row += 1
+    ws.freeze_panes = "A3"
+
+
 # The categories that "Not in a category" is measured against; the HTML guide's
 # ASSET_CATEGORY_KEYS lists the same keys.
 ASSET_CATEGORIES = [
@@ -632,7 +1149,7 @@ def build_asset_composition(wb, rollups):
             carta_money(ws, row, 2, val, cur)
             carta_pct(ws, row, 3, val / total_fmv * 100 if total_fmv else None); row += 1
 
-        # What the six categories leave out: positions with no category flag in Carta.
+        # What the six categories leave out: zero unless a position is counted in two categories.
         rest = total_fmv - sum(r.get(key) or 0 for _, key in ASSET_CATEGORIES)
         ws.cell(row=row, column=1, value="Not in a category").font = BOLD
         carta_money(ws, row, 2, rest, cur)
@@ -643,11 +1160,26 @@ def build_asset_composition(wb, rollups):
         carta_pct(ws, row, 3, 100 if total_fmv else None)
         row += 1
         ws.cell(row=row, column=1,
-            value='Categories come from the asset flags Carta holds for each position. "Not in a category" is total active FMV minus the six categories: positions with no flag, less any counted in two categories.').font = ITALIC
+            value='Categories come from the asset flags Carta holds for each position. "Not in a category" is total active FMV minus the six categories: zero when every position falls in exactly one, and negative when a position is counted in two.').font = ITALIC
         row += 2
 
 
-def build_manual_fields(wb):
+ERA_MANUAL_ROWS = [
+    ("Item 1",    "Identifying information about the adviser (names, addresses, contacts, websites, books and records)", "IARD / internal"),
+    ("Item 2.B",  "Basis for reporting as an exempt reporting adviser (venture capital or private fund adviser)",        "Internal legal"),
+    ("Item 2.C",  "State securities authority notice filings",                                                            "Internal legal"),
+    ("Item 3",    "Form of organization, fiscal year end, state or country of organization",                            "Formation documents"),
+    ("Sched D 2.B", "Schedule D Section 2.B private fund assets for 203(m) advisers",                                    "Carta's figure is on the Firm Overview sheet; agree the method with your compliance team"),
+    ("Item 6",    "Other business activities",                                                                           "Internal"),
+    ("Item 7.A",  "Affiliated advisers and broker-dealers",                                                              "Internal legal"),
+    ("Item 7.B",  "Private funds the adviser or a related person advises (Schedule D 7.B.(1) per fund)",               "Fund list from Carta"),
+    ("Item 10",   "Control persons",                                                                                     "Ownership records"),
+    ("Item 11",   "Disclosure information (regulatory / criminal history)",                                              "Compliance / legal"),
+    ("Sched A/B/C", "Direct owners, executive officers and indirect owners of the adviser",                             "Cap table / ownership records"),
+]
+
+
+def build_manual_fields(wb, era=False):
     ws = wb.create_sheet("Manual Fields")
     hdr(ws, 1, ["ADV Item", "Field", "Where to Find It"], col_widths=[12, 48, 42])
 
@@ -655,13 +1187,7 @@ def build_manual_fields(wb):
     hdr(ws, 2, ["ADV Item", "Field", "Where to Find It"])
 
     row = 3
-    for item, field, source in [
-        ("5.A",      "Total number of employees (full-time + part-time)",        "Internal HR records"),
-        ("5.B",      "Employees performing investment advisory functions",         "Internal HR records"),
-        ("5.C",      "Types of compensation arrangements (checkboxes)",           "Advisory agreements / fund docs"),
-        ("5.E",      "% of regulatory AUM using performance-based fees",          "Advisory agreements"),
-        ("5.G",      "Types of advisory services provided (checkboxes)",          "Advisory agreements"),
-        ("5.J",      "Sponsor wrap fee programs? (Y/N)",                          "Internal"),
+    sched_d = [
         ("§7.B.(1)", "Private Fund ID Number",                                    "Generate in IARD portal"),
         ("§7.B.(1)", "Legal fund name (verify vs. Carta display name)",           "Fund formation documents"),
         ("§7.B.(1)", "Primary adviser for this fund? (Y/N)",                     "Advisory agreement"),
@@ -675,9 +1201,18 @@ def build_manual_fields(wb):
         ("§7.B.(1)", "Is custodian a related person? (Y/N)",                     "Custody agreement"),
         ("§7.B.(1)", "Fund exemption: 3(c)(1) or 3(c)(7)?",                     "Fund formation documents"),
         ("§7.B.(1)", "Form D file number (021- from SEC EDGAR)",                 "SEC EDGAR"),
+        *(("§7.B.(1)", field, where) for field, where in MANUAL_FIELDS),
         ("§7.B.(1)", "Side pocket arrangement? (Y/N)",                            "Fund documents"),
         ("§7.B.(1)", "Gate on investor redemptions? (Y/N)",                      "Fund documents"),
-        ("§7.B.(1)", "Fund-of-funds? (Y/N)",                                     "Fund documents"),
+    ]
+    registered = [
+        ("5.A",      "Total number of employees (full-time + part-time)",        "Internal HR records"),
+        ("5.B",      "Employees performing investment advisory functions",         "Internal HR records"),
+        ("5.C",      "Types of compensation arrangements (checkboxes)",           "Advisory agreements / fund docs"),
+        ("5.E",      "% of regulatory AUM using performance-based fees",          "Advisory agreements"),
+        ("5.G",      "Types of advisory services provided (checkboxes)",          "Advisory agreements"),
+        ("5.J",      "Sponsor wrap fee programs? (Y/N)",                          "Internal"),
+        *sched_d,
         ("Item 6",   "Other business activities",                                 "Internal"),
         ("Item 7.A", "Affiliated advisers and broker-dealers",                    "Internal legal"),
         ("Item 8",   "Participation or interest in client transactions",          "Compliance records"),
@@ -685,7 +1220,8 @@ def build_manual_fields(wb):
         ("Item 10",  "Control persons",                                            "Ownership records"),
         ("Item 11",  "Disclosure information (regulatory / criminal history)",    "Compliance / legal"),
         ("Sched A/B","Direct and indirect ownership of the adviser",              "Cap table / ownership records"),
-    ]:
+    ]
+    for item, field, source in (ERA_MANUAL_ROWS + sched_d if era else registered):
         ws.cell(row=row, column=1, value=item)
         c = ws.cell(row=row, column=2, value=field)
         c.fill = MANUAL_FILL; c.font = MANUAL_FONT
@@ -715,24 +1251,45 @@ def main():
 
     firm_name        = data.get("firm_name", "Firm")
     reporting_date   = data.get("reporting_date", "")
-    funds            = sort_funds_by_regulatory_aum(data.get("funds", []))
+    era              = is_era(data)
+    method           = gross_method(data)
+    funds            = sort_funds_by_amount(data.get("funds", []),
+                                         "total_gross_assets" if era else "regulatory_aum")
     demos            = data.get("investor_demographics", {})
-    firm_aggregates  = data.get("firm_aggregates", {})
+    firm_aggregates  = data.get("firm_aggregates")
     lp_nav_by_currency = data.get("lp_nav_by_currency")
     rollups          = rollup_by_currency(funds)
+
+    message = no_ledger_data_message(funds, reporting_date)
+    if message:
+        print(f"ERROR: {message}", file=sys.stderr)
+        sys.exit(2)
 
     wb = Workbook()
     wb.remove(wb.active)
 
+    # An empty list is Query 6 with no rows: an Investor List tab with no investors.
     lp_detail = data.get("lp_detail")
-    build_legend(wb, firm_name, reporting_date, bool(lp_detail))
-    build_firm_overview(wb, rollups, funds, demos, firm_aggregates, lp_nav_by_currency)
-    build_per_fund_detail(wb, funds)
+    has_investor_list = isinstance(lp_detail, list) and not era
+    build_legend(wb, firm_name, reporting_date, has_investor_list, era)
+    if era:
+        build_era_firm_overview(wb, rollups, funds, demos, method, data)
+    else:
+        build_firm_overview(wb, rollups, funds, demos, firm_aggregates, lp_nav_by_currency, method,
+                            own_funds_checked=isinstance(data.get("own_funds"), dict))
+    build_per_fund_detail(wb, funds, demos, era, method, data)
     build_investor_demographics(wb, funds, demos)
-    if lp_detail:
+    if has_investor_list:
         build_investor_list(wb, lp_detail)
-    build_asset_composition(wb, rollups)
-    build_manual_fields(wb)
+    own_funds = data.get("own_funds")
+    if not era and isinstance(own_funds, dict) and (own_funds.get("detected") or own_funds.get("circular")):
+        build_own_funds(wb, own_funds)
+    if not era:
+        build_asset_composition(wb, rollups)
+    build_manual_fields(wb, era)
+    comparison = (data.get("prior_filing") or {}).get("comparison")
+    if isinstance(comparison, dict) and comparison.get("funds"):
+        build_prior_filing(wb, comparison)
 
     for ws in wb.worksheets:
         ws.sheet_view.zoomScale = SHEET_ZOOM.get(ws.title, DEFAULT_ZOOM)

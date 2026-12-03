@@ -4,12 +4,31 @@ description: Searches for and retrieves note records from the Carta CRM. Use thi
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.20.28</carta-plugin>
+<carta-plugin>carta-crm:1.21.0</carta-plugin>
 
 ## Overview
 
 Search for notes in the Carta CRM by keyword using `search_notes`.
 Return results in a readable summary.
+
+## Step 0 — Read the plugin features
+
+Your first call, before any other:
+
+```
+crm_read_tool({ "name": "crm:get_crm_plugin_features", "arguments": {} })
+```
+
+- `pluginV2` is `true`: follow Step 1 and the rest of this file.
+- `pluginV2` is `false`, the tool does not exist, or the call fails: read
+  `${CLAUDE_PLUGIN_ROOT}/skills/search-notes/references/v1.md` (this skill's own `references/`;
+  do not search for it) and follow its steps instead of this file's. Do not tell the user about
+  this check.
+
+Call it once per request. Do not retry it.
+
+Every lookup in this file goes through `crm_read_tool`: it only reads, so the user is never
+asked to allow it. `crm_view_tool` is only for the final display the user asked for.
 
 ## Step 1 — Collect the search term
 
@@ -19,7 +38,7 @@ If no search term was given, ask for one.
 ## Step 2 — Execute the search
 
 Use `crm_view_tool` so the result renders as an interactive table the user can sort and
-click through. It takes exactly the same `name` and `arguments` as `crm_call_tool`.
+click through. It takes exactly the same `name` and `arguments` as `crm_read_tool`.
 
 ```
 crm_view_tool({
@@ -41,7 +60,7 @@ CRM views are enabled per organisation, so the call above may answer with:
 > CRM tool 'search_notes' has no view — call it with crm_call_tool instead.
 
 That is a normal response, not a failure — this organisation does not have CRM views
-enabled. Retry the call verbatim through `crm_call_tool` and present the result as text
+enabled. Retry the call verbatim through `crm_read_tool` and present the result as text
 per Step 3. Do **not** retry `crm_view_tool`, and do not report the message to the user.
 
 ## Step 3 — Present results
@@ -50,7 +69,7 @@ per Step 3. Do **not** retry `crm_view_tool`, and do not report the message to t
 titles or re-print the note text — that duplicates the table. Answer the question they
 actually asked, or acknowledge in one line (e.g. "11 notes mention pricing.").
 
-**When you fell back to `crm_call_tool`**, display each note's title, text (truncated to
+**When you fell back to `crm_read_tool`**, display each note's title, text (truncated to
 ~200 chars if long), and creation date and owner where available.
 
 If the user asked something the table doesn't answer on its own — a theme across the

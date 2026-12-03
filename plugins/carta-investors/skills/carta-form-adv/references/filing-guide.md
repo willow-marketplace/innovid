@@ -1,6 +1,6 @@
 # Form ADV — Interactive Filing Guide
 
-After running Query 1, Query 2, Query 3, Query 4, **and Query 6**, build both files. This is mandatory — the guide and the Excel file are the skill's deliverable, not a supplementary export.
+After running Query 1, Query 2, Query 3, Query 4, Query 6, **Query 7 and Query 8** (Queries 1 and 2 only when the adviser type is `era`), saving each result, and once SKILL.md's no-ledger-data gate has passed and, for a registered adviser, the user has said which funds are organized outside the US, build both files. This is mandatory — the guide and the Excel file are the skill's deliverable, not a supplementary export.
 
 Tell the user once at the start: *"Building your Form ADV interactive filing guide and Excel reference..."*
 
@@ -13,49 +13,102 @@ Both files go in `<WORKDIR>`, a folder the user can open. Never a temp directory
 
 Write `<WORKDIR>` literally into the commands below (for the first case, `$HOME/mnt/outputs/carta-form-adv`, inside the double quotes so the shell expands it). The generators create the folder.
 
-### Step 2 — Build the data file
+### Step 2 — Save the results and build the data file
 
-Extract values from Query 1, Query 2, Query 3, Query 4, and Query 6. Use the `Write` tool to create `~/.cache/carta-form-adv/form_adv_data.json`:
+A hand-copied row is a wrong row waiting to happen, and a result over about 200 KiB comes back cut short with only a header line saying so. So no row passes through your hands: you save each result exactly as the tool returned it and `build_form_adv_data.py` turns the saved files into the data file. `<DATA_DIR>` is `~/.cache/carta-form-adv/<reporting_date>`, one folder per reporting date so a prior-year run never mixes with this one. `SKILL.md` Step 3 empties it once, before Query 1, with `clear`, which also removes `prior_read.json` (the prior filing read). After a `run clear` restart, run the prior filing read again with the same command if there was one; that is the same read, not a second try.
+
+**Save, one query at a time.** The SQL has no `LIMIT` or `OFFSET`; paging is the tool's `limit` and `offset` arguments. Call each query with `"limit": 10000` and `"format": "ndjson"`, then save the result of Queries 1, 2, 3, 4, 6, 7 and 8 for a registered adviser, or only Queries 1 and 2 for an ERA (Query 5 is read from the reply, not saved):
+
+- The reply names a file it saved (a large result): use that file as it is. Pass it to the script with `--q1` … `--q8` below. Do not copy it.
+- The reply came back inline: `Write` it, exactly as returned, to `<DATA_DIR>/q1.json` (`q2.json`, `q3.json`, `q4.json`, `q6.json`, `q7.json`, `q8.json` for the others). Do not retype, shorten, reorder or reformat a row, and do not add a column to the SQL to force a saved file.
+- The inline reply is too long to write out in one piece: run the query again with a smaller page, `"limit": 100` first, then `"offset": 100`, `"offset": 200`, and so on until a reply is complete, and `Write` the pages as `q<N>.part1.json`, `q<N>.part2.json`, …, in order.
+
+**Size limit.** Every reply's header carries `total_rows`, the query's full row count. If it is over 50,000, stop as `SKILL.md` Error Handling says. This is one limit in rows for every path, so a smaller `limit` never changes it.
+
+**Check each result before the next query.** `check` reads what you saved and says whether it is whole (it takes `--q<N> <file>` for a file the reply saved, like `build` below):
+
+```bash
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/build_form_adv_data.py check --dir <DATA_DIR> --query <N>
+```
+
+- Exit 0: the query is complete.
+- Exit 3: the result was cut short. The message names the query and the `offset` of the first row not yet saved. Run that query again with `"offset"` set to it (same SQL, same `limit`), save the reply as the next page (`q<N>.part2.json`, then `q<N>.part3.json`), and run `check` again.
+- Exit 2: the saved file is not usable and the message says why. Fetch that result again, save it again, and run `check` once more. If it still exits 2, stop as `SKILL.md` Error Handling says. When the message says `run clear`, run `clear` from `SKILL.md` Step 3 and start again from Query 1, once per run; that restart does not count as the one fetch again. If a `run clear` message comes again after that restart, stop as `SKILL.md` Error Handling says. If the message says `q1 has no rows`, Query 1 returned nothing: stop as `SKILL.md` Error Handling says for Query 1 with no rows.
+
+Never edit a saved file to get past a check, and never build from a result that `check` refused.
+
+**Build.** After every query you ran passes `check`. When the prior filing read has status `ok`, the read supplies the source, date and type, so pass `--prior-filing-read` and `--crd` and no other `--prior-filing-*` flag:
+
+```bash
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/build_form_adv_data.py build --dir <DATA_DIR> --firm-name "<firm display name>" --reporting-date <YYYY-MM-DD> --adviser-type <registered_or_era> --outside-us <answer> --gross-method <gross_method> --feeders <answer> --own-fund-lps <answer> --prior-filing-read <DATA_DIR>/prior_read.json --crd <crd>
+```
+
+With no read (a source of `none`, or a read that was not `ok`), pass the `prior_filing` values SKILL.md Step 3 recorded instead:
+
+```bash
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/build_form_adv_data.py build --dir <DATA_DIR> --firm-name "<firm display name>" --reporting-date <YYYY-MM-DD> --adviser-type <registered_or_era> --outside-us <answer> --gross-method <gross_method> --prior-filing-source <sec_latest_user_or_none> --crd <crd> --prior-filing-date <YYYY-MM-DD> --prior-filing-type <annual_other_than_annual_or_other> --feeders <answer> --own-fund-lps <answer>
+```
+
+`--adviser-type` is the `<adviser_type>` SKILL.md Step 3 recorded: `registered` or `era`. It defaults to `registered`. With `era` the script needs only Queries 1 and 2 and leaves out `firm_aggregates`, `lp_nav_by_currency` and `lp_detail`.
+
+In the second form, `--prior-filing-source`, `--crd`, `--prior-filing-date` and `--prior-filing-type` are the `prior_filing` values `SKILL.md` Step 3 recorded; leave out any it did not record. Their values and when the key is written are in the data file paragraph below.
+
+`--gross-method` is the `<gross_method>` SKILL.md Step 3 recorded: `gross_plus_uncalled` or `gross_only`. It defaults to `gross_plus_uncalled`, and a data file without `gross_method` is read as that too. Both files headline each fund's Q11 gross asset value by that method and show the other beside it; Item 5.F.(2) regulatory AUM is gross assets + unfunded commitments either way.
+
+`--feeders` and `--own-fund-lps` carry the user's answer to the one own-funds question in `SKILL.md` Step 3: `suggested`, `data-only` or `none` (`--feeders` also takes fund numbers, which add those funds as whole-fund feeders on top of what the warehouse link shows; an answer drops or confirms only the name-only findings, except `none`, which takes nothing out). Leave both out when no question was asked (`ask: no`) or the user could not be asked: the build still takes the own funds out and marks the name-only findings unconfirmed. `era` takes neither. With Queries 7 and 8 saved, the build corrects `funds` (adds `raum_excluded`, `raum_excluded_outside_us`, `role` and `role_source` to the funds that need them), `investor_demographics`, `firm_aggregates`, `lp_nav_by_currency` and `lp_detail`, and writes an `own_funds` block (before and after RAUM per currency, each fund's role, source and reason, and each LP record left out); without them no key is added and the build says so. Nothing is invented: Carta has no feeder or master field, and the fund-of-funds parent link the warehouse keeps elsewhere is not readable by this role.
+
+`<answer>` for `--outside-us` is the user's reply from `SKILL.md` Step 3: `suggested`, `none`, `all`, or the fund numbers the `funds` command printed (`1,4,7`). Leave `--outside-us` out for `era` (no domicile question is asked), and for `registered` only when the user could not be asked; every fund then keeps the suggestion and both files mark it unconfirmed.
+
+If `build` exits 2 naming `--outside-us`, the answer did not map to fund numbers: turn it into numbers from the `funds` list (expand ranges) or ask the domicile question again once (SKILL.md Step 3); if it still does not map, build without `--outside-us`.
+
+It writes `<DATA_DIR>/form_adv_data.json` and prints its path and how many rows each block holds. Add `--q6 <file> <file>` (and so on for any query) to name the files of a query yourself, pages in order, when a reply saved a file for you. The script lowercases every column name and joins the pages. Query 1 must return rows. Queries 2, 3, 4 and 6 may be empty, because a firm can have no investors or no LP with NAV at that date: the script then writes the block as `{}` (Queries 2 and 3) or `[]` (Queries 4 and 6), and you never add it yourself. Query 3 never returns more than one row. It refuses to write the file while any result is incomplete or unreadable.
+
+The data file has these keys. The script fills them from the queries; you do not write any of them:
 
 ```json
 {
   "firm_name": "<firm display name>",
   "reporting_date": "<YYYY-MM-DD>",
-  "funds": [
-    { "<all columns from each row returned by Query 1>" }
-  ],
-  "investor_demographics": {
-    "<fund_uuid>": { "<all columns from Query 2 for that fund; the key is the fund_uuid Query 1 returns for the same fund>" }
-  },
-  "firm_aggregates": {
-    "<the single row returned by Query 3 — all columns>"
-  },
-  "lp_nav_by_currency": [
-    { "<one object per row returned by Query 4 — reporting_currency, total_lp_nav, us_lp_nav, non_us_lp_nav, no_country_lp_nav, pct_non_us_lp_nav>" }
-  ],
-  "lp_detail": [
-    { "<one object per row returned by Query 6 — reporting_currency, partner_id, partner_name, partner_country, residency, firm_partner_country, firm_residency, lp_nav>" }
-  ]
+  "funds": [ "<one object per row of Query 1, plus organized_outside_us (true or false) and domicile_source (user or hint)>" ],
+  "investor_demographics": { "<fund_uuid>": "<the Query 2 row for that fund>" },
+  "firm_aggregates": "<the one row of Query 3>",
+  "lp_nav_by_currency": [ "<one object per row of Query 4: reporting_currency, total_lp_nav, us_lp_nav, non_us_lp_nav, no_country_lp_nav, pct_non_us_lp_nav>" ],
+  "lp_detail": [ "<one object per row of Query 6: reporting_currency, partner_id, partner_name, partner_country, residency, firm_partner_country, firm_residency, lp_nav>" ],
+  "own_funds": { "<written only when Queries 7 and 8 were saved: detected, raum_by_currency (before, excluded, after), unconfirmed_funds, unconfirmed_lp_records, circular (funds that hold each other, left alone), funds (role, role_label, role_source, role_confirmed, basis_label, raum_excluded, raum_excluded_outside_us, reason), lp_records (with basis_label), lp_excluded_by_currency>": "..." },
+  "adviser_type": "registered | era",
+  "prior_filing": { "source": "sec_latest | user | none", "crd": "<CRD number or null>", "date": "<YYYY-MM-DD of the Form ADV or null>", "type": "annual | other_than_annual | other | null", "read": "<only with --prior-filing-read: the prior_filing.py read result>", "comparison": "<only with a read: Carta's values beside last year's>" },
+  "gross_method": "gross_plus_uncalled | gross_only",
+  "schedule_d_answers": { "by_fund": { "<fund_uuid>": "<rows for Q2, Q3, Q6, Q8, Q14, Q15, Q23, Q26>" }, "private_fund_assets": "<an ERA only: Section 2.B, one total per currency, with each row's uncalled_unknown count and flag>" }
 }
 ```
 
-Use actual query result values — no placeholders. *Lowercase all JSON keys* — the data warehouse returns column names in UPPERCASE (`FUND_NAME`, `FAIR_MARKET_VALUE`, etc.) but the generators read lowercase snake_case (`fund_name`, `fair_market_value`). If you copy the column names as-is, every field renders as `undefined`.
+`schedule_d_answers` is written by `build_form_adv_data.py` (rules and wording in `schedule_d_answers.py`); do not write it. Each row has a `status` (`Verify`: a Carta value to check; `Manual`: Carta has none, and the `note` says why), a `source` (`data`, `hint` or `user`) and the text both files show as it is. Q14 is the GP's share of committed capital only; Q15.(a) is the NAV share of investors Carta types as a fund of funds; Q26 names Carta only for a fund Carta marks as administered by it; Q2 is the in-US or outside-US answer, labelled `You confirmed` (the user's `--outside-us` answer) or `Suggestion` (Carta's guess), never a state or country, and always Manual for an ERA, who is not asked. Q3, Q6, Q8.(b), Q15.(b), Q23 and Q26.(c)-(f) are always manual: Carta holds no field for them. Section 2.B adds each fund's gross assets plus uncalled commitments within one currency; a fund with no uncalled-commitments figure adds its gross assets alone and the row says how many funds do.
 
-> **Currency.** Query 1 returns a `reporting_currency` column on every fund row; keep it in the `funds` array (it comes through automatically when you copy all columns). Carta does not convert currencies, so both generators handle it the same way:
+`adviser_type` is `registered` or `era` (an exempt reporting adviser, who does not complete Item 5). A file without it is read as `registered`. `prior_filing` records where last year's Form ADV came from: `source` is `sec_latest` (the latest filing on the SEC's public adviser site, which shows no older ones), `user` (the user shared it) or `none`; `crd`, `date` (`YYYY-MM-DD`) and `type` (the filing's cover type: `annual`, `other_than_annual` or `other`) are filled when known, and `date` and `type` need source `sec_latest` or `user`. It is written when the build is given any of `--prior-filing-read`, `--prior-filing-source`, `--crd`, `--prior-filing-date` or `--prior-filing-type`, and a rebuild without them keeps the one already in the data file. A file without it means no lookup ran, and neither generator reads it. When it is there, the generators read only `prior_filing.comparison`. For `era` the guide and the Excel file drop the Item 5 content (regulatory AUM, 5.D, 5.F, 5.F.(3), asset composition) and show Schedule D §7.B.(1) per fund with Q11 (by `gross_method`: `total_gross_assets` + `unfunded_commitments` by default, or `total_gross_assets` alone, with the other beside it), Q13 (`total_beneficial_owners`), Q14 (`pct_gp_commitment` from Query 2, a dash when absent) and Q16 (`pct_non_us_lp_nav`); the three keys an ERA run does not fill are absent and are not read.
+
+**Last year's filing.** `read` is the result of `prior_filing.py read`: `source` (`sec` or `client`, shown as `sec_latest` or `user` above), the cover's `filing_type` and `filing_date`, `funds` (each with `name`, the private fund ID `fund_id` (805-...), and Schedule D §7.B.(1) `q11` gross asset value in US dollars, `q13` beneficial owners, `q14`, `q15a` and `q16` in percent) and `yes_no`. `comparison` is built from it on every build, and holds the words both files show: `status_label` on each item, and `source_label`, `filing_label` (the filing's type and date) and `review_labels` (the statuses to review, every one except `same`) on the comparison, all written by `prior_filing.py` (`STATUS_LABELS`, `SOURCE_LABELS`, `TYPE_LABELS`). Each Carta fund is matched to a fund of last year's filing by private fund ID when its Query 1 row carries `private_fund_id` (Carta does not store the ID), otherwise by the same strict fund-name rule the firm lookup uses; a fund that matches two, or that two Carta funds match, is left unmatched. Per fund and item (Q11, Q13, Q14, Q15(a), Q16) it holds Carta's value, last year's value and a `status`: `same` (equal as filed: whole dollars, owners and percents), `changed`, `not_in_last_year` (the fund or the value is missing from last year's filing), `carry_forward` (Q15(a): Carta has no figure for the fund, so last year's answer is shown to confirm) or `not_comparable` (Carta has no figure, or the fund reports in a currency other than USD, which last year's Q11 is not comparable with). The guide shows it as the Last Year's Filing tab and the Excel file as the Last Year's Filing sheet; neither appears without a comparison. Yes/No items are not read. `read.yes_no.status` says why: `no_form_fields` (the PDF carries no form fields, so there is no checkbox state in it) or `not_read` (it carries form fields, but no Yes/No item is read from them); `message` tells the filer to enter them from last year's filing.
+
+An empty block means the query found no rows; in a registered file only an absent key means the block is missing, and only then do the files warn (an ERA file leaves all three keys out and neither output warns). The script writes `{}` for an empty Query 2 or 3 and `[]` for an empty Query 4 or 6.
+
+> **Fund domicile (Item 5.F.(3) and 5.C.(2)).** Both files start Item 5.F.(3) from "RAUM of funds organized outside the US": each fund's `regulatory_aum` where `organized_outside_us` is true, added within one reporting currency and never across currencies. Item 5.C.(2) is the funds organized outside the US out of all funds. `domicile_source` is `user` when the filer confirmed the fund and `hint` when it is only the suggestion; both files warn about every `hint` fund. A fund with no `organized_outside_us` shows `—` for both figures. Carta does not mark feeders or funds that hold other funds of the same firm, so when Queries 7 and 8 were not saved both files say the figure may count some assets twice; when they were, the own-fund check has taken them out and both files point to the "Your own funds, counted once" section instead. In the 5.F.(3) figure an amount held through another fund leaves only when the fund it leaves and the fund that counts it are both organized outside the US (`raum_excluded_outside_us` on each fund, the part of `raum_excluded` held in funds also organized outside the US); an offshore feeder in a US master keeps its amount. The investor look-through below it (Query 4) is labelled "Investor look-through (Q16-style estimate)", the Schedule D Question 16 view per fund.
+
+> **Currency.** Query 1 returns a `reporting_currency` column on every fund row; keep it in the `funds` array (the script keeps every column). Carta does not convert currencies, so both generators handle it the same way:
 >
 > - Every fund's amounts use that fund's own `reporting_currency`. The HTML guide formats them with the currency symbol; the Excel file prefixes the ISO code (`EUR 1,234,567`). A fund with no currency set shows a plain number.
 > - Firm-level amounts (Item 5.F, balance sheet components, asset composition) are subtotals per currency. When every fund shares one currency there is one set. When funds report in more than one currency (a fund with no currency set counts as its own group), there is no grand total: each currency gets its own subtotal, with the mixed-currency note both files show.
 > - Fund counts and LP record counts are not amounts and stay firm-wide.
-> - Item 5.F.(3) LP NAV comes from `lp_nav_by_currency` (Query 4), one row set per currency. `lp_nav_by_currency` is an array of `{reporting_currency, total_lp_nav, us_lp_nav, non_us_lp_nav, no_country_lp_nav, pct_non_us_lp_nav}`; a NULL `reporting_currency` stays NULL. `us_lp_nav`, `non_us_lp_nav` and the share count only LPs with a country on file, so the two shares add to 100%; `no_country_lp_nav` is the NAV of the LPs with none, shown on its own row and left out of both shares; when none has a country the share is NULL and both files show `—`, never 0%. If the key is missing, the NAV cells show `—` with a warning, and per-fund NAV is never summed across currencies. The non-US share of LP NAV is one percentage per currency, and shares in different currencies cannot be combined without converting the amounts behind them. When the firm has more than one NAV row or more than one fund currency, both files label each NAV share with its currency, and the HTML checklist step for Item 5.F.(3) tells the user to convert before filing. The Excel Item 5.F.(3) table shows a single labelled share when there is one NAV row and points to the per-currency NAV table when there are several.
+> - Item 5.F.(3) RAUM of funds organized outside the US is one amount per currency. The investor look-through LP NAV comes from `lp_nav_by_currency` (Query 4), one row set per currency. `lp_nav_by_currency` is an array of `{reporting_currency, total_lp_nav, us_lp_nav, non_us_lp_nav, no_country_lp_nav, pct_non_us_lp_nav}`; a NULL `reporting_currency` stays NULL. `us_lp_nav`, `non_us_lp_nav` and the share count only LPs with a country on file, so the two shares add to 100%; `no_country_lp_nav` is the NAV of the LPs with none, shown on its own row and left out of both shares; when none has a country the share is NULL and both files show `—`, never 0%. If the key is missing, the NAV cells show `—` with a missing-block warning, and per-fund NAV is never summed across currencies. If the list is empty (no investor has NAV), the cells show `—` with a note saying so. The non-US share of LP NAV is one percentage per currency, and shares in different currencies cannot be combined without converting the amounts behind them. When the firm has more than one NAV row or more than one fund currency, both files label each NAV share with its currency, and the HTML checklist step for Item 5.F.(3) tells the user to convert before filing. The Excel Item 5.F.(3) table shows a single labelled share when there is one NAV row and points to the per-currency NAV table when there are several.
 
-> **`lp_detail`** (Query 6) feeds the investor lists under the guide's Item 5.F.(3) tables (each US, non-US and no-country row opens to show who is in it) and the Excel file's Investor List tab. `residency` (per currency, as Query 4 groups the NAV) and `firm_residency` (across the firm, as Query 3 counts) are each `us`, `non_us` or `no_country`. The guide's count table lists each investor under its `firm_residency` and `firm_partner_country`; its NAV table and the Excel tab, which has one row per currency, use `residency`. If the key is missing, the rows are plain labels with no lists and the Excel file has no Investor List tab. It is not summed across currencies: an LP in funds of two currencies has one row per currency.
+> **`lp_detail`** (Query 6) feeds the investor lists under the guide's Item 5.F.(3) tables (each US, non-US and no-country row opens to show who is in it) and the Excel file's Investor List tab. `residency` (per currency, as Query 4 groups the NAV) and `firm_residency` (across the firm, as Query 3 counts) are each `us`, `non_us` or `no_country`. The guide's count table lists each investor under its `firm_residency` and `firm_partner_country`; its NAV table and the Excel tab, which has one row per currency, use `residency`. If the key is missing, the rows are plain labels with no lists and the Excel file has no Investor List tab. If the list is empty, the rows are plain labels and the Investor List tab has no investors. It is not summed across currencies: an LP in funds of two currencies has one row per currency.
 
-> **Why `firm_aggregates` is required:** The generators read firm-level LP record counts (Items 5.D, 5.F.(3)) directly from this block. Without it, both generators fall back to summing per-fund counts, which double-counts any LP committed to multiple funds. If `firm_aggregates` is missing, both files emit a visible "⚠ Counts may be inflated (LPs committed to multiple funds are double-counted)" banner.
+> **Fund type (Schedule D §7.B.(1) Q10).** `fund_type_classification` comes from Carta's strategy code, which is only a hint, so tell the filer to confirm Q10 themselves. A fund with no NAV and no journal entries has a null label and shows a dash in the guide and the Excel file.
+
+> **Why `firm_aggregates` is required in a registered file:** The generators read firm-level LP record counts (Items 5.D, 5.F.(3)) directly from this block. Without the key, both generators fall back to summing per-fund counts, which double-counts any LP committed to multiple funds. An empty `{}` (Query 3 returned no rows) is not missing: the counts are 0. In a registered file, if the `firm_aggregates` key is absent, both files emit a visible "⚠ Counts may be inflated (LPs committed to multiple funds are double-counted)" banner.
 
 ### Step 3 — Generate the filing guide
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/generate_form_adv_artifact.py --data ~/.cache/carta-form-adv/form_adv_data.json --title "<FirmName> — Form ADV <Year>" --out "<WORKDIR>/FormADV_<FirmName>_<Year>.html"
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/generate_form_adv_artifact.py --data <DATA_DIR>/form_adv_data.json --title "<FirmName> — Form ADV <Year>" --out "<WORKDIR>/FormADV_<FirmName>_<Year>.html"
 ```
 
 In `<FirmName>` for the file name, replace spaces with underscores and drop other punctuation. The script prints the HTML file's absolute path; use that path from here on.
@@ -67,7 +120,7 @@ The HTML is one self-contained file: the data, styles and script are inline and 
 Run immediately after Step 3 (reuses the same JSON data file):
 
 ```bash
-uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/form_adv_excel_generator.py --data ~/.cache/carta-form-adv/form_adv_data.json --title "<FirmName> — Form ADV <Year>" --out "<WORKDIR>/FormADV_<FirmName>_<Year>.xlsx"
+uv run ${CLAUDE_PLUGIN_ROOT}/skills/carta-form-adv/scripts/form_adv_excel_generator.py --data <DATA_DIR>/form_adv_data.json --title "<FirmName> — Form ADV <Year>" --out "<WORKDIR>/FormADV_<FirmName>_<Year>.xlsx"
 ```
 
 It prints the Excel file's absolute path. An Excel workbook cannot be an artifact, so it is always delivered as this saved file.

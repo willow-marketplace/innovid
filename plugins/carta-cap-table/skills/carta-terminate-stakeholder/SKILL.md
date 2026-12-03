@@ -1,10 +1,10 @@
 ---
 name: carta-terminate-stakeholder
-description: "Offboard someone who left: stop vesting and set exercise deadlines. Terminates the stakeholder on the Carta cap table, cancels unvested equity, and sets the post-termination exercise deadline on vested equity. Use when the user asks to terminate, offboard, or end someone's relationship with the company, or says \"terminate\", \"offboard\", \"they've left\", \"they resigned\", \"we laid off\", \"last day was\", \"mark as departed\", \"stop their vesting\", or names a departure and a date. Also USE WHEN terminating several stakeholders at once (a layoff or RIF batch). Covers option grants, RSUs, SARs, CBUs, certificates, RSAs and PIUs. Share transfers (e.g. to an estate) are handed off to carta-manage-securities, not performed."
+description: "Offboard someone who left: stop vesting and set exercise deadlines. Terminates the stakeholder on the Carta cap table, cancels unvested equity, and sets the post-termination exercise deadline on vested equity. Use when the user asks to terminate, offboard, or end someone's relationship with the company, or says \"terminate\", \"offboard\", \"they've left\", \"they resigned\", \"we laid off\", \"last day was\", \"mark as departed\", \"stop their vesting\", or names a departure and a date. Also USE WHEN terminating several stakeholders at once (a layoff or RIF batch), or the pending terminations a company's HR system (Rippling, Gusto, Workday) sent. Covers option grants, RSUs, SARs, CBUs, certificates, RSAs and PIUs. Share transfers (e.g. to an estate) are handed off to carta-manage-securities, not performed."
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.124.14</carta-plugin>
+<carta-plugin>carta-cap-table:6.126.4</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 
@@ -41,7 +41,8 @@ of the tool next to `name` and `arguments`, never in `arguments`. `<surface>` is
 *"Terminate Jamie Chen — last day was March 14."* · *"Jordan resigned effective 2026-04-01,
 please offboard them."* · *"We laid off 4 people on Friday, here are their names."* ·
 *"Mark Priya as departed and stop her vesting."* · *"Alex passed away last month — we need
-to update the cap table."*
+to update the cap table."* · *"Process the pending terminations from Rippling."* ·
+*"Who has our HR system marked as left?"*
 
 ## Out of scope
 
@@ -50,9 +51,11 @@ to update the cap table."*
   Support. See [Reversal](#reversal).
 - **Warrants, convertible notes and SAFEs** — not part of the termination flow at all. Step 3
   reads what the stakeholder holds of each and reports it; nothing here changes them.
-- **Editing a grant's terms or vesting schedule** outside a termination — that's
-  `carta-manage-securities` / the Carta app. A PTEP change on grants outside a termination is
-  `carta-manage-securities` too.
+- **Editing a grant's terms** outside a termination — that's `carta-manage-securities` / the
+  Carta app. A PTEP change on grants outside a termination is `carta-manage-securities` too.
+- **Changing a grant's vesting** (its schedule, start date or acceleration), also an
+  acceleration the board approved for this departure — that is `carta-vesting`. This flow
+  cancels the unvested quantity; it never accelerates it.
 - **Cancelling or repurchasing a single security** without terminating the person. That is
   `carta-manage-securities`.
 - **Performing a share transfer** (to an estate, a trust, or a new holder) — that is
@@ -153,6 +156,7 @@ the write ([errors.md](references/errors.md#the-apply-tool-is-not-available)).
 |---|---|---|
 | List the companies on the account | — | `list_accounts` |
 | Resolve a name to a stakeholder | `cap_table:list:stakeholders` | `read_tool` |
+| Who the HR system says has left, not terminated yet | `cap_table:list:stakeholder_hris_terminations` | `read_tool` |
 | Per-stakeholder defaults (relationship, HRIS date, exercise windows) | `cap_table:get:stakeholder_bootstrap` | `read_tool` |
 | Stage the termination: the securities it ends, and a plan | `cap_table:compute:terminate_stakeholders_preview` | `read_tool` |
 | What else the holder holds (warrants, notes, SAFEs) | `cap_table:list:securities` | `read_tool` |
@@ -212,7 +216,9 @@ user or to act on silently; never present *"corporation 2456"* as a choice.
 
 ### 1b — The stakeholder(s)
 
-Resolve every name to a Carta record before collecting anything else.
+When the user asks for the terminations their HR system sent, and names no one, start from
+[the HR system's list](#start-from-the-hr-systems-list). Otherwise resolve every name to a
+Carta record before collecting anything else.
 
 ```
 mcp__carta__read_tool({"name": "cap_table__list__stakeholders", "arguments": {
@@ -286,9 +292,48 @@ pass through Steps 3–5, with its own preview and its own two stops; an approva
 never covers the next. The preview answers one entry per stakeholder, so the review table is
 per person.
 
+### Start from the HR system's list
+
+*"Process our pending terminations"*, *"who has Rippling marked as left?"* — read the list
+instead of asking for names:
+
+```
+mcp__carta__read_tool({"name": "cap_table__list__stakeholder_hris_terminations", "arguments": {
+  "company": <corporation_id>}})
+```
+
+Each row is a person the HR system says has left, whom nobody has terminated in Carta or
+dismissed: `stakeholder` (the id), `stakeholder_name`, `relationship` (now),
+`termination_date` (the HR system's last day; it can be in the future) and
+`has_securities_to_terminate`. Rows come oldest date first. `summary.count` is the total: read
+`next` until it is null, or say how many you did not read.
+
+- **No rows** — say that nothing is waiting, and stop. If `summary.hr_system_connected` is
+  false, say the company has no active HR-system integration, and ask for names as above.
+- **Rows with `summary.hr_system_connected: false`** — they came from an earlier HR-system
+  upload. Say so, and go on with them.
+- **Show the list first**: name · relationship · HR system's last day · equity to end. A row
+  with `has_securities_to_terminate: false` changes only the relationship; say so.
+- **Ask whom to terminate now**, with `AskUserQuestion`: *All of them* / *Pick some* /
+  *Not now*. Terminate only the people the user picks. A person the HR system has wrong stays
+  on the list: the user dismisses them on the Carta **Pending terminations** page.
+- **The HR system's date and reason are suggestions** (Hard rule 1). Pull the bootstrap for the
+  picked ids, at most 10 per call; it gives each person's prefilled date and Carta reason.
+  Confirm them.
+- **Group the picked people into runs** by date, reason and new relationship, at most 10 per
+  run (the rules above). Show the runs before the first: *"3 runs: 14 Mar 2026 · Voluntary
+  (4 people), …"*. Then run them one at a time, each with its own preview and two stops, and
+  report each run before you ask about the next.
+
 ---
 
 ## Step 2 — Termination date and reason
+
+**Ask the open questions of this step in one `AskUserQuestion` call**: the date check, the
+reason, and the relationship when it is null — one question each, at most four in a call, and
+a second call only for more. Put the value you inferred, or the HRIS prefill, as the first
+option and say in its description where it came from. The admin can then accept all of them
+in one answer.
 
 ### Termination date
 

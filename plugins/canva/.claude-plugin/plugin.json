@@ -1,10 +1,9 @@
 {
   "name": "canva",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server.",
-  "updatedAt": "2026-12-02T00:01:27.441Z",
+  "updatedAt": "2026-12-03T00:01:32.050Z",
   "author": {
-    "url": "https://www.canva.com/",
     "name": "Canva"
   },
   "homepage": "https://www.canva.com/developers/",

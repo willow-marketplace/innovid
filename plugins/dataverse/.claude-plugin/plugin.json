@@ -2,7 +2,7 @@
   "name": "dataverse",
   "version": "1.20.0",
   "description": "Build and manage Microsoft Dataverse solutions: connect environments, query and import data, design schemas, configure security, and manage solution lifecycles.",
-  "updatedAt": "2026-12-02T00:01:46.053Z",
+  "updatedAt": "2026-12-03T00:02:10.480Z",
   "author": {
     "url": "https://www.microsoft.com",
     "name": "Microsoft"

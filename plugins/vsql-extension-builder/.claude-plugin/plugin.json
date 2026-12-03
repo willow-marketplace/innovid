@@ -1,8 +1,8 @@
 {
   "name": "vsql-extension-builder",
   "version": "1.0.0",
-  "description": "Skills for VillageSQL (MySQL with extensions): build extensions end-to-end (including porting PostgreSQL extensions to MySQL) and install VillageSQL Server.",
-  "updatedAt": "2026-12-02T00:02:54.035Z",
+  "description": "Skills for VillageSQL, the drop-in MySQL replacement with extensions: install and verify a server, answer questions from the official docs through the VillageSQL docs MCP server, and build extensions in C++ or Rust, including ports of PostgreSQL extensions.",
+  "updatedAt": "2026-12-03T00:02:15.830Z",
   "author": {
     "name": "VillageSQL"
   },
