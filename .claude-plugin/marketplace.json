@@ -455,7 +455,7 @@
       ],
       "category": "Developer Tools",
       "displayName": "Postman",
-      "updatedAt": "2026-12-05T12:02:13.466Z"
+      "updatedAt": "2026-12-05T12:02:45.366Z"
     },
     {
       "name": "notion",
@@ -1320,7 +1320,7 @@
         "best-practices"
       ],
       "category": "development",
-      "updatedAt": "2026-12-05T12:01:56.819Z"
+      "updatedAt": "2026-12-05T12:02:36.551Z"
     },
     {
       "name": "ui5-modernization",
@@ -1341,7 +1341,7 @@
         "upgrade"
       ],
       "category": "development",
-      "updatedAt": "2026-12-05T12:01:57.016Z"
+      "updatedAt": "2026-12-05T12:02:36.589Z"
     },
     {
       "name": "vercel",
@@ -1364,7 +1364,7 @@
       ],
       "category": "deployment",
       "displayName": "Vercel",
-      "updatedAt": "2026-12-05T12:02:05.514Z"
+      "updatedAt": "2026-12-05T12:02:48.234Z"
     },
     {
       "name": "valtown",
@@ -1384,7 +1384,7 @@
       ],
       "category": "deployment",
       "displayName": "Val Town",
-      "updatedAt": "2026-12-05T12:01:57.333Z"
+      "updatedAt": "2026-12-05T12:02:43.871Z"
     },
     {
       "name": "vanta",
@@ -1406,7 +1406,7 @@
         "risk"
       ],
       "category": "security",
-      "updatedAt": "2026-12-05T12:01:57.773Z"
+      "updatedAt": "2026-12-05T12:02:43.711Z"
     },
     {
       "name": "youdotcom-agent-skills",
@@ -1431,7 +1431,7 @@
       ],
       "category": "productivity",
       "displayName": "You.com",
-      "updatedAt": "2026-12-05T12:02:03.411Z"
+      "updatedAt": "2026-12-05T12:02:47.199Z"
     },
     {
       "name": "unreal-engine-skills-for-claude-code",
@@ -1444,7 +1444,7 @@
       },
       "homepage": "https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor",
       "category": "development",
-      "updatedAt": "2026-12-05T12:01:56.897Z"
+      "updatedAt": "2026-12-05T12:02:43.647Z"
     },
     {
       "name": "langfuse",
@@ -1466,7 +1466,7 @@
         "evaluation"
       ],
       "category": "monitoring",
-      "updatedAt": "2026-12-05T12:02:03.993Z"
+      "updatedAt": "2026-12-05T12:02:47.869Z"
     },
     {
       "name": "zscaler",
@@ -1478,7 +1478,7 @@
       },
       "homepage": "https://github.com/zscaler/zscaler-mcp-server",
       "category": "security",
-      "updatedAt": "2026-12-05T12:02:10.072Z"
+      "updatedAt": "2026-12-05T12:02:52.736Z"
     },
     {
       "name": "zoominfo",
@@ -1559,7 +1559,7 @@
         "mcp"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-05T12:02:07.713Z"
+      "updatedAt": "2026-12-05T12:02:48.689Z"
     },
     {
       "name": "windsor-ai",
@@ -1623,7 +1623,7 @@
       ],
       "category": "productivity",
       "displayName": "Windsor.ai Ads and Marketing Data",
-      "updatedAt": "2026-12-05T12:02:08.546Z"
+      "updatedAt": "2026-12-05T12:02:48.720Z"
     },
     {
       "name": "wix",
@@ -1731,7 +1731,7 @@
       ],
       "category": "development",
       "displayName": "Wix: AI website builder & custom domains",
-      "updatedAt": "2026-12-05T12:02:27.079Z"
+      "updatedAt": "2026-12-05T12:03:02.091Z"
     },
     {
       "name": "sumup",
@@ -1776,7 +1776,7 @@
       "homepage": "https://workos.com",
       "repository": "https://github.com/workos/skills",
       "category": "security",
-      "updatedAt": "2026-12-05T12:02:01.313Z"
+      "updatedAt": "2026-12-05T12:02:46.217Z"
     },
     {
       "name": "wordpress.com",
@@ -1797,7 +1797,7 @@
       "homepage": "https://villagesql.com",
       "category": "database",
       "displayName": "VillageSQL Skills",
-      "updatedAt": "2026-12-05T12:01:58.864Z"
+      "updatedAt": "2026-12-05T12:02:44.481Z"
     },
     {
       "name": "ui5-typescript-conversion",
@@ -1819,7 +1819,7 @@
         "conversion"
       ],
       "category": "development",
-      "updatedAt": "2026-12-05T12:01:56.078Z"
+      "updatedAt": "2026-12-05T12:02:36.266Z"
     },
     {
       "name": "spotify-ads-api",
@@ -1841,7 +1841,7 @@
         "reporting"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-05T12:02:25.895Z"
+      "updatedAt": "2026-12-05T12:02:49.465Z"
     },
     {
       "name": "tavily",
@@ -1889,7 +1889,7 @@
         "audio"
       ],
       "category": "development",
-      "updatedAt": "2026-12-05T12:01:55.700Z"
+      "updatedAt": "2026-12-05T12:02:32.297Z"
     },
     {
       "name": "zilliz",
@@ -1901,7 +1901,7 @@
       },
       "homepage": "https://docs.zilliz.com",
       "category": "database",
-      "updatedAt": "2026-12-05T12:02:02.949Z"
+      "updatedAt": "2026-12-05T12:02:46.906Z"
     },
     {
       "name": "zapier",
@@ -1937,7 +1937,7 @@
       ],
       "category": "Productivity",
       "displayName": "Zapier",
-      "updatedAt": "2026-12-05T12:02:02.079Z"
+      "updatedAt": "2026-12-05T12:02:45.570Z"
     },
     {
       "name": "supabase",
@@ -2003,7 +2003,7 @@
       },
       "homepage": "https://www.twilio.com",
       "category": "development",
-      "updatedAt": "2026-12-05T12:01:56.386Z"
+      "updatedAt": "2026-12-05T12:02:32.912Z"
     },
     {
       "name": "atomic-agents",
@@ -2048,7 +2048,7 @@
       "homepage": "https://github.com/zytedata/claude-skills",
       "repository": "https://github.com/zytedata/claude-skills",
       "category": "automation",
-      "updatedAt": "2026-12-05T12:02:04.572Z"
+      "updatedAt": "2026-12-05T12:02:48.073Z"
     },
     {
       "name": "telegram",
@@ -2062,7 +2062,7 @@
         "mcp"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-05T12:02:25.913Z"
+      "updatedAt": "2026-12-05T12:02:49.465Z"
     },
     {
       "name": "vanta-mcp-plugin",
@@ -2084,7 +2084,7 @@
         "risk"
       ],
       "category": "security",
-      "updatedAt": "2026-12-05T12:01:57.774Z"
+      "updatedAt": "2026-12-05T12:02:43.701Z"
     },
     {
       "name": "vibe-prospecting",
@@ -2108,7 +2108,7 @@
         "contacts"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-05T12:01:58.665Z"
+      "updatedAt": "2026-12-05T12:02:44.540Z"
     },
     {
       "name": "idmp-plugin",
@@ -3087,7 +3087,7 @@
         "company-research",
         "business-intelligence"
       ],
-      "updatedAt": "2026-12-05T12:02:05.982Z"
+      "updatedAt": "2026-12-05T12:02:47.709Z"
     },
     {
       "name": "plugin-dev",
@@ -3571,7 +3571,7 @@
         "mcp"
       ],
       "category": "development",
-      "updatedAt": "2026-12-05T12:02:05.354Z"
+      "updatedAt": "2026-12-05T12:02:34.914Z"
     },
     {
       "name": "save-to-spotify",
@@ -3776,7 +3776,7 @@
         "mcp"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-05T12:02:25.895Z"
+      "updatedAt": "2026-12-05T12:02:49.465Z"
     },
     {
       "name": "intercom",
@@ -4174,7 +4174,7 @@
       ],
       "category": "productivity",
       "displayName": "CodeRabbit",
-      "updatedAt": "2026-12-05T12:02:08.546Z"
+      "updatedAt": "2026-12-05T12:02:45.366Z"
     },
     {
       "name": "fullstory",
@@ -4372,7 +4372,7 @@
         "name": "Firecrawl"
       },
       "category": "development",
-      "updatedAt": "2026-12-05T12:02:08.546Z"
+      "updatedAt": "2026-12-05T12:02:45.366Z"
     },
     {
       "name": "alloydb",
@@ -5039,7 +5039,7 @@
       ],
       "category": "database",
       "displayName": "Convex",
-      "updatedAt": "2026-12-05T12:02:05.351Z"
+      "updatedAt": "2026-12-05T12:02:48.059Z"
     },
     {
       "name": "amplitude",
@@ -5052,7 +5052,7 @@
         "email": "support@amplitude.com"
       },
       "category": "monitoring",
-      "updatedAt": "2026-12-05T12:02:04.672Z"
+      "updatedAt": "2026-12-05T12:02:48.689Z"
     },
     {
       "name": "aws-dev-toolkit",
@@ -5198,7 +5198,7 @@
         "mcp"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-05T12:02:25.895Z"
+      "updatedAt": "2026-12-05T12:02:49.465Z"
     },
     {
       "name": "explanatory-output-style",
@@ -5754,7 +5754,7 @@
         "ui-testing"
       ],
       "category": "development",
-      "updatedAt": "2026-12-05T12:02:15.906Z"
+      "updatedAt": "2026-12-05T12:02:45.366Z"
     },
     {
       "name": "aws-core",
@@ -5986,7 +5986,7 @@
         "data-engineering"
       ],
       "category": "database",
-      "updatedAt": "2026-12-05T12:02:19.956Z"
+      "updatedAt": "2026-12-05T12:02:45.366Z"
     },
     {
       "name": "duende-skills",
@@ -6625,7 +6625,7 @@
         "commerce"
       ],
       "category": "development",
-      "updatedAt": "2026-12-05T12:02:24.357Z"
+      "updatedAt": "2026-12-05T12:02:45.366Z"
     },
     {
       "name": "shippo",
@@ -6937,7 +6937,7 @@
       ],
       "category": "design",
       "displayName": "Superdesign",
-      "updatedAt": "2026-12-05T12:01:53.331Z"
+      "updatedAt": "2026-12-05T12:02:31.956Z"
     },
     {
       "name": "kotest-skills",
@@ -6994,7 +6994,7 @@
       ],
       "category": "development",
       "displayName": "Unity",
-      "updatedAt": "2026-12-05T12:02:01.086Z"
+      "updatedAt": "2026-12-05T12:02:46.017Z"
     },
     {
       "name": "activecampaign",
@@ -7019,7 +7019,7 @@
       ],
       "category": "productivity",
       "displayName": "ActiveCampaign",
-      "updatedAt": "2026-12-05T12:02:06.276Z"
+      "updatedAt": "2026-12-05T12:02:50.834Z"
     },
     {
       "name": "scandit-sdk",
@@ -7147,7 +7147,7 @@
       ],
       "category": "productivity",
       "displayName": "HubSpot Sales",
-      "updatedAt": "2026-12-05T12:02:04.699Z"
+      "updatedAt": "2026-12-05T12:02:48.720Z"
     },
     {
       "name": "dynatrace",
@@ -7171,7 +7171,7 @@
       ],
       "category": "Observability",
       "displayName": "Dynatrace",
-      "updatedAt": "2026-12-05T12:02:12.642Z"
+      "updatedAt": "2026-12-05T12:02:54.332Z"
     },
     {
       "name": "blackrock-advisor-center-plugin",
@@ -7280,7 +7280,7 @@
       ],
       "category": "productivity",
       "displayName": "Pendo Analytics",
-      "updatedAt": "2026-12-05T12:02:07.713Z"
+      "updatedAt": "2026-12-05T12:02:47.501Z"
     },
     {
       "name": "pendo-guides",
@@ -7370,7 +7370,7 @@
       ],
       "category": "productivity",
       "displayName": "Zocks Advisor Intelligence",
-      "updatedAt": "2026-12-05T12:02:04.126Z"
+      "updatedAt": "2026-12-05T12:02:47.829Z"
     },
     {
       "name": "chronograph-lp",
@@ -7487,7 +7487,7 @@
       ],
       "category": "productivity",
       "displayName": "Wingspan",
-      "updatedAt": "2026-12-05T12:02:05.344Z"
+      "updatedAt": "2026-12-05T12:02:48.851Z"
     },
     {
       "name": "govtribe",
@@ -7580,7 +7580,7 @@
       ],
       "category": "productivity",
       "displayName": "Amazon Selling Partner",
-      "updatedAt": "2026-12-05T12:02:06.571Z"
+      "updatedAt": "2026-12-05T12:02:49.643Z"
     },
     {
       "name": "data-agent-kit",
@@ -7616,7 +7616,7 @@
       ],
       "category": "development",
       "displayName": "Salesforce Development",
-      "updatedAt": "2026-12-05T12:02:08.546Z"
+      "updatedAt": "2026-12-05T12:02:45.366Z"
     },
     {
       "name": "champion-kit",
