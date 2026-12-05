@@ -4,7 +4,7 @@ description: "Publishes the organization's top twenty M&A advisers (investment b
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.21.0</carta-plugin>
+<carta-plugin>carta-crm:1.21.2</carta-plugin>
 
 # Adviser Tracker
 

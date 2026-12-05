@@ -45,7 +45,7 @@ Contents: [Common fields](#common-fields-all-flows) ·
 | `convertible_note` | optional | string ≤ 256 | Pk or label — no server FK validation. **Not collected by carta-issuance** |
 | `rule_144_date` | US restricted | `MM/DD/YYYY` only (CharField) | Optional at save; enforced at issue |
 | `rule_144_difference_reason` | if `rule_144_date` ≠ `issue_date` | enum | |
-| `vesting_template` | opt-in | int | |
+| `vesting_template` | `default_vesting_template`, else opt-in | int | Posture: [engine.md § Vesting resolution](engine.md#vesting-resolution) |
 | `vesting_start_date` | if `vesting_template` set | `MM/DD/YYYY` only (CharField) | |
 | `acceleration_template` | optional | int | |
 | `dividend_accrual_start_date` | when share class has non-cash dividends | `YYYY-MM-DD` or `MM/DD/YYYY` | Required for non-cash dividend share classes; server rejects it on any other class (`"Cash"`, `"No dividend"`, or no value). Omit entirely outside that case |
@@ -78,7 +78,7 @@ issuance. Do not add percentages to unit counts.
 
 | Field | Required | Type / format | Notes |
 |---|---|---|---|
-| `so_type` | always | enum (case-sensitive) | |
+| `so_type` | always | enum (case-sensitive) | US, none given: `ISO` for an Employee, `NSO` otherwise ([option-grant-fields.md § Grant type](option-grant-fields.md#grant-type)) |
 | `quantity` | always | positive integer | |
 | `exercise_price` | always except ZEPO | decimal | **ZEPO: hard-set `"0"`**. ISO warns if `< FMV` |
 | `needs_board_approval` | always | bool | `true` = grant is pending board approval (omit `board_approval_date`). `false` = grant already approved (collect `board_approval_date`). Resolved via Board approval resolution. |
@@ -113,7 +113,7 @@ issuance. Do not add percentages to unit counts.
 | `exemption` | always | enum | Unconditionally required, unlike a certificate's. The `field_spec` `default_value`: `Rule 701`, or `Non-U.S.` outside the US ([piu-fields.md § Exemption](piu-fields.md#exemption)) |
 | `option_plan` | **optional** | plan pk **as a string** | Empty issues off the unit class's own authorized total; set issues off the plan's pool. The plan's share class must match `prefix`. See the gotchas below |
 | `document_set_id` | conditional | int | Server fills `purchase_agreement_doc` + `equity_incentive_plan_doc` from it. Required only when the issuer's properties demand the documents |
-| `vesting_template` | opt-in | int | Certificate posture — defaults to none |
+| `vesting_template` | `default_vesting_template`, else opt-in | int | Posture: [engine.md § Vesting resolution](engine.md#vesting-resolution) |
 | `vesting_start_date` | if `vesting_template` set | `MM/DD/YYYY` only (CharField) | |
 | `acceleration_template` | optional | int | |
 | `corresponding_interest` | optional | bool | Also issues the matching interest in the linked operating company. Only `true` is meaningful. Send it when the unit class reported `has_corresponding_interest`, **or whenever the user explicitly asked for one** — `DraftCorrespondingInterestValidator` is the authority, not the share-class read ([piu-fields.md](piu-fields.md#an-explicit-request-is-never-silently-dropped)) |
@@ -217,33 +217,37 @@ The plan's own entry in `option_plans` carries all three inputs:
 |---|---|
 | `expiration_years` | the plan's term — usually 10, but read it, don't assume |
 | `minus_one_day` | whether the term ends a day short |
-| `expiration_date` | when the **plan** itself expires — the ceiling on any grant under it |
+| `expiration_date` | when the **plan** itself expires — the ceiling on an option grant under it |
 
 ```
 term_end = issue_date + expiration_years, minus 1 day if minus_one_day
-grant_expiration_date = min(term_end, plan.expiration_date)
+option grant:        grant_expiration_date = min(term_end, plan.expiration_date)
+RSU, SAR, CBU row:   grant_expiration_date = term_end
 ```
 
 A grant issued 08/31/2026 on a 10-year plan expires **08/30/2036** when `minus_one_day` is
 true, and 08/31/2036 when it is false. `minus_one_day` defaults **true** server-side, so a flat
 +10 years is wrong on more plans than it is right, and lands the date a day late.
 
-**Cap at the plan.** A grant cannot outlive the plan it sits on, and `validate_drafts` rejects
-the attempt — *"Grant expiration date of 09/10/2036 is after "2025 Unapproved Plan" expires on
-05/01/2035"* — one warning per row. A plan issued against late in its life is the normal way to
-hit this: a 2035-expiring plan with a 10-year term produces an over-run on every grant written
-after its tenth-to-last year. When the cap applies, tag the review `(capped — plan expires
+**Cap at the plan (option grants).** Carta checks only that the grant date is on or before the
+plan's `expiration_date`; it does not check the grant's expiration against it. The cap is this
+skill's own rule for option grants, so that no option grant outlives the plan it sits on. A plan
+issued against late in its life is the normal way to hit it: a 2035-expiring plan with a 10-year
+term caps every grant written after its tenth-to-last year. When the cap applies, tag the review `(capped — plan expires
 <date>)` instead of `(default — plan term)`, so the shortened term is visible rather than
 looking like an arithmetic slip. If `expiration_date` is absent, use `term_end` unchanged.
 
 `minus_one_day` is tri-state: `true` / `false` / **absent or `null`**, the last meaning the plan
 states no preference. Treat that case as the server does — apply the minus-one-day convention —
 and tag the review `(default — plan term)` either way, so the computed date is visible and
-correctable. If `expiration_years` itself is missing, fall back to 10 years and say so.
+correctable. If an option grant's plan has no `expiration_years`, fall back to 10 years and say
+so. An RSU, SAR or CBU row gets no cap and no 10-year fallback.
 
 ## so_type auto-fill rules
 
 Apply before review. Tag each as `(autofill — <so_type> rule)`. Override only on explicit user input.
+A US grant with no `so_type` in the files or the prompt is `ISO` for an Employee and `NSO`
+otherwise, as [option-grant-fields.md § Grant type](option-grant-fields.md#grant-type) says.
 
 | `so_type` | `currency` | `exemption` |
 |---|---|---|
@@ -366,7 +370,7 @@ never came back.
 | Gotcha | Detail |
 |---|---|
 | Stakeholder match vs. create | Without `stakeholder_id`, carta-web matches on (`name`, `email`). Match → issues to existing; no match → creates new. Include `stakeholder_id` to bypass dup detection entirely. |
-| Vesting required for grants | Unlike certs (opt-in), grants persist `vesting_template` server-side. "No vesting" accepted but atypical — warn. |
+| Vesting required for grants | Unlike certs, grants persist `vesting_template` server-side. "No vesting" accepted but atypical — warn. |
 | Exercise periods come from plan | Display only. Custom → Drafts UI. |
 | Document set is server-resolved | Send `document_set_id` only; server populates the 3 doc pks + attachments uuid. |
 | FMV gate (grants) | If `corporation.require_fmv() AND draft.from_plan` and no current FMV: server returns *"Fair market value is required"* with a link. Skill cannot update FMV — surface verbatim, route to UI. |

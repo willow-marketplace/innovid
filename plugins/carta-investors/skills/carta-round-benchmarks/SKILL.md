@@ -4,7 +4,7 @@ description: "Carta-wide market benchmarks for venture rounds: round size, pre- 
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.83.2</carta-plugin>
+<carta-plugin>carta-investors:7.95.1</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 

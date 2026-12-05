@@ -4,7 +4,7 @@ description: "Shows the organization's recent deal flow: deals added per month a
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.21.0</carta-plugin>
+<carta-plugin>carta-crm:1.21.2</carta-plugin>
 
 # Deal Flow Analytics
 

@@ -4,7 +4,7 @@ description: "Issue securities to people on your cap table: certificates, option
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.126.4</carta-plugin>
+<carta-plugin>carta-cap-table:6.127.12</carta-plugin>
 
 # Issue Securities
 
@@ -169,6 +169,8 @@ save, when the company has a live equity plan and a row has a plan signal (a ves
 Employee, Consultant or Advisor relationship, or a source that says "RSPA", "restricted stock" or
 "stock incentive plan"), ask about the rows with a signal, once, as
 [certificate-fields.md § Under an equity plan](references/certificate-fields.md#under-an-equity-plan) says.
+A document that says "RSPA", or "restricted stock" under a live plan, needs no question: those
+rows are an RSA.
 
 **A bare "N \<securities\>" is a quantity, not a headcount.** *"100 option grants"*, nobody
 named, no plural-**person** language → one recipient getting 100; only people-language

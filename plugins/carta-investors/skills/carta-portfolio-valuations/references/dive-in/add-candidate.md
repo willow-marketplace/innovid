@@ -105,6 +105,9 @@ include `companyValue` if Step 3 captured one.
 context — downstream references (set-approaches, gpc-analysis,
 allocation, finalize) need them. Do not mention these IDs to the user.
 
+Refresh the dashboard MCP App (`references/dashboard-view.md` **Refresh
+it after a change**).
+
 ## Step 5: Success Messaging
 
 Confirm the creation in plain language. Reference both the new candidate
@@ -113,8 +116,14 @@ name and the parent valuation so the user knows where it landed:
 > "Your **{candidate name}** is created on the **{project name}**
 > valuation."
 
-The create already refreshed the dashboard MCP App (SKILL.md **Refresh the
-page after a change**), so don't move the view.
+Step 4's refresh updated the dashboard MCP App, but a valuation page
+shows one version, so the user is still reading the sibling it was
+copied from. **When the view already has this valuation's page open,
+open the new candidate — don't ask**: `open_company` then
+`open_valuation` for that valuation, per SKILL.md **Page navigation →
+Which page to open → Keep the view on the valuation it is showing**,
+which holds the `get_open_page` check that decides it. Say nothing about
+the move; Step 6 confirms what was created.
 
 ## Step 6: Continue with the new candidate
 

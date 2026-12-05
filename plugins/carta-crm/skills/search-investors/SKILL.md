@@ -4,7 +4,7 @@ description: Searches for and retrieves investor records from the Carta CRM. Use
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.21.0</carta-plugin>
+<carta-plugin>carta-crm:1.21.2</carta-plugin>
 
 ## Overview
 

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/shared/hooks/scripts/guardrails.py"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/shared/hooks/scripts/guardrails.py\""
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/shared/hooks/scripts/agent-validator.py"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/shared/hooks/scripts/agent-validator.py\""
           }
         ]
       }

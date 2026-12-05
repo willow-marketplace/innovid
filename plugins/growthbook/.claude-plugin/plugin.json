@@ -1,8 +1,8 @@
 {
   "name": "growthbook",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "description": "Domain skills for the full GrowthBook feature flag, experimentation, and product analytics lifecycle.",
-  "updatedAt": "2026-12-03T00:02:20.373Z",
+  "updatedAt": "2026-12-05T00:01:47.053Z",
   "author": {
     "url": "https://growthbook.io",
     "name": "GrowthBook"

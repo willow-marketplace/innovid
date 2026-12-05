@@ -34,9 +34,12 @@ five bind too, because they govern building the rows and the payload.
    stop. Do not save a draft for it unless the user asks for one. Vesting terms that no company
    schedule matches are not a stop: create the schedule as
    [new-vesting-schedule.md](new-vesting-schedule.md) says.
-3. **No id sniffing.** Required values come from user input, the stakeholder roster this run
-   resolved against, or a documented default — never scraped from another grant or certificate.
-   If none of the three applies, ask via `AskUserQuestion`.
+3. **No id sniffing.** Required values come from the files or user input, the stakeholder
+   roster this run resolved against, a habit Carta computes (`issuance_defaults`, such as the
+   most used vesting schedule, and `draft_set_init.lastThresholds`, the last PIU's thresholds),
+   or a documented default. Never read other grants or certificates by hand to find a value.
+   If none applies, the value is an item in the card after the save
+   ([companion-surface.md § 6](companion-surface.md#6-ask-whats-missing-once)).
 4. **Pre-save assertion.** Before *any* `save_drafts` call, walk every row
    and confirm each `always` field (per [Row templates](#row-templates)) holds a non-null value.
    If one is missing, recover **before** the call, in order: (a) the row template's documented
@@ -83,22 +86,29 @@ The incidents behind these rules are in
   [payload-reference.md](payload-reference.md). Never quote a draft set's Carta name (such as
   `Drafts 2026-11-12 06:18`): say "the draft set".
 - **Explain jargon on first use** (Rule 144 date, Section 4(a)(2), INDIVIDUAL, legend). The
-  first time a question, a card item's `body` or a *What I drafted* line names a term of the
-  table below, add its sentence there. In *What I drafted*, the sentence goes at the end of the
-  line that names the term, and the line limit still holds.
+  first time a question, a card item's `body`, a *What I drafted* line, a stop or an after-issue
+  note names a term of the table below, add its sentence there. In *What I drafted*, the sentence
+  goes at the end of the line that names the term, and the line limit still holds. In chat, link
+  that mention to the term's help article, as `[409A](<article>)` in a template or an example. A
+  card's `body` gets no link. Outside the US, a 409A is the FMV: give the FMV sentence and no link.
 - **No raw ids or payload field names in customer-facing text — ever**
   ([SKILL.md hard rule 8](../SKILL.md#hard-rules)).
 
-| Term | Sentence |
-|---|---|
-| ISO and NSO (US companies only) | Employees can get ISOs, which can have tax benefits. Consultants, advisors and non-employee directors get NSOs. |
-| Cliff | Nothing vests before the cliff. |
-| RSA Purchased and Not purchased | Purchased: the holder paid, or got the shares for services. Not purchased: the holder pays later. The issue date stays empty until then. |
-| PIU threshold | The value on the issue date, per unit or for the whole company. The holder gets only the growth above it. |
-| PIU threshold type | Per unit: a value for each unit. Total company value: one value for the whole company. |
-| SAR | A SAR gives the holder the rise in share value above the base price, in cash or in shares. The holder pays nothing to exercise. |
-| CBU Dilutive | Yes: the units use shares from an equity plan or a share class. No: the units use no shares, for example cash-only units. |
-| CBU base value | The unit value on the grant date. The payout is the growth in value above it. |
+| Term | Sentence | Help article |
+|---|---|---|
+| ISO and NSO (US companies only) | Employees can get ISOs, which can have tax benefits. Consultants, advisors and non-employee directors get NSOs. | |
+| Cliff | Nothing vests before the cliff. | |
+| RSA Purchased and Not purchased | Purchased: the holder paid, or got the shares for services. Not purchased: the holder pays later. The issue date stays empty until then. | |
+| PIU threshold | The value on the issue date, per unit or for the whole company. The holder gets only the growth above it. | |
+| PIU threshold type | Per unit: a value for each unit. Total company value: one value for the whole company. | |
+| SAR | A SAR gives the holder the rise in share value above the base price, in cash or in shares. The holder pays nothing to exercise. | |
+| CBU Dilutive | Yes: the units use shares from an equity plan or a share class. No: the units use no shares, for example cash-only units. | |
+| CBU base value | The unit value on the grant date. The payout is the growth in value above it. | |
+| 409A (US companies only; elsewhere use FMV) | A 409A is an independent appraisal of the fair market value (FMV) of one common share. An exercise price below it can cause tax penalties. | https://support.carta.com/s/article/need-409a-valuation |
+| FMV (outside the US) | The FMV is the fair market value of one common share. The exercise price is usually the FMV on the grant date. | |
+| Equity plan and its pool (say units for PIUs and CBUs) | The plan your board approved to give equity awards. Its pool is the number of shares you can grant from it. | https://support.carta.com/s/article/setup-an-equity-plan |
+| Board consent | A board consent is a written approval that your directors sign, in place of a vote at a meeting. | https://support.carta.com/s/article/issuing-option-grants-through-board-consent |
+| 83(b) election (US companies only) | An 83(b) election lets the holder pay tax on the value at issue, not as it vests. | https://support.carta.com/s/article/form-83b-option-exercises |
 
 ---
 
@@ -316,8 +326,12 @@ says; this section owns what has to be true before the first save.
 mcp__carta__read_tool({"name": "cap_table__get__issuance_init", "arguments": {
   "corporation_id": <corporation_id>, "security_type": "<security_type>",
   "stakeholder_names": ["<each person the prompt named>"],
-  "include_bootstrap": true, "issue_date": "<YYYY-MM-DD the user named, else omit>"}})
+  "include_bootstrap": true, "issue_date": "<YYYY-MM-DD the user named, else omit>",
+  "include_instructions": false}})
 ```
+
+- **`include_instructions: false`** leaves out Carta's copy of the issuance run:
+  [companion-surface.md](companion-surface.md) is the run.
 
 - **`stakeholder_names`** resolves the people the prompt named alongside the reference data, in
   one round trip. They come back as the payload's `stakeholders` section, at `detail=full`,
@@ -348,7 +362,8 @@ standalone command, except `valuations_409a`, which is `{count, current_409a, hi
 - *Option grant* — `vesting_templates`, `acceleration_templates`, `document_sets`,
   `valuations_409a`, `international_valuations`, `option_plans`.
 - *Certificate* — `certificate_share_classes`, `legends`, `vesting_templates`,
-  `acceleration_templates` (cert vesting is opt-in but needs the same two lists once opted in).
+  `acceleration_templates` (a cert takes the company default schedule when one is set, else
+  vesting is opt-in; it needs the same two lists once it has a schedule).
 - *PIU* — `certificate_share_classes` (**read as the unit classes**: same endpoint and shape, so
   the section keeps that name and its fallback command), `option_plans`, `vesting_templates`,
   `acceleration_templates`, `document_sets`, `draft_set_init`. **No `legends`, no valuations** —
@@ -356,7 +371,7 @@ standalone command, except `valuations_409a`, which is `{count, current_409a, hi
   the fixed pair `Unit` / `Overall`. `draft_set_init` carries the issuer's `thresholdNoun`
   (`"hurdle"` on the growth-shares preset), `isLLC` and `lastThresholds`, the threshold of the
   newest PIU per unit class: the threshold type default and the value hint read it.
-- *Option grant, RSU, SAR, RSA, certificate* — also `issuance_defaults`, when Carta sends it:
+- *Option grant, RSU, SAR, CBU, RSA, PIU, certificate* — also `issuance_defaults`, when Carta sends it:
   `is_409a_required` (true only for option grants, RSUs and SARs), `latest_409a` (`price`
   `{amount, currency}`, `effective_date`, `is_stale`: expired or over 12 months old,
   `has_financing_after`: a priced round, SAFE or note after it; null when there is none or the
@@ -495,7 +510,7 @@ answers every field, and the run dies at `save_drafts` after that.
 available shares. For an expired plan, stop with its message, naming the plan and its date so
 the admin knows what to fix:
 
-> *"\<Company\>'s only equity plan, \<name\>, expired on \<MM/DD/YYYY\>. Carta can't issue an
+> *"\<Company\>'s only [equity plan](<article>), \<name\>, expired on \<MM/DD/YYYY\>. Carta can't issue an
 > option grant without a live plan — adopt a new one or extend that one in the Carta app, then
 > come back."*
 
@@ -528,13 +543,18 @@ When `issuance_defaults.is_409a_required` is true, check the 409A once per set, 
 first save, and say it in one line of *What I drafted*:
 
 - **Option grant or SAR**: `latest_409a.has_financing_after` true → *"A new financing came after
-  your 409A of <effective_date>. A grant priced from this 409A can cause tax penalties. Update
-  your 409A before you issue."* Else `is_stale` true → *"Your 409A of <effective_date> is more
+  your [409A](<article>) of <effective_date>. A grant priced from this 409A can cause tax penalties. Update
+  your 409A before you issue."* Else `is_stale` true → *"Your [409A](<article>) of <effective_date> is more
   than 12 months old or expired. A grant priced from this 409A can cause tax penalties. Update
   your 409A before you issue."* A price below the 409A needs no line here: the save's check
-  warns, and § 6 asks it.
-- **RSU**: an RSU has no price, so only a missing 409A matters, never its age. `latest_409a`
-  null → *"I can't find a 409A in Carta for <grant date>. An RSU needs one on its grant date."*,
+  warns, and § 6 asks it. When the 409A expired, say only the line of
+  [§ Option grant: resolve the FMV](#option-grant-resolve-the-fmv-and-the-jurisdiction) step 4.
+- **RSU**: an RSU has no price, so only a 409A on its grant date matters, never its age. An
+  expired 409A counts as no 409A: `latest_409a` is not null, and the save's check gives *"There is
+  no fair market value on file for share class …"* on the issue date. Say *"Your
+  [409A](<article>) of <effective_date> expired."* and make the 409A offer for it, not an item.
+  `latest_409a` null → *"I can't find a [409A](<article>) in Carta for <grant date>. An RSU needs
+  one on its grant date."*,
   and ask whether the company has one. Only when the user says it has none, make the 409A offer
   [mutate-recovery.md § Fix it in this chat](mutate-recovery.md#fix-it-in-this-chat) gives: a
   null can also mean the user may not see valuations.
@@ -570,8 +590,11 @@ Read `international_valuations.active` — already filtered to live valuations s
    **AMV** (actual market value, discounted for restrictions) and a **UMV** (unrestricted market
    value); nothing in the payload says which a grant is priced from, and the difference changes
    the holder's tax position. Put both to the admin as one item and use their answer.
-4. **`active` is empty but `history` isn't** → say when cover ended (the lapsed
-   `expiration_date`) rather than just "none on file", and ask for the price.
+4. **`active` is empty but `history` isn't** → the valuation expired. A company whose resolved
+   jurisdiction is `US` with no EMI, CSOP or share-price signal: say *"Your [409A](<article>)
+   expired on <expiration_date>."*, ask no price (a grant needs a 409A on its grant date), and make the
+   409A offer in [mutate-recovery.md § Fix it in this chat](mutate-recovery.md#fix-it-in-this-chat).
+   Any other company: say when cover ended, and ask for the price.
 5. **`active` and `history` are both empty** → this is `valuation.no_active_fmv`: ask no price.
    Give the link or the 409A offer that [Blockers](#blockers--act-on-them-first) names for it.
 
@@ -647,7 +670,8 @@ against the `issuance_init` payload's `stakeholders` section, which carries `ful
 
 **Precedence for the two fields the files or prompt can also supply:** a non-empty
 `relationship` stamps `issue_date_relationship`, and `stakeholder_kind` (defaulting to
-`INDIVIDUAL`) stamps itself — but **only when the lookup found no match**. For an existing
+`INDIVIDUAL`, or `ORGANIZATION` for an entity as
+[companion-surface.md § 5](companion-surface.md#5-build-the-draft-set) step 1 says) stamps itself — but **only when the lookup found no match**. For an existing
 stakeholder the cap-table record always wins.
 
 Dropping any of `email`, `issue_date_relationship`, `stakeholder_kind`, or `stakeholder_id`
@@ -705,7 +729,7 @@ Loading a set by id or name, of any of the nine types, and entering the run on i
 The picklist source, default posture and what gets stamped for each field that picks among the
 company's records. Each one the files and prompt leave open is an item in the one ask
 ([companion-surface.md § 6](companion-surface.md#6-ask-whats-missing-once)), never a question of
-its own, except the option-grant schedule below.
+its own, except the default schedule below.
 
 ### Vesting resolution
 
@@ -717,11 +741,12 @@ match: it completes the terms, matches them, or creates the schedule that none m
 
 | Flow | Default posture | "No vesting" |
 |---|---|---|
-| Certificate | Opt-in (only if the user volunteers) | Normal |
-| PIU | Opt-in (only if the user volunteers) | Normal |
+| Certificate | The default below, else opt-in | Normal |
+| PIU | The default below, else opt-in | Normal |
 | Option grant | Required server-side | Accepted, but warn — atypical |
+| RSA, RSU, SAR, CBU | The default below, else an item in the ask | Normal |
 
-On an option grant whose `issuance_defaults.default_vesting_template` is set, that template is the
+When `issuance_defaults.default_vesting_template` is set, that template is the
 pick when no file or the prompt gives a schedule, as
 [companion-surface.md § 5](companion-surface.md#5-build-the-draft-set) step 1 says; it is not an
 item in the ask.

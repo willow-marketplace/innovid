@@ -25,7 +25,7 @@ Invoke the `sonar-integrate` skill when another skill surfaces a failure that po
 - "Find security vulnerabilities in this repo" or "Check this repo's code quality", when it is not linked to a SonarQube project yet
 - "Add the other projects of this monorepo to SonarQube"
 
-**What to do:** Invoke the `sonar-onboard` skill end-to-end. It runs `sonar init` to login, select the organization, link, import or create the project, and report its analysis results. It offers `sonar-integrate` at the end. Use `sonar-integrate` directly only to wire the agent itself (hooks, MCP Server).
+**What to do:** Invoke the `sonar-onboard` skill end-to-end. It runs `sonar init` to login, select the organization, link an existing SonarQube project or import the repository into SonarQube as a new project, and report its analysis results. It offers `sonar-integrate` at the end. Use `sonar-integrate` directly only to wire the agent itself (hooks, MCP Server).
 
 ### Finding Projects
 **Example user requests:**
@@ -74,6 +74,16 @@ Use the `vortex` toolset for advanced analysis. The `analysis` toolset is requir
 - "Show duplication blocks in `src/auth/login.py`"
 
 **What to do:** Invoke the `sonar-duplication` skill end-to-end for the duplicated-files list and per-file duplication blocks.
+
+### Architecture
+**Example user requests:**
+- "Show the current architecture of this project"
+- "List architecture deviations and smells"
+- "Allow `ui` to depend on `domain`"
+
+**What to do:** Invoke the `sonar-architecture` skill. Use the advertised SonarQube MCP tools or a
+compatible CLI. Preview every write and apply only after confirmation. Writes require
+Administer Architecture permission.
 
 ### Dependency Risks (SCA)
 **Example user requests:**

@@ -34,16 +34,21 @@ lists. A firm's whole portfolio stays inside the view.
 
 ## Open a page in it
 
-Open a page in it only when the user directly asks to see it: SKILL.md
-**Page navigation → Which page to open** says which. Never move it unasked. Without the
+Open a page in it only when the user directly asks to see it, or to keep it on the
+valuation it is already showing: SKILL.md
+**Page navigation → Which page to open** says which, and names that one exception.
+Never move it unasked otherwise. Without the
 dashboard's widget id, open nothing (SKILL.md **Page navigation → App tools need the widget id**). Call these app tools through `call_widget_tool` with the dashboard's widget
 id:
 
 - **A company** — the user asks to see a specific company: call `open_company` with
   `company` set to its `companyId` (`references/deep-link.md` **The ids the MCP App takes**). Use the company's
   name only when `companyId` isn't known yet.
-- **A valuation** — the user asks to see a specific valuation, or says yes to the offer to open
-  the updated valuation (SKILL.md **Writes**): call `open_company`
+- **A valuation** — the user asks to see a specific valuation, says yes to the offer to open
+  the updated valuation (SKILL.md **Writes**), or a new version of the valuation the view
+  already shows has just been created (SKILL.md **Page navigation → Which page to open →
+  Keep the view on the valuation it is showing**, the exception above, where a
+  `get_open_page` read decides it and the user is not asked): call `open_company`
   for its company first, then `open_valuation` with `valuation` set to its `valuation_id`.
   `open_valuation` only finds valuations of the company that is open, so make both calls, in
   that order, even when the company might already be open.
@@ -55,7 +60,9 @@ id:
 
 Make the calls silently, before the reply. A result that names several matches or none means
 the id or name didn't match: if you passed a name, resolve the company's `companyId` and call
-once more. Otherwise, or if a call fails, don't retry and don't mention it. Moving the view
+once more. Otherwise don't retry. A call that fails or never answers retires the widget id for
+the session (SKILL.md **Page navigation → App tools need the widget id**), so nothing moves the
+view after it. Moving the view
 changes nothing in Carta, so these calls never need a refresh.
 
 ## Refresh it after a change
@@ -87,8 +94,10 @@ It refreshes whichever page the user has open in the view, so don't open another
   or Backsolve run, or a Niagara poll that never reaches `SUCCESS` changed nothing and needs no refresh.
 - Call it silently, and say nothing about its result: an answer that the page is still loading
   or already refreshing means the page will show the change anyway.
-- One call per successful write or finished `compute:*` run. If the call fails, don't retry,
-  don't reopen the MCP App and don't mention it.
+- One call per successful write or finished `compute:*` run. If the call fails, don't retry and
+  don't reopen the MCP App: the first failure retires the widget id for the session and the user
+  is told once, there (SKILL.md **Page navigation → App tools need the widget id**). No later
+  write in the session calls this again.
 - **A write made before the session held the widget id** (the turn that opened the dashboard) is
   the one exception to "straight after": once `list_widget_tools` returns the id, make the first
   `call_widget_tool` one `refresh_page` (SKILL.md **Page navigation → App tools need the widget id**). With no widget tools at all, there is

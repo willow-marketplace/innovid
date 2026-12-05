@@ -4,7 +4,7 @@ description: "Answers questions about a fund's closing in the Carta CRM: whether
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.21.0</carta-plugin>
+<carta-plugin>carta-crm:1.21.2</carta-plugin>
 
 ## Overview
 

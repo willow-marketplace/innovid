@@ -4,7 +4,7 @@ description: 'Get started: see what Claude can do with your cap table. Use when 
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.126.4</carta-plugin>
+<carta-plugin>carta-cap-table:6.127.12</carta-plugin>
 
 # Carta start
 
@@ -26,7 +26,7 @@ Call `skill_checkpoint` with `skill_name="carta-cap-table:carta-start"` and
 
 For "get started", first read `${CLAUDE_PLUGIN_ROOT}/references/gate-has-artifact-tool.md`
 (the plugin's own `references/`, not this skill's) by that exact path; do not search for
-it. Use it only to decide the path: never show its failure message here.
+it. Use it only to decide the path.
 
 | The user asks to | Do |
 |---|---|

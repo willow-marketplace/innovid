@@ -120,11 +120,9 @@ recommend the installer. Details in Step 6.
 ### Installer
 
 On a minimal Linux image, install the prerequisites before anything else. The
-installer does not install them:
-
-```bash
-apt-get update && apt-get install -y curl ca-certificates libaio1t64 libnuma1
-```
+installer does not install them. On Debian and Ubuntu, install the packages
+`curl`, `ca-certificates`, `libaio1t64`, and `libnuma1` with the system
+package manager.
 
 `curl` and `ca-certificates` are needed to download the installer and the
 server. `libaio1t64` and `libnuma1` are needed by the prebuilt `mysqld`
@@ -146,13 +144,10 @@ Re-run it from an interactive shell, or run non-interactively with:
 ```
 
 So always set both `VSQL_CODEBASE` and `INSTALL_METHOD` yourself. Setting only
-`INSTALL_METHOD` still aborts, at the codebase prompt. Download the installer
-to a file, then run that file:
-
-```bash
-curl -fsSL https://install.villagesql.com -o /tmp/vsql-install.sh
-VSQL_CODEBASE=mysql-8.4 INSTALL_METHOD=prebuilt bash /tmp/vsql-install.sh
-```
+`INSTALL_METHOD` still aborts, at the codebase prompt. Get the install command
+from the "Option A: Shell Script" section of
+<https://villagesql.com/docs/en/8.4/stable/install-server>. Use the command
+for runs with no terminal, which sets both variables.
 
 Use `VSQL_CODEBASE=mysql-8.4` unless told otherwise.
 
@@ -215,12 +210,11 @@ same care.
 
 ### Docker
 
-```bash
-docker run -d --name "$VSQL_CONTAINER" \
-  -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
-  -p 3306:3306 \
-  villagesql/server:latest
-```
+Start the container as the "Option B: Docker" section of
+<https://villagesql.com/docs/en/8.4/stable/install-server> shows, with two
+settings of your own: the container name `"$VSQL_CONTAINER"`, and
+`MYSQL_ALLOW_EMPTY_PASSWORD=yes` in place of any root password setting, so
+that the client calls in this skill need no password.
 
 The image is roughly 1.5GB and the first run pulls it. `latest` is the
 current MySQL 8.4 release. For MySQL 9.7 or Percona Server 8.4, use the
@@ -251,12 +245,8 @@ ERROR 1045 (28000): Access denied for user 'root'@'localhost' (using password: N
 
 Add `-p<password>` to every client call, as in the Conventions section.
 
-To pass server flags, append `mysqld` and the flags after the image name:
-
-```bash
-docker run -d --name "$VSQL_CONTAINER" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
-  villagesql/server:latest mysqld --vsql_allow_preview_extensions=ON
-```
+To pass server flags, append `mysqld` and the flags after the image name,
+for example `villagesql/server:latest mysqld --vsql_allow_preview_extensions=ON`.
 
 The `mysql` client lives inside the image, so with no published port
 `docker exec` is the only access path.
@@ -268,8 +258,12 @@ extension — extensions need the SDK that the server build produces.
 
 ## Step 3 — Start the server
 
-For an installer or source install, use the command `credentials.txt` prints
-for this machine rather than composing one. It looks like this:
+The installer starts the server before it exits. Right after an install, run
+the Step 0 check; if `mysqld` is running, skip to Step 4. A second start on
+the same data directory fails after about 100 seconds of lock retries.
+
+To start it later, for an installer or source install, use the command
+`credentials.txt` prints for this machine rather than composing one. It looks like this:
 
 ```bash
 <build-dir>/bin/mysqld --datadir=<data-dir> --socket=<socket> \
@@ -523,7 +517,7 @@ which exists for exactly this question.
 |---|---|
 | Installer aborts saying it requires a terminal | Expected under any agent, CI job, or `docker exec`. Set both `VSQL_CODEBASE=mysql-8.4` and `INSTALL_METHOD=prebuilt` (or `source`/`docker`). |
 | `✓ Installation Complete!` but the server will not start | The banner can print over a failed initialization. Check `~/.villagesql/data` for InnoDB files; install `libaio1t64` and `libnuma1` and re-initialize. |
-| `error while loading shared libraries: libaio.so.1t64` or `libnuma.so.1` | Missing OS packages the installer neither checks nor installs. `apt-get install -y libaio1t64 libnuma1`. |
+| `error while loading shared libraries: libaio.so.1t64` or `libnuma.so.1` | Missing OS packages the installer neither checks nor installs. Install `libaio1t64` and `libnuma1` with the system package manager. |
 | `Fatal error: Please read "Security" section ... run mysqld as root` | Running as root without `--user=root`. |
 | Server will not start, port in use | Something else holds the port. Find it with `lsof -nP -iTCP:3306 -sTCP:LISTEN` (macOS) or `ss -ltnp` (Linux); stop it or pick another port. |
 | mysqld aborts complaining about the data directory | `--datadir=~/...` passed a literal `~`. Use `$HOME` or an absolute path. |

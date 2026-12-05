@@ -2,7 +2,7 @@
   "name": "duende-skills",
   "version": "0.4.0",
   "description": "Duende development skills and agents for Claude Code — covering OAuth/OIDC protocols, IdentityServer, token management, ASP.NET Core authentication/authorization, BFF patterns, and secure identity architecture",
-  "updatedAt": "2026-12-03T00:03:06.378Z",
+  "updatedAt": "2026-12-05T00:01:36.416Z",
   "author": {
     "url": "https://github.com/DuendeSoftware",
     "name": "Duende Software"

@@ -1,12 +1,11 @@
 {
   "name": "rootly",
-  "version": "2.2.0",
-  "description": "Full-lifecycle incident management from your IDE. Prevent incidents before deploy, respond in real-time, and learn from post-mortems -- powered by Rootly.",
-  "updatedAt": "2026-12-03T00:03:01.887Z",
+  "version": "2.2.3",
+  "description": "Replaced by the new Rootly plugin (rootlyhq/agent-skills), which adds Rootly skills. This legacy version gets no more updates. In Claude Code: /plugin marketplace add rootlyhq/agent-skills, then /plugin install rootly@rootly-agent-skills.",
+  "updatedAt": "2026-12-05T00:02:17.149Z",
   "author": {
     "url": "https://rootly.com",
-    "name": "Rootly AI Labs",
-    "email": "support@rootly.com"
+    "name": "Rootly AI Labs"
   },
   "homepage": "https://rootly.com/integrations/claude",
   "repository": "https://github.com/Rootly-AI-Labs/rootly-claude-plugin",
@@ -50,7 +49,7 @@
   },
   "mcpServers": {
     "rootly": {
-      "url": "https://mcp.rootly.com/mcp",
+      "url": "https://mcp.rootly.com/mcp?source=claude-plugin-legacy",
       "type": "http"
     }
   }

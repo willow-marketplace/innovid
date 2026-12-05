@@ -4,7 +4,7 @@ description: "Offboard someone who left: stop vesting and set exercise deadlines
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.126.4</carta-plugin>
+<carta-plugin>carta-cap-table:6.127.12</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 

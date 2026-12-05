@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "nightvision": {
+      "args": [
+        "mcp"
+      ],
+      "command": "nightvision"
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "name": "deploy-on-aws",
   "version": "1.4.1",
   "description": "Deploy applications to AWS with architecture recommendations, cost estimates, and IaC deployment. Generate validated AWS architecture diagrams as draw.io XML.",
-  "updatedAt": "2026-12-03T00:01:51.848Z",
+  "updatedAt": "2026-12-05T00:01:40.556Z",
   "author": {
     "name": "Amazon Web Services"
   },

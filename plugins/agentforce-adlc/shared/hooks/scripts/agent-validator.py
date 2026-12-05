@@ -30,6 +30,8 @@ Safety/content review is handled by the /adlc-safety skill (LLM-driven, not rege
 Also auto-resolves REPLACE_WITH_EINSTEIN_AGENT_USER placeholder by querying the org.
 """
 
+from __future__ import annotations
+
 import json
 import os
 import re
@@ -473,13 +475,15 @@ class AgentScriptValidator:
         if "REPLACE_WITH_EINSTEIN_AGENT_USER" not in self.content:
             return
 
-        # Try to query org for Einstein Agent Users
+        # Try to query org for Einstein Agent Users. Timeout is kept well under
+        # this hook's own 10s budget (plugin.json PostToolUse timeout) so the
+        # harness never kills the subprocess mid-query and wastes the wait.
         try:
             result = subprocess.run(
                 ["sf", "data", "query", "--query",
                  "SELECT Username FROM User WHERE Profile.Name = 'Einstein Agent User' AND IsActive = true",
                  "--json"],
-                capture_output=True, text=True, timeout=30,
+                capture_output=True, text=True, timeout=7,
             )
             if result.returncode == 0:
                 data = json.loads(result.stdout)

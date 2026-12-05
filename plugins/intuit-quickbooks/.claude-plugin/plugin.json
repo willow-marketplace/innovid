@@ -1,8 +1,8 @@
 {
   "name": "intuit-quickbooks",
-  "version": "0.1.0",
+  "version": "0.2.2",
   "description": "QuickBooks business insights and actions for Claude: financial health briefings, industry benchmarking, invoicing, payroll, and lending.",
-  "updatedAt": "2026-12-03T00:03:01.359Z",
+  "updatedAt": "2026-12-05T00:02:17.102Z",
   "author": {
     "name": "Intuit QuickBooks"
   },
@@ -21,5 +21,12 @@
     "cash flow"
   ],
   "displayName": "Intuit QuickBooks",
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "mcpServers": {
+    "quickbooks": {
+      "url": "https://ai-inc.quickbooks.intuit.com/v1/mcp",
+      "type": "http",
+      "description": "Intuit QuickBooks connects Claude to QuickBooks Online to manage the ledger end to end: categorize, match, and post transactions, reconcile accounts, send invoices, record payments, and run accurate reports that surface insights on cash flow and profitability."
+    }
+  }
 }

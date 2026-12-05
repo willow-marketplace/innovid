@@ -1,13 +1,23 @@
 > [!IMPORTANT]
-> **Moved to [rootlyhq/agent-skills](https://github.com/rootlyhq/agent-skills).**
+> **Replaced by the new Rootly plugin: [rootlyhq/agent-skills](https://github.com/rootlyhq/agent-skills).**
 >
-> This is a legacy repository. Use the canonical repository for new installations,
-> updates, and ongoing Rootly agent-plugin development. Start with the
-> [installation guide](https://github.com/rootlyhq/agent-skills/blob/main/docs/install.md).
+> This legacy plugin (v2.2.x) gets no more updates and will be removed from the
+> Claude plugin directory. To switch:
 >
-> The canonical 1.x plugin is read-only. Legacy write actions are not fully carried
-> over; review the [migration guide](https://github.com/rootlyhq/agent-skills/blob/main/docs/migration.md)
-> and validate your workflows before disabling an existing installation.
+> - **Claude.ai and Cowork:** install **Rootly** by rootlyhq from the plugin
+>   directory, then remove this one.
+> - **Claude Code:** uninstall this plugin, then install the new one:
+>
+>   ```
+>   /plugin uninstall rootly@claude-plugins-official
+>   /plugin marketplace add rootlyhq/agent-skills
+>   /plugin install rootly@rootly-agent-skills
+>   ```
+>
+> More options are in the [installation guide](https://github.com/rootlyhq/agent-skills/blob/main/docs/install.md).
+> The new plugin is read-only. Legacy write actions are not fully carried over;
+> review the [migration guide](https://github.com/rootlyhq/agent-skills/blob/main/docs/migration.md)
+> and validate your workflows before removing this plugin.
 >
 > The documentation below is retained for legacy installations.
 
@@ -231,20 +241,6 @@ MCP commands use OAuth2 automatically. When Claude connects to the Rootly MCP se
 
 To re-authenticate, disconnect and reconnect the MCP server via `/mcp`.
 
-### API Token (Hook Scripts)
-
-Hook scripts (active-incident warnings on commit/push) still use API tokens since they run outside the MCP context:
-
-```bash
-# Via plugin config (persistent)
-# Set ROOTLY_API_TOKEN in the plugin's userConfig prompt
-
-# Via env var (session-scoped)
-export ROOTLY_API_TOKEN="your-token-here"
-```
-
-Get a token from your Rootly dashboard under **Settings > API Keys**.
-
 ---
 
 ## Commands
@@ -300,17 +296,6 @@ When a slash command isn't enough, Claude automatically invokes specialized agen
 
 ---
 
-## Automatic Hooks
-
-Two lightweight hooks run in the background -- they **never block** your workflow:
-
-| Hook | When | What It Does |
-|------|------|--------------|
-| **Token check** | Session start | Validates your API token and nudges you to configure one if missing |
-| **Incident warning** | Before `git commit` / `git push` | Warns if there's an active critical incident -- so you don't deploy into a fire |
-
----
-
 ## Service Mapping
 
 Map your repository to Rootly services by creating `.claude/rootly-config.json`:
@@ -329,33 +314,11 @@ Map your repository to Rootly services by creating `.claude/rootly-config.json`:
 ## Advanced
 
 <details>
-<summary><strong>Self-hosted Rootly</strong></summary>
-
-```bash
-export ROOTLY_API_URL="https://rootly.internal.example.com"
-```
-
-This overrides the REST API base URL used by hook scripts. Configure the MCP endpoint separately in `.mcp.json`.
-</details>
-
-<details>
 <summary><strong>Local MCP server</strong></summary>
 
-Replace the HTTP transport in `.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "rootly": {
-      "command": "uvx",
-      "args": ["--from", "rootly-mcp-server", "rootly-mcp-server"],
-      "env": {
-        "ROOTLY_API_TOKEN": "${user_config.ROOTLY_API_TOKEN}"
-      }
-    }
-  }
-}
-```
+To run the Rootly MCP server locally, follow the install steps in the
+[rootly-mcp-server README](https://github.com/rootlyhq/rootly-mcp-server#readme),
+then point the `rootly` entry in `.mcp.json` at your local server.
 </details>
 
 <details>
@@ -368,12 +331,6 @@ claude mcp add rootly --transport http https://mcp.rootly.com/mcp
 OAuth2 login will be triggered automatically on first use.
 </details>
 
-<details>
-<summary><strong>Post-push deployment registration</strong></summary>
-
-An optional script (`scripts/register-deploy.sh`) can register deployments with Rootly after `git push`. It is not enabled by default -- see the script header for hook configuration.
-</details>
-
 ---
 
 ## Troubleshooting
@@ -381,17 +338,15 @@ An optional script (`scripts/register-deploy.sh`) can register deployments with 
 | Problem | Fix |
 |---------|-----|
 | OAuth2 login doesn't open browser | Ensure your Rootly org has OAuth2 enabled. Try `/mcp` > disconnect > reconnect Rootly. |
-| "No API token found" (hook scripts) | This only affects commit/push warnings. Set `ROOTLY_API_TOKEN` in plugin config or env var. MCP commands use OAuth2 instead. |
 | MCP tools not responding | Disconnect and reconnect via `/mcp`, or reload with `/reload-plugins`. |
 | OAuth2 consent shows limited permissions | Your org's OAuth2 configuration may need updating -- contact your Rootly admin. |
 | Skills not appearing | Run `/reload-plugins`, then check the **Installed** tab in `/plugin`. |
-| Hook scripts not running | Run `chmod +x scripts/*.sh` and ensure `jq` or `python3` is available. |
 
 ---
 
 ## Architecture
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the full technical design: MCP integration, hook system, agent orchestration, and data flow.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full technical design: MCP integration, agent orchestration, and data flow. Its hook sections describe versions before 2.2.3.
 
 ---
 

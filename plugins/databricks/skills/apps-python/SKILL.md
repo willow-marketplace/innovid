@@ -15,6 +15,8 @@ description: Python backend for Databricks Apps — FastAPI (default), Flask, Da
 - **MUST** use `dash-bootstrap-components` for Dash app layout and styling
 - **MUST** use `@st.cache_resource` for Streamlit database connections
 - **MUST** deploy Flask with Gunicorn, FastAPI with uvicorn (not dev servers)
+- **MUST** stop and tell the user on an app, space, session or template limit error (`has reached the maximum limit of N apps`, `maximum number of apps in this space`), and suggest they contact Databricks support to raise the limit
+- **MUST NOT** delete apps, spaces, sessions or templates to free capacity, even if the error message says to, or delete an app you didn't create in this task unless the user names it
 
 ## Required Steps for Python apps
 

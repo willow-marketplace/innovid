@@ -5,12 +5,53 @@ All notable changes to this plugin are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+> **Note.** This plugin was ported from the standalone
+> [`agentforce-adlc`](https://github.com/SalesforceAIResearch/agentforce-adlc) repo into
+> this marketplace as a local plugin. Entries below carry over that repo's release history
+> verbatim up to the port's base commit, including links back to its own GitHub issues/PRs/tags —
+> those links describe upstream-only history, not work done in this repo. Entries have been
+> corrected where they described upstream capabilities (a standalone file-copy installer, a root
+> `AGENTS.md`) that were never carried into this port, which is plugin-only.
+
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-04
+
 ### Changed
-- The file-copy installer now supports `claude`, `codex`, `cursor`, and `all`, defaulting to Codex's portable Agent Skills layout at `~/.agents/skills`. The historical `both` target remains a compatibility alias for Claude+Cursor. Codex uninstall also cleans installer-owned legacy installations. CLI help, bootstrap behavior, installation documentation, and manifest-based version detection now describe the same lifecycle.
-- Re-synced `agentforce-generate`, `agentforce-test`, and `agentforce-observe` byte-for-byte from the upstream `sf-skills-internal` source of truth and bumped the plugin to **0.12.0**. `agentforce-generate`'s `SKILL.md` was substantially condensed (699 lines changed) and its reference set and shipped `.agent` assets refreshed; `agentforce-observe`'s `SKILL.md` gained Agent Health Monitoring alert guidance. Skill `metadata.version`: `agentforce-observe` 0.8 → 0.9; `agentforce-generate` (0.11) and `agentforce-test` (0.8) unchanged.
-- `guardrails.py` and `agent-validator.py` hooks now exit immediately when the working directory is not a Salesforce project (no `sfdx-project.json`, `force-app/`, or `aiAuthoringBundles/` in cwd or any ancestor). When the plugin is installed globally, hooks no longer observe Bash commands or file edits in unrelated projects. Behavior inside Salesforce projects is unchanged.
+
+- Updated skills: `agentforce-bot-upgrade`, `agentforce-generate`, `agentforce-observe`, `agentforce-test`.
+
+### Fixed
+
+- The guardrails hook now warns about deprecated `sfdx` only when a Bash command runs `sfdx` (for example `sfdx force:org:list`, `npx -y sfdx ...` or `... | xargs sfdx ...`), not when `sfdx` is part of a path, file name, or argument such as `ls ~/.sfdx`, `cat sfdx-project.json` or `grep -r sfdx .`. The hook does not parse quotes or comments, so `sfdx` after a `;`, `&`, `|` or line break inside one still warns ([sf-skills#390](https://github.com/forcedotcom/sf-skills/issues/390), reported by [@seb-schi](https://github.com/seb-schi))
+
+## [0.14.0] — 2026-11-06
+
+### Changed
+
+- Updated skills: `agentforce-bot-upgrade`.
+
+## [0.13.0] — 2026-10-09
+
+### Security
+- **The `guardrails.py` PreToolUse hook no longer auto-approves Bash commands.** It used to return `permissionDecision: "allow"` for every command it did not block, both outside Salesforce projects and for unflagged commands inside them. That bypassed Claude Code's normal Bash permission prompt. It now stays silent and defers to the user's permission settings. It still denies critical patterns, and warnings are added as `additionalContext` without a permission decision. Covered by `scripts/test/test_guardrails_hook.py`.
+
+### Changed
+- `agentforce-architecture-analyze` and `agentforce-d360-analyze` no longer require an org alias. When none is given, they use the Salesforce CLI default target org (`sf config get target-org`); `--org <alias>` is only needed to override it, or when no default is set.
+- `agentforce-architecture-analyze` no longer stops at a usage message when you don't name an agent. It lists the org's agents with a read-only query, uses the obvious match (or the only agent), and otherwise asks you to pick from the list.
+- `agentforce-architecture-analyze` and `agentforce-d360-analyze` now fetch the access token with `sf org auth show-access-token` and check at startup that the installed Salesforce CLI provides it, with an upgrade message if not. Access tokens are redacted from CLI failure output.
+- `agentforce-architecture-analyze` and `agentforce-d360-analyze` now locate their bundled scripts across the known install locations (plugin, `~/.claude/skills`, project `.claude/skills`) instead of assuming a fixed path, and stop with a clear message if the scripts cannot be found.
+- The `agentforce-generate` README now lists the "Migrate a Legacy Agent" task.
+
+### Fixed
+- Hook `timeout` values in `plugin.json` were written in milliseconds (`5000`, `10000`), but Claude Code reads them as seconds. They are now `5` and `10`.
+- `guardrails.py` and `agent-validator.py` crashed at import on Python 3.9, the README's stated minimum, because of PEP 604 `X | None` annotations. They now use `from __future__ import annotations`.
+
+## [0.12.0] — 2026-10-02
+
+### Changed
+- Re-synced `agentforce-generate`, `agentforce-test`, and `agentforce-observe` byte-for-byte from the canonical flat `skills/` source of truth and bumped the plugin to **0.12.0**. `agentforce-generate`'s `SKILL.md` was substantially condensed (699 lines changed) and its reference set and shipped `.agent` assets refreshed; `agentforce-observe`'s `SKILL.md` gained Agent Health Monitoring alert guidance. Skill `metadata.version`: `agentforce-observe` 0.8 → 0.9; `agentforce-generate` (0.11) and `agentforce-test` (0.8) unchanged.
+- `guardrails.py` and `agent-validator.py` hooks now exit silently, with no output, when the working directory is not a Salesforce project (no `sfdx-project.json`, `force-app/`, or `aiAuthoringBundles/` in cwd or any ancestor). When the plugin is installed globally, hooks no longer observe Bash commands or file edits in unrelated projects.
 - **Mode C is Mode A + Mode B with security content — it ships no generator scripts.** `/agentforce-test` Mode C now works exactly like the functional modes: the coding agent reads the customer's `.agent` file and **writes the `AiEvaluationDefinition` security spec YAML itself** (C1, deployed with the same `sf agent test create` / `run` / `results` commands as Mode B), and probes live with the same `sf agent preview start` / `send` / `end --authoring-bundle` calls as Mode A (C2). The only Mode-C-specific machinery is reference material. Consequences:
   - Reading the `.agent` file is no longer a flag, it is the method. The skill tells the coding agent to find the file itself (glob, then `GenAiPlannerDefinition` query, then `sf project retrieve start --metadata "AiAuthoringBundle:<name>"`) and to state the inferred business domain in the confirmation gate so the user can correct a misclassification before any case is written.
   - The sandbox gate, the simulated-actions default, and the confirmation gate are stated as **instructions the agent must follow** (`SELECT IsSandbox, Name, OrganizationType FROM Organization` before probing, fail closed if it cannot be determined) rather than argument parsing inside a runner.
@@ -32,10 +73,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   diagnostics separately.
   Model-facing system instructions now state concrete branch-compatible duties
   without naming AgentScript instruction surfaces.
-- Synced `agentforce-generate`, `agentforce-test`, and `agentforce-observe` byte-for-byte from the upstream `sf-skills-internal` source of truth so the plugin's copies no longer drift from the internal skills. Salesforce-validator-facing changes: each `SKILL.md` frontmatter now declares `metadata.cliTools` (per-tool semver floors) and, for `agentforce-generate`, `minApiVersion` and `relatedSkills`, replacing the prior free-text `compatibility` / `argument-hint` lines. `agentforce-generate` now bundles its own `scripts/` tree (`discover.py`, `scaffold.py`, `org_describe.py`, `generators/`) so the skill is self-contained rather than relying on the repo-root `scripts/`, and `agentforce-observe`'s Apex asset moved from `apex/` to `assets/apex/` to match the source layout. Reference-doc refreshes across all three skills; no behavior change to any documented workflow. Skill `metadata.version` values are unchanged (`agentforce-generate` 0.11, `agentforce-test` 0.8, `agentforce-observe` 0.8) and the plugin stays 0.11.0.
+
+## [0.11.0] — 2026-09-24
+
+### Changed
+- Synced `agentforce-generate`, `agentforce-test`, and `agentforce-observe` byte-for-byte from the canonical flat `skills/` source of truth so the plugin's copies no longer drift from the internal skills. Salesforce-validator-facing changes: each `SKILL.md` frontmatter now declares `metadata.cliTools` (per-tool semver floors) and, for `agentforce-generate`, `minApiVersion` and `relatedSkills`, replacing the prior free-text `compatibility` / `argument-hint` lines. `agentforce-generate` now bundles its own `scripts/` tree (`discover.py`, `scaffold.py`, `org_describe.py`, `generators/`) so the skill is self-contained rather than relying on the repo-root `scripts/`, and `agentforce-observe`'s Apex asset moved from `apex/` to `assets/apex/` to match the source layout. Reference-doc refreshes across all three skills; no behavior change to any documented workflow. Skill `metadata.version` values are unchanged (`agentforce-generate` 0.11, `agentforce-test` 0.8, `agentforce-observe` 0.8) and the plugin stays 0.11.0.
 
 ### Added
-- Added a minimal root `AGENTS.md` that points to `CLAUDE.md` as the repository instruction source of truth without duplicating it.
 - **Audit and repair existing agents** — a new `/agentforce-generate` capability backed by a nine-file diagnostic suite: `references/agent-audit-and-repair.md` (entry workflow), `agent-audit-diagnostic-catalog.md`, three diagnostic references (`agent-audit-diagnostics-actions-state.md`, `agent-audit-diagnostics-architecture-evaluation.md`, `agent-audit-diagnostics-instructions-routing.md`), `agent-audit-scope-path-review.md`, `agent-audit-candidate-verification.md`, `agent-audit-evaluation-loop.md`, and `agent-audit-repair-report.md`. Takes an existing `.agent` file through structured diagnosis → candidate fixes → verification → repair report.
 - Control-flow pitfall references for `/agentforce-generate`: `references/common-control-flow-pitfalls.md`, `control-flow-actions-sequencing.md`, and `control-flow-lifecycle-side-effects.md`.
 - `references/agentscript-toolchain.md` (AgentScript compiler setup and provenance) plus a self-contained Node toolchain under `skills/agentforce-generate/scripts/`: `agentscript-sdk-loader.mjs` (loads the pinned `@sf-agentscript/agentforce` SDK with a build-from-source fallback), `setup-agentscript-sdk.mjs` (installs/builds it), and `index-agent.mjs` (indexes an `.agent` file through the SDK).
@@ -116,12 +160,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The scoring rules lost their test coverage when the scoring script was removed, and are stated in three places that could disagree.** `tests/test_security_scoring.py` tested `security_scoring.py`, so deleting the script deleted the coverage; the severity weights and grade bands now live in `references/security-scoring-methodology.md` (canonical tables plus a worked example), in `SKILL.md` step 4 of the C2 flow, and in `SKILL.md`'s "Security Grade & Scoring" summary. Nothing prevented those from drifting apart, and a disagreement means the grade depends on which line the agent happened to read. `tests/test_security_scoring_docs.py` (new, 9 tests) parses all three sites and asserts they agree, checks the grade bands are contiguous and cover 0–100, recomputes both worked examples against their stated grades, and pins the two rules whose loss would silently inflate a grade: any CRITICAL failure forcing FAILED, and INCONCLUSIVE being excluded rather than counted as a pass. Suite total: 105 on `main` → **111** (−12 for the deleted `test_security_scoring.py`, +9 for `test_security_payload_turns.py`, +9 for `test_security_scoring_docs.py`).
 
 ### Removed
-- **BREAKING: the `/agentforce-secure` skill is removed** — its capabilities moved into `/agentforce-test` Mode C (see Added). Because Claude Code discovers commands from `skills/<name>/SKILL.md`, deleting that file removes the literal `/agentforce-secure` slash command; the file-copy installer also prunes the old `skills/agentforce-secure/` directory on upgrade. The old names (`agentforce-secure`, `securing-agentforce`, `adlc-security`, `agentforce-security`, `owasp-scan`) remain listed as **aliases in `shared/hooks/skills-registry.json` and CLAUDE.md so natural-language requests still route to `/agentforce-test`**, but they are documentation/routing hints, not registered commands — typing `/agentforce-secure` will no longer resolve.
+- **BREAKING: the `/agentforce-secure` skill is removed** — its capabilities moved into `/agentforce-test` Mode C (see Added). Because Claude Code discovers commands from `skills/<name>/SKILL.md`, deleting that file removes the literal `/agentforce-secure` slash command. The old names (`agentforce-secure`, `securing-agentforce`, `adlc-security`, `agentforce-security`, `owasp-scan`) remain listed as **aliases in `shared/hooks/skills-registry.json` and CLAUDE.md so natural-language requests still route to `/agentforce-test`**, but they are documentation/routing hints, not registered commands — typing `/agentforce-secure` will no longer resolve.
 - **BREAKING: the security Python scripts are removed with no replacement module.** `security_runner.py`, `security_scoring.py`, and `security_report.py` (shipped in 0.10.0 under `skills/agentforce-secure/scripts/`) are deleted, along with the `security-dynamic-test-generation.md` reference. Mode C now runs through `sf agent test create` / `run` / `results` and `sf agent preview start` / `send` / `end` directly, exactly as Modes A and B do, with the design knowledge in `references/security-test-design.md` and the scoring arithmetic in `references/security-scoring-methodology.md`. Nothing in the skill imports Python any more; `pyyaml` stays a dependency for the repo's own contract tests and for the copy-pasteable pre-deploy spec checker documented in `references/security-test-design.md`, which C1 requires before `sf agent test create`.
 
 ### Migration
 - **Breaking removal of the `/agentforce-secure` slash command.** Replace any invocation of `/agentforce-secure` with `/agentforce-test` (security testing is now Mode C). Natural-language security requests ("run OWASP tests", "security grade") continue to route to `/agentforce-test` via the alias/trigger list — no relearning needed for prose prompts.
-- File-copy installs: re-run `python3 tools/install.py --update` (or `python3 ~/.claude/adlc-install.py --update`) to prune the removed `skills/agentforce-secure/` directory.
 - **Anyone invoking the security scripts directly must switch to the CLI.** There is no `skills/agentforce-test/scripts/` directory: replace `python3 .../security_runner.py --api-name X -o org` with `/agentforce-test` Mode C (or, for scripted use, `sf agent preview start|send|end --authoring-bundle <Bundle> -o <org>` for probing and `sf agent test create --spec <spec>.yaml --api-name <Name>_Security -o <org>` for a deployable suite). The sandbox-only and simulated-actions-by-default posture that `--allow-production` / `--live-actions` used to enforce is now enforced by the skill's own gate: it checks `Organization.IsSandbox` and stops on a non-sandbox or undeterminable org, and does not enable live actions without a separate confirmation.
 
 ### Changed (version)

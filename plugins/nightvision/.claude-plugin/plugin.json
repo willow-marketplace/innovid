@@ -1,8 +1,8 @@
 {
   "name": "nightvision",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Skills for working with NightVision, a DAST and Source Intelligence platform that finds exploitable vulnerabilities in web applications, REST APIs and AI-backed endpoints",
-  "updatedAt": "2026-12-03T00:02:55.872Z",
+  "updatedAt": "2026-12-05T00:02:13.833Z",
   "author": {
     "url": "https://nightviz.ai",
     "name": "NightVision Engineering",
@@ -44,5 +44,13 @@
         ]
       }
     ]
+  },
+  "mcpServers": {
+    "nightvision": {
+      "args": [
+        "mcp"
+      ],
+      "command": "nightvision"
+    }
   }
 }

@@ -4,7 +4,7 @@ description: Searches for and retrieves note records from the Carta CRM. Use thi
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.21.0</carta-plugin>
+<carta-plugin>carta-crm:1.21.2</carta-plugin>
 
 ## Overview
 

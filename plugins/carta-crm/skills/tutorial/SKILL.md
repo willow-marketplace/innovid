@@ -4,7 +4,7 @@ description: 'Interactive ~5-minute walkthrough of the Carta CRM plugin. Covers 
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.21.0</carta-plugin>
+<carta-plugin>carta-crm:1.21.2</carta-plugin>
 
 # Carta CRM Tutorial
 

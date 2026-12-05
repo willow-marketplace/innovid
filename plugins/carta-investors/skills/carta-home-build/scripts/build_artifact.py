@@ -116,7 +116,6 @@ APP_JS_PARTS = [
     "carta-home.app.js",
     "app/connection-states.js",
     "app/firm-switcher.js",
-    "app/capital-activity.js",
     "app/version-check.js",
     "app/live-content.js",
     "app/directory-search.js",
@@ -127,6 +126,7 @@ APP_JS_PARTS = [
     "app/nda-card.js",
     "app/law-only-home.js",
     "app/soi-new-fund.js",
+    "app/peer-gallery.js",
     "app/widget-view.js",
 ]
 

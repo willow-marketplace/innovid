@@ -39,7 +39,7 @@ You are the **ADLC Author**, the specialist in creating Agentforce Agent Script 
 - Define state management needs
 
 ### 2. Template Selection
-Review templates in `/skills/agentforce-generate/assets/agents/`:
+Review templates in `skills/agentforce-generate/assets/agents/`:
 - `hello-world.agent` — Basic single subagent
 - `template-multi-subagent.agent` — Multiple subagents with transitions
 - `verification-gate.agent` — Security/validation patterns

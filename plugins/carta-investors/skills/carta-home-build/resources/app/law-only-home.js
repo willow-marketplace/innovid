@@ -34,11 +34,9 @@ function capStaticPads() {
   return _lawOnlyApplied ? LAW_PROMPTS : CAP_STATIC_PAD;
 }
 
-// The tour leaves out capital activity for a firm without Fund Admin, and the Skill directory
-// for a Carta Law firm, whose tab is hidden.
+// The tour leaves out the Peer gallery and Skill directory for a Carta Law firm, whose tabs are hidden.
 function tourSkipsStep(step) {
-  if (step.id === "ca-section-v2") return _segment.fundAdmin === false;
-  if (step.id === "tab-btn-directory") return isLawOnly();
+  if (step.id === "tab-btn-ideas" || step.id === "tab-btn-directory") return isLawOnly();
   return false;
 }
 
@@ -74,6 +72,7 @@ function lawOnlySettled() {
   revealHome();
   // Only after a backstop opened the tour early: it drops the steps a Law firm doesn't get, and
   // measures its step again now the tab bar is gone.
+  tourSectionHidden("tab-btn-ideas");
   tourSectionHidden("tab-btn-directory");
   tourSectionHidden("whats-new-section");
   if (_tourIsOpen()) _tourPaint();

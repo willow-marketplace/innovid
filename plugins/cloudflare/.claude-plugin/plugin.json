@@ -2,7 +2,7 @@
   "name": "cloudflare",
   "version": "1.0.4",
   "description": "Build, deploy and manage apps on Cloudflare Workers, storage and AI, with platform skills and the Cloudflare API through one MCP server.",
-  "updatedAt": "2026-12-03T00:01:44.797Z",
+  "updatedAt": "2026-12-05T00:01:35.847Z",
   "author": {
     "url": "https://www.cloudflare.com",
     "name": "Cloudflare",

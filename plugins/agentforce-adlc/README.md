@@ -55,69 +55,15 @@ Each skill can be invoked independently. Run `/agentforce-test` on an existing a
 
 ## Installation
 
-### As a Claude Code plugin (recommended)
+In Claude Code, install the plugin from the Salesforce-hosted marketplace:
 
-```bash
-# Clone the repo
-git clone https://github.com/SalesforceAIResearch/agentforce-adlc.git
-
-# Option A: Load directly (development)
-claude --plugin-dir ./agentforce-adlc
-
-# Option B: Install via marketplace
-claude plugin marketplace add SalesforceAIResearch/agentforce-adlc
-claude plugin install agentforce-adlc@agentforce-adlc
+```text
+/plugin marketplace add forcedotcom/sf-skills
+/plugin install agentforce-adlc@salesforce
 ```
 
-When installed as a plugin, skills are namespaced: `/agentforce-adlc:agentforce-generate`, `/agentforce-adlc:agentforce-test`, `/agentforce-adlc:agentforce-observe`.
-
-### File-copy install (Claude Code, Codex, or Cursor)
-
-```bash
-# One-command install
-curl -sSL https://raw.githubusercontent.com/SalesforceAIResearch/agentforce-adlc/main/tools/install.sh | bash
-
-# Or from local clone
-python3 tools/install.py                  # Codex (default)
-python3 tools/install.py --target claude  # Claude Code
-python3 tools/install.py --target codex   # Codex
-python3 tools/install.py --target cursor  # Cursor
-python3 tools/install.py --target all     # All available targets
-```
-
-### Post-install management
-
-```bash
-# Plugin management
-claude plugin list                         # List installed plugins
-claude plugin update agentforce-adlc@agentforce-adlc  # Update plugin
-claude plugin uninstall agentforce-adlc@agentforce-adlc  # Remove plugin
-
-# File-copy management (Codex)
-python3 ~/.agents/adlc-install.py --status
-python3 ~/.agents/adlc-install.py --update
-python3 ~/.agents/adlc-install.py --uninstall
-
-# File-copy management (Claude Code)
-python3 ~/.claude/adlc-install.py --status
-python3 ~/.claude/adlc-install.py --update
-python3 ~/.claude/adlc-install.py --uninstall
-```
-
-After install, restart your coding agent if it does not discover the skills
-automatically. Skills are available in any project.
-
-### What installs where
-
-| Component | Plugin (Claude Code) | File-copy (`~/.claude/`) | File-copy (`~/.agents/`, Codex) | File-copy (`~/.cursor/`) |
-|-----------|----------------------|--------------------------|----------------------------------|--------------------------|
-| Skills | Auto-discovered from `skills/` | `skills/agentforce-*/` | `skills/agentforce-*/` | `skills/agentforce-*/` |
-| Agents | Auto-discovered from `agents/` | `agents/adlc-*.md` | N/A | N/A |
-| Hooks | Via `hooks/hooks.json` | `hooks/scripts/adlc-*.py` | N/A | N/A |
-| Settings | `settings.json` (default agent) | `settings.json` entries | N/A | N/A |
-
-Plugin installation is self-contained — no files are copied to `~/.claude/`.
-The file-copy installer supports Claude Code, Codex, and Cursor.
+When installed as a plugin, skills are namespaced, e.g. `/agentforce-adlc:agentforce-generate`,
+`/agentforce-adlc:agentforce-test`, `/agentforce-adlc:agentforce-observe`.
 
 ## Prerequisites
 
@@ -184,7 +130,7 @@ Extracts STDM session traces from Data Cloud, identifies patterns (wrong topic, 
 
 ### Backward compatibility
 
-Old names are kept as **routing aliases** (in `shared/hooks/skills-registry.json` and CLAUDE.md) so natural-language requests still reach the right skill — e.g. "run a security scan" routes to `/agentforce-test`. They are not registered slash commands: the old skill folders were renamed/removed, so typing a retired command like `/agentforce-secure` literally will not resolve. Use the current command in the right-hand column.
+Old names are kept as **routing aliases** in `shared/hooks/skills-registry.json` so natural-language requests still reach the right skill — e.g. "run a security scan" routes to `/agentforce-test`. They are not registered slash commands: the old skill folders were renamed/removed, so typing a retired command like `/agentforce-secure` literally will not resolve. Use the current command in the right-hand column.
 
 | Old Name | Maps To |
 |---|---|
@@ -252,35 +198,27 @@ The coding agent's reasoning catches all of these because it understands *intent
 ## Project structure
 
 ```
-agentforce-adlc/
-├── .claude-plugin/      # Claude Code plugin manifest
-│   ├── plugin.json          # Plugin definition (name: "agentforce-adlc")
-│   └── marketplace.json     # Self-hosted marketplace
+plugins/builder/agentforce-adlc/
+├── .claude-plugin/
+│   └── plugin.json           # Plugin definition, including inline hooks (PreToolUse -> guardrails.py, PostToolUse -> agent-validator.py)
+├── CHANGELOG.md
+├── README.md
 ├── agents/              # Claude Code-compatible agent definitions (.md)
 │   ├── adlc-orchestrator.md   # Plan-mode orchestrator
 │   ├── adlc-author.md         # Agent Script authoring specialist
 │   ├── adlc-engineer.md       # Platform engineer (discover/scaffold/deploy)
 │   └── adlc-qa.md             # Testing and optimization specialist
-├── skills/              # Portable Agent Skills (3 consolidated)
-│   ├── agentforce-generate/   # Author + discover + scaffold + deploy + safety + feedback
-│   ├── agentforce-test/       # Preview + batch testing + action execution + OWASP security testing
-│   └── agentforce-observe/    # STDM trace analysis + fix loop
-├── hooks/               # Plugin hook definitions
-│   └── hooks.json           # PreToolUse/PostToolUse hook config
 ├── shared/              # Cross-skill shared code
 │   ├── hooks/scripts/       # Hook scripts (guardrails.py, agent-validator.py)
 │   └── sf-cli/              # SF CLI subprocess wrapper
-├── scripts/             # Python helper scripts (standalone)
-│   ├── discover.py      # CLI: discover missing targets
-│   ├── scaffold.py      # CLI: scaffold Flow/Apex stubs
-│   ├── org_describe.py  # CLI: describe SObject fields
-│   └── generators/      # Flow XML, Apex, PermSet generators
-├── tools/               # Portable + backward-compatible file-copy installer
-│   ├── install.py       # Python installer (local + remote)
-│   └── install.sh       # Bash bootstrap for curl | bash
-├── settings.json        # Plugin default settings (default agent)
-├── tests/               # pytest test suite
-└── force-app/           # Example Salesforce DX output
+└── skills/              # Portable Agent Skills, mirrored from this repo's flat skills/ tree
+    ├── agentforce-generate/          # Author + discover + scaffold + deploy + safety + feedback
+    ├── agentforce-test/              # Preview + batch testing + action execution + OWASP security testing
+    ├── agentforce-observe/           # STDM trace analysis + fix loop
+    ├── agentforce-architecture-analyze/
+    ├── agentforce-d360-analyze/
+    ├── agentforce-persona-generate/
+    └── agentforce-bot-upgrade/
 ```
 
 ## Agent Script conventions
@@ -297,72 +235,26 @@ The skill's concrete authoring invariants live in
 
 ## Development
 
-```bash
-# Clone and set up dev environment
-git clone https://github.com/SalesforceAIResearch/agentforce-adlc.git
-cd agentforce-adlc
-pip install -e ".[dev]"
-
-# Run the default test suite
-pytest tests/ -v
-
-# Validate shipped assets with the supported public AgentScript SDK
-npx --yes --package=@sf-agentscript/agentforce@2.9.27 -- \
-  node tests/validate_agent_assets.mjs \
-  skills/agentforce-generate/assets
-
-# If the package is unavailable or stale, build the pinned source and validate
-node tests/validate_agent_assets_from_source.mjs \
-  skills/agentforce-generate/assets
-
-# Scheduled freshness check against the latest open-source main
-AGENTSCRIPT_REF=main node tests/validate_agent_assets_from_source.mjs \
-  skills/agentforce-generate/assets
-
-# Install from local clone (for development)
-python3 tools/install.py --force
-```
-
-The SDK-backed validator rejects versions older than the minimum declared in
-`tests/agentscript-toolchain.json`. It uses the public
-`@sf-agentscript/agentforce` package without adding it to the repository or the
-installed skills. When that package is unavailable or stale, use the source
-command to clone and build the pinned
-[`salesforce/agentscript`](https://github.com/salesforce/agentscript) revision.
-CI uses that revision as the reproducible merge gate and checks `main`
-separately on a schedule. Update the pin and declared minimum together when
-AgentScript advances. Target-org compilers can differ, so run
-`sf agent validate authoring-bundle` against the deployment org before release.
-Installing or using the skills does not add a Node or AgentScript SDK runtime
-dependency.
+AgentScript SDK setup, the pinned compiler revision, and the source-build fallback are
+documented in
+[AgentScript Compiler Setup](skills/agentforce-generate/references/agentscript-toolchain.md).
+The corresponding loader/setup/indexing scripts live at
+`skills/agentforce-generate/scripts/agentscript-sdk-loader.mjs`,
+`skills/agentforce-generate/scripts/setup-agentscript-sdk.mjs`, and
+`skills/agentforce-generate/scripts/index-agent.mjs`. Target-org compilers can differ, so
+run `sf agent validate authoring-bundle` against the deployment org before release.
 
 ### Standalone scripts
 
-These scripts can be run directly without installing the skills:
+These scripts can be run directly without invoking the `/agentforce-generate` skill:
 
 ```bash
 # Discover missing targets
-python3 scripts/discover.py --agent-file path/to/Agent.agent -o OrgAlias
+python3 skills/agentforce-generate/scripts/discover.py --agent-file path/to/Agent.agent -o OrgAlias
 
 # Scaffold stubs for missing targets
-python3 scripts/scaffold.py --agent-file path/to/Agent.agent -o OrgAlias --output-dir force-app/main/default
+python3 skills/agentforce-generate/scripts/scaffold.py --agent-file path/to/Agent.agent -o OrgAlias --output-dir force-app/main/default
 
 # Describe SObject fields (for smart scaffold)
-python3 scripts/org_describe.py --sobject Account -o OrgAlias
+python3 skills/agentforce-generate/scripts/org_describe.py --sobject Account -o OrgAlias
 ```
-
-## Companion tools
-
-`agentforce-adlc` works well alongside this related project:
-
-- **[sf-skills](https://github.com/Jaganpro/sf-skills)** — General Salesforce Claude Code skills (Apex, LWC, Flow, deploy, etc.). Complements the ADLC agent-specific skills.
-
-Both can be installed side-by-side without conflicts.
-
-## Acknowledgments
-
-- **[sf-skills](https://github.com/Jaganpro/sf-skills)** by [Jag Valaiyapathy](https://github.com/Jaganpro) — The Salesforce Claude Code skills that inspired and complement this project. Several ADLC skills (deploy, scaffold, test) build on patterns pioneered in sf-skills.
-
-## License
-
-This project is licensed under the [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE.txt) (CC BY-NC 4.0) license.

@@ -56,7 +56,7 @@ scripts/gb-call                          ← canonical helper; Claude plugin inv
 .cursor-plugin/                          ← plugin.json (Cursor manifest)
 ```
 
-Four domains: `feature-flags` (17 workflows), `experiments` (6), `analytics` (3), and `gb-setup` (no `references/` — it's a single workflow).
+Four domains: `feature-flags` (17 workflows), `experiments` (6), `analytics` (3), and `gb-setup` (no `references/` — it's a single workflow). `growthbook-docs` is a fifth, single-workflow skill: a lookup over the docs and API reference that the domains hand off to when a workflow doesn't cover an endpoint.
 
 Skills are pure markdown. The helper is the only executable code in the plugin. This is intentional — the v0.2.0 commit (`daac766`) pivoted away from MCP to keep the surface that small.
 
@@ -185,7 +185,9 @@ The "Guardrails" section is where you document things the REST API will not enfo
 - The server does **not** backfill a missing `unit` on a metric exploration value — a `null` unit on a mean/proportion/retention/dailyParticipation metric silently switches to event-level aggregation instead of erroring. Always set `unit` explicitly (analytics-explore)
 - Exploration cache matching ignores `chartType` (`withRequestedChartType` swaps the requested type into the cached run) — restyling a chart is a free cache hit, never re-query for it (analytics-explore)
 
-- Dashboard create is `POST /api/v2/dashboards`; the deprecated v1 create strips `owner` and always assigns the caller (ownerless under a secret key). There is no v2 PUT — updates stay on `PUT /api/v1/dashboards/:id`, where any `owner` is a reassignment that an admin's token can make silently, so the workflow omits it unless the user asked (dashboard-create, dashboard-edit)
+- Dashboard create is `POST /api/v2/dashboards`; the deprecated v1 create strips `owner` and always assigns the caller (ownerless under a secret key). Publishing a draft does not change `shareLevel`, so "published" is not "shared". The draft `PUT` takes only `title` and `globalControls`, replaces `globalControls` whole, and cannot change `comparison`. Content edits go through the draft routes (`/api/v2/dashboards/:id/draft`, `/draft/blocks`, `/draft/publish`); there is no v2 PUT on the dashboard itself, so owner and sharing changes stay on `PUT /api/v1/dashboards/:id`, where any `owner` is a reassignment that an admin's token can make silently, so the workflow omits it unless the user asked (dashboard-create, dashboard-edit)
+- A draft dashboard (`isDraft: true`) always belongs to its creator and is readable only by them: the create rejects any other owner, and a secret key, which has no user, is refused with a `400` asking for a Personal Access Token (dashboard-create)
+- Dashboard drafts are behind a feature flag, and nothing readable says whether it is on, so the workflows never probe with a draft call (a refused call shows the user an error). They write directly (one-call create, whole-dashboard `PUT /api/v1/dashboards/:id`) unless the host's instructions say "This GrowthBook has dashboard drafts", which GrowthBook's in-app builder and AI Assistant do when the flag is on. A `400` "dashboard builder is not enabled" or the Personal Access Token `400` on a draft call still drops to the direct path (dashboard-create, dashboard-edit)
 
 When a new API quirk bites you, add it here. Don't fix it by adding logic to `gb-call` — that helper stays dumb on purpose.
 
@@ -208,6 +210,8 @@ Five workflows must never mutate anything:
 `analytics-explore` is a third category worth naming: it writes no GrowthBook configuration but does execute real warehouse queries, which cost the user money. Don't treat "writes nothing" as "free."
 
 `learnings` mixes read and write paths: search/list/detail are read-only, while create/update/delete require explicit user confirmation immediately before the request.
+
+`growthbook-docs` is the same shape: search and page reads are read-only, and a write it finds goes through the domain skill's workflow or an explicit confirmation immediately before the request.
 
 Everything else writes. Read-only and proposal-only workflows must *say so* in their intro and enforce it in Guardrails ("Propose, do not create. Never POST to ..."). **The boundary is in the content, not the tooling** — every workflow in a domain inherits the same router `allowed-tools`, so nothing stops a read-only workflow from writing except the words in its file. That's exactly why those words have to be explicit, and it matters more under a router than it did when each skill had its own grant.
 
@@ -267,6 +271,12 @@ Resist the urge to add features. `scripts/README.md` lists what is **not in scop
 - No multi-profile support (one `~/.config/growthbook/.env`, no `GB_PROFILE`)
 
 Each of these gets added only when a real skill needs it. `experiment-analyze` will probably be the first caller that justifies retry/backoff.
+
+## Versioning and releases
+
+Updates are rolling. Plugin manifests carry no `version`, and there is no changelog, tags, or releases; every merge to `main` ships. Don't add a `version` field to a manifest: hosts that read it only update when it changes, so a version that isn't bumped leaves users on a stale copy.
+
+Describe user-visible and breaking changes in the PR description.
 
 ## Naming and lifecycle
 

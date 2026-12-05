@@ -4,19 +4,30 @@
 # ///
 """Find an investment adviser's own SEC Form ADV filing and read its registration status.
 
-    sec_adviser_lookup.py search --name "<firm name>" --funds <file of Carta fund names> [--reporting-date YYYY-MM-DD]
+    sec_adviser_lookup.py search --name "<firm name>" --funds <file of Carta funds> [--reporting-date YYYY-MM-DD] [--out FILE] [--other-advisers]
     sec_adviser_lookup.py status --crd <crd number>
 
-`search` sends only the firm name to the SEC's public adviser search (api.adviserinfo.sec.gov),
+`search` sends the firm name to the SEC's public adviser search (api.adviserinfo.sec.gov),
 then downloads each active candidate's public Form ADV PDF (reports.adviserinfo.sec.gov) into
 memory and reads the private fund names in Schedule D 7.B.(1). It reports a candidate as the
 firm only when enough of those names match the firm's own fund names, which stay on this machine.
 The SEC site shows only an adviser's latest Form ADV, so the PDF cover also gives that filing's
 type (annual or other-than-annual amendment) and date, and `filing_use` says whether it can stand
 in for last year's filing relative to `--reporting-date`.
+
+A confirmed firm is counted against the Carta funds that existed at its filing's date (a fund the filing does not
+list and whose Carta formation date is later is `funds_formed_after_filing`, neither matched nor missing).
+`settled_without_asking` is `settled_without_asking()`'s answer, the one rule for taking the match without asking the
+filer. Each Carta fund is in one list: matched, `funds_not_found`, `funds_without_data` (`no_value`: no NAV and no ledger
+data at all), `listed_elsewhere` or `funds_formed_after_filing`.
+Only with `--other-advisers` (Form ADV's call; Form PF does not pass it, so only the firm name leaves this machine for
+it): when more than OTHER_MIN_MISSING of the funds of that date are missing and have data in Carta, and they are at least
+OTHER_MIN_SHARE of them, the search sends the sponsor-brand words of those fund names (never a whole fund name) to the
+SEC's adviser search, reads the other advisers it returns, and reports in `listed_elsewhere` each one whose latest Form
+ADV lists them, with the Carta fund names it lists. The SEC's search matches firm names, not Schedule D fund names.
 `status` reads one adviser's live status by CRD number.
 
-The JSON result goes to stdout and nothing is written to disk. Every failure is a plain message
+The JSON result goes to stdout, and to `--out` when given. Every failure is a plain message
 on stderr: no retry, and no attempt to get around a block.
 
 Exit codes: 0 done (a firm that does not verify is a normal result), 1 the SEC could not be
@@ -30,6 +41,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -46,12 +58,22 @@ _CRD = re.compile(r"^\d{1,9}$")
 MIN_INTERVAL = 0.6  # seconds between two requests
 MAX_REQUESTS = 60  # per run, counting every request
 MAX_CANDIDATES = 10
+# How many other advisers `search` names when it confirms one.
+MAX_OTHER_ADVISERS = 3
 JSON_TIMEOUT = 30
 PDF_TIMEOUT = 90
 MAX_PDF_BYTES = 80 * 1024 * 1024
 MIN_SEC_NAME_CHARS = 4  # a shorter fund name matches too much to count
 FUNDS_NEEDED = 2  # matched fund names that confirm a firm
 SMALL_FIRM_FUNDS = 3  # a firm with fewer funds needs one distinctive match instead
+SETTLE_MIN_FUNDS = 2  # matched Carta funds that settle the match without asking the filer ...
+SETTLE_MIN_SHARE = 0.5  # ... or this share of the Carta funds that existed at the filing's date
+OTHER_MIN_MISSING = 2  # more funds than this missing from the filing (and with data in Carta) start the other-adviser search; a fund with no NAV and no data has nothing in Carta to reconcile, so it is not searched for
+OTHER_MIN_SHARE = 0.2  # ... when they are also at least this share of the funds that existed at the filing's date
+OTHER_HANDFUL = 4  # with this many or fewer missing, one listed fund is enough to name another adviser
+OTHER_MAX_BRANDS = 3  # sponsor-brand searches
+OTHER_MAX_CANDIDATES = 6  # advisers read in that search
+OTHER_MAX_REQUESTS = 24  # requests that search may add to the run
 
 
 class LookupFailed(Exception):
@@ -136,6 +158,18 @@ def _words(name: str) -> List[str]:
     return cleaned.split()
 
 
+def _core_words(words: List[str]):
+    """`(words without legal suffixes, those without generic words such as Capital and Management)`."""
+    no_legal = [w for w in words if w.lower() not in _LEGAL] or words
+    return no_legal, [w for w in no_legal if w.lower() not in _GENERIC] or no_legal
+
+
+def firm_core_name(name: str) -> str:
+    """The distinctive part of a firm name, normalised like a fund name: "Sample Capital Management LLC" is "sample"."""
+    words = _words(name)
+    return normalize_fund(" ".join(_core_words(words)[1])) if words else ""
+
+
 def name_variants(name: str) -> List[str]:
     """Search strings for one firm name, most specific first, without repeats.
 
@@ -143,8 +177,7 @@ def name_variants(name: str) -> List[str]:
     words = _words(name)
     if not words:
         return []
-    no_legal = [w for w in words if w.lower() not in _LEGAL] or words
-    core = [w for w in no_legal if w.lower() not in _GENERIC] or no_legal
+    no_legal, core = _core_words(words)
     out = []  # type: List[str]
 
     def add(text: str) -> None:
@@ -166,11 +199,173 @@ def name_variants(name: str) -> List[str]:
     return out
 
 
+# -- places -------------------------------------------------------------------
+
+# USPS code -> name: the 50 states, the District of Columbia and the territories, all "in the US" (Regulation S's
+# meaning of the United States, which Form ADV follows).
+US_PLACES = {
+    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California", "CO": "Colorado",
+    "CT": "Connecticut", "DE": "Delaware", "DC": "District of Columbia", "FL": "Florida", "GA": "Georgia",
+    "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "IA": "Iowa", "KS": "Kansas", "KY": "Kentucky",
+    "LA": "Louisiana", "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts", "MI": "Michigan", "MN": "Minnesota",
+    "MS": "Mississippi", "MO": "Missouri", "MT": "Montana", "NE": "Nebraska", "NV": "Nevada", "NH": "New Hampshire",
+    "NJ": "New Jersey", "NM": "New Mexico", "NY": "New York", "NC": "North Carolina", "ND": "North Dakota",
+    "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina",
+    "SD": "South Dakota", "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont", "VA": "Virginia",
+    "WA": "Washington", "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming",
+    "PR": "Puerto Rico", "GU": "Guam", "VI": "U.S. Virgin Islands", "AS": "American Samoa",
+    "MP": "Northern Mariana Islands",
+}
+
+# Any spelling of the United States in a country field.
+US_COUNTRY_NAMES = {"us", "u s", "usa", "u s a", "united states", "united states of america", "america",
+                     "united states of america usa", "the united states", "the united states of america"}
+
+# ISO 3166-1: alpha-2 | alpha-3 | name | aliases (separated by ;). A country this table lacks is unknown, which is asked
+# about and never read as the US.
+COUNTRY_TABLE = """
+KY|CYM|Cayman Islands|Cayman;Grand Cayman
+VG|VGB|British Virgin Islands|BVI;Virgin Islands (British);Virgin Islands, British;British Virgin Is
+BM|BMU|Bermuda|
+LU|LUX|Luxembourg|Grand Duchy of Luxembourg
+IE|IRL|Ireland|Republic of Ireland;Eire
+GB|GBR|United Kingdom|UK;Great Britain;England;Scotland;Wales;Northern Ireland;England and Wales;United Kingdom of Great Britain and Northern Ireland
+JE|JEY|Jersey|Jersey Channel Islands
+GG|GGY|Guernsey|
+IM|IMN|Isle of Man|
+MT|MLT|Malta|
+CY|CYP|Cyprus|
+NL|NLD|Netherlands|The Netherlands;Holland
+BE|BEL|Belgium|
+FR|FRA|France|
+DE|DEU|Germany|Deutschland
+CH|CHE|Switzerland|
+LI|LIE|Liechtenstein|
+AT|AUT|Austria|
+IT|ITA|Italy|
+ES|ESP|Spain|
+PT|PRT|Portugal|
+SE|SWE|Sweden|
+NO|NOR|Norway|
+DK|DNK|Denmark|
+FI|FIN|Finland|
+IS|ISL|Iceland|
+PL|POL|Poland|
+CZ|CZE|Czech Republic|Czechia
+HU|HUN|Hungary|
+GR|GRC|Greece|
+RO|ROU|Romania|
+BG|BGR|Bulgaria|
+EE|EST|Estonia|
+LV|LVA|Latvia|
+LT|LTU|Lithuania|
+HR|HRV|Croatia|
+SI|SVN|Slovenia|
+SK|SVK|Slovakia|
+RU|RUS|Russia|Russian Federation
+UA|UKR|Ukraine|
+TR|TUR|Turkey|Turkiye
+MC|MCO|Monaco|
+SM|SMR|San Marino|
+AD|AND|Andorra|
+GI|GIB|Gibraltar|
+RS|SRB|Serbia|
+ME|MNE|Montenegro|
+BA|BIH|Bosnia and Herzegovina|
+MK|MKD|North Macedonia|
+AL|ALB|Albania|
+MD|MDA|Moldova|
+BY|BLR|Belarus|
+CA|CAN|Canada|
+MX|MEX|Mexico|
+BR|BRA|Brazil|
+AR|ARG|Argentina|
+CL|CHL|Chile|
+CO|COL|Colombia|
+PE|PER|Peru|
+UY|URY|Uruguay|
+PA|PAN|Panama|
+CR|CRI|Costa Rica|
+BS|BHS|Bahamas|The Bahamas
+BB|BRB|Barbados|
+AG|ATG|Antigua and Barbuda|
+CW|CUW|Curacao|
+AW|ABW|Aruba|
+TC|TCA|Turks and Caicos Islands|Turks and Caicos
+AI|AIA|Anguilla|
+LC|LCA|Saint Lucia|St Lucia
+VC|VCT|Saint Vincent and the Grenadines|
+JM|JAM|Jamaica|
+DO|DOM|Dominican Republic|
+BZ|BLZ|Belize|
+AE|ARE|United Arab Emirates|UAE
+SA|SAU|Saudi Arabia|
+QA|QAT|Qatar|
+BH|BHR|Bahrain|
+KW|KWT|Kuwait|
+OM|OMN|Oman|
+IL|ISR|Israel|
+EG|EGY|Egypt|
+ZA|ZAF|South Africa|
+NG|NGA|Nigeria|
+KE|KEN|Kenya|
+MA|MAR|Morocco|
+MU|MUS|Mauritius|
+SC|SYC|Seychelles|
+GH|GHA|Ghana|
+IN|IND|India|
+CN|CHN|China|People's Republic of China;PRC
+HK|HKG|Hong Kong|Hong Kong SAR
+MO|MAC|Macau|Macao
+TW|TWN|Taiwan|
+JP|JPN|Japan|
+KR|KOR|South Korea|Korea;Republic of Korea
+SG|SGP|Singapore|
+MY|MYS|Malaysia|
+TH|THA|Thailand|
+ID|IDN|Indonesia|
+PH|PHL|Philippines|
+VN|VNM|Vietnam|Viet Nam
+PK|PAK|Pakistan|
+BD|BGD|Bangladesh|
+LK|LKA|Sri Lanka|
+KZ|KAZ|Kazakhstan|
+GE|GEO|Georgia|
+AM|ARM|Armenia|
+AZ|AZE|Azerbaijan|
+AU|AUS|Australia|
+NZ|NZL|New Zealand|
+MH|MHL|Marshall Islands|
+WS|WSM|Samoa|
+FJ|FJI|Fiji|
+"""
+# The table parsed once: (alpha-2, alpha-3, name, aliases).
+COUNTRY_ROWS = [(a2, a3, name, [x for x in aliases.split(";") if x])
+                for a2, a3, name, aliases in (line.split("|") for line in COUNTRY_TABLE.strip().splitlines())]
+# Words a fund name adds to say which region, currency or investor class a vehicle is for. A parenthetical that holds one is
+# never a company tag.
+REGION_WORDS = frozenset({"europe", "european", "asia", "apac", "emea", "latam", "africa", "americas", "global", "international"})
+CURRENCY_CODES = frozenset("""USD EUR GBP CAD AUD NZD JPY CHF SEK NOK DKK ISK CNY CNH HKD SGD INR KRW TWD THB MYR IDR PHP VND
+    ILS AED SAR QAR KWD BHD OMR TRY ZAR BRL MXN ARS CLP COP PEN UYU PLN CZK HUF RON BGN HRK RUB UAH EGP NGN KES GHS MAD
+    TND PKR BDT LKR KZT""".split())
+INVESTOR_CLASSES = frozenset({"qp", "te", "erisa", "ti", "qib", "ria"})
+
+
 # -- fund name matching -------------------------------------------------------
 
 _ROMAN = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9",
           "x": "10", "xi": "11", "xii": "12", "xiii": "13", "xiv": "14", "xv": "15"}
-_FUND_LEGAL = {"lp", "llc", "ltd", "llp", "inc", "l", "p", "the", "a"}
+# Legal forms that end a fund's name. Domicile matching (`normalize_fund(strict=True)`) keeps and compares them.
+LEGAL_FORMS = frozenset({"lp", "llc", "ltd", "llp", "inc", "scsp", "scs", "sarl", "sicav"})
+# The forms a US fund carries: a name with none still matches a name with one of these, never one with another form.
+_US_LEGAL_FORMS = frozenset({"lp", "llc", "llp", "inc"})
+# Forms that exist only outside the US; every one must be a marker in `OFFSHORE_NAME_MARKERS`.
+NON_US_LEGAL_FORMS = LEGAL_FORMS - _US_LEGAL_FORMS
+# What the loose name drops. A non-US form (SCSp, SCS, SARL, SICAV) is not dropped: it keeps a parallel fund of another
+# form from reading as the same fund, which prior-filing, own-fund and Form PF matching rely on.
+_FUND_LEGAL = frozenset({"lp", "llc", "ltd", "llp", "inc", "l", "p", "the", "a"})
+# "L.P.", "L.L.C.", "S.C.Sp." and "S.a r.l." spelled with full stops read as the form they abbreviate.
+_DOTTED_LEGAL = re.compile(r"\b(l\.\s?p|l\.\s?l\.\s?c|l\.\s?l\.\s?p|s\.\s?c\.\s?sp|s\.\s?c\.\s?s|s\.\s?a\.?\s?r\.\s?l)\b\.?")
 # Words that name a kind of fund rather than a fund: a match made of these alone proves nothing.
 _FUND_GENERIC = {"fund", "funds", "capital", "partners", "ventures", "venture", "growth", "opportunity", "opportunities",
                  "investors", "investment", "investments", "holdings", "series", "spv", "feeder", "parallel", "master",
@@ -179,13 +374,147 @@ _FUND_GENERIC = {"fund", "funds", "capital", "partners", "ventures", "venture", 
 _VEHICLE_WORDS = {"feeder", "parallel", "offshore", "onshore", "master", "blocker", "co", "invest", "aiv"}
 
 
-def normalize_fund(name: str) -> str:
-    """Case, punctuation, legal suffixes and roman numerals removed, so two spellings compare equal."""
-    text = name.lower().replace("&", " and ")
-    text = re.sub(r"\b(l\.\s?p\.|l\.\s?l\.\s?c\.)", " ", text)
-    text = re.sub(r"[^a-z0-9]+", " ", text)
-    tokens = [_ROMAN.get(t, t) for t in text.split() if t not in _FUND_LEGAL]
-    return " ".join(tokens)
+def _fold_words(text: str) -> List[str]:
+    """A text as lower-case words: accents, case, "&", dotted legal forms ("L.P.") and punctuation folded."""
+    text = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode("ascii").replace("&", " and ")
+    text = _DOTTED_LEGAL.sub(lambda m: " %s " % re.sub(r"[^a-z]", "", m.group(1)), text)
+    return re.sub(r"[^a-z0-9]+", " ", text).split()
+
+
+def _place_tables() -> Tuple[frozenset, frozenset]:
+    """(phrases, codes) read from the place tables. `phrases` holds every state, country and alias longer than three
+    letters as a tuple of words; it keeps a parenthetical wherever it appears. `codes` holds every state and country
+    code and every name or alias of three letters or fewer ("us", "usa", "uk"); a code keeps a parenthetical only
+    when it is the whole parenthetical ("(TX)")."""
+    phrases, codes = set(), set()
+    for name in list(US_PLACES.values()) + sorted(US_COUNTRY_NAMES):
+        phrases.add(tuple(_fold_words(name)))
+    codes.update(c.lower() for c in US_PLACES)
+    for alpha2, alpha3, name, aliases in COUNTRY_ROWS:
+        codes.update((alpha2.lower(), alpha3.lower()))
+        phrases.update(tuple(_fold_words(t)) for t in [name] + aliases)
+    short = {p for p in phrases if len(p) == 1 and len(p[0]) <= 3}
+    return frozenset(p for p in phrases if p and p not in short), frozenset(codes | {p[0] for p in short})
+
+
+_PLACE_PHRASES, _PLACE_CODES = _place_tables()
+# Codes of three letters or fewer: places, ISO currencies and investor classes. Each keeps a parenthetical only when it is
+# the whole parenthetical or written in capitals, so "(Ron Lee)" and "(Acme of Us)" are tags and "(RON)", "(TE)" and
+# "(Non-US)" are not.
+_SHORT_CODES = _PLACE_CODES | {c.lower() for c in CURRENCY_CODES} | {c for c in INVESTOR_CLASSES if len(c) <= 3}
+# A parenthetical at the end of a fund name is a company tag ("Oakmere SPV I, LLC (Acme)") unless it says what the fund
+# is: a legal form, a class or series, a vehicle word, a place, a region, a currency, an investor class, a number or a
+# single letter.
+_TAG_KEEPS = (LEGAL_FORMS | _FUND_LEGAL | _VEHICLE_WORDS | REGION_WORDS | {c for c in INVESTOR_CLASSES if len(c) > 3}
+              | {"class", "series"})
+_TRAILING_PAREN = re.compile(r"\s*\(([^()]*)\)\s*$")
+# ", a series of Oakmere Master LLC": a series is named by what comes before it only when that names one fund.
+_SERIES_OF_PARENT = re.compile(r"[\s,]+an?\s+series\s+of\s+[^()]+$", re.I)
+# "(FKA Willow SPV II, LLC)", ", f/k/a Birch Fund III, L.P." and " and Subsidiary" name a former name or an affiliate, never
+# a different fund, so what they hold (a legal form, a letter, a place) is no reason to keep them.
+_FORMER = r"(?:f[./]?k[./]?a\.?|formerly(?:\s+known\s+as)?)"
+_FORMER_PAREN = re.compile(r"\s*\(\s*%s\s(?:[^()]|\([^()]*\))*\)\s*$" % _FORMER, re.I)
+_FORMER_CLAUSE = re.compile(r"[\s,;]+%s\s[^()]*$" % _FORMER, re.I)
+_AND_SUBSIDIARY = re.compile(r"[\s,;]+(?:and|&)\s+subsidiar(?:y|ies)\s*$", re.I)
+
+
+def _names_place(tokens: List[str]) -> bool:
+    if len(tokens) == 1 and tokens[0] in _SHORT_CODES:
+        return True
+    return any(tuple(tokens[i:i + len(p)]) == p for p in _PLACE_PHRASES for i in range(len(tokens) - len(p) + 1))
+
+
+def _writes_short_code_in_capitals(inner: str) -> bool:
+    return any(len(w) >= 2 and w.isupper() and w.lower() in _SHORT_CODES for w in re.findall(r"[A-Za-z]+", inner))
+
+
+def _is_company_tag(inner: str) -> bool:
+    tokens = _fold_words(inner)
+    if not tokens or _names_place(tokens) or _writes_short_code_in_capitals(inner):
+        return False
+    return not any(t in _TAG_KEEPS or t in _ROMAN or t.isdigit() or len(t) == 1 for t in tokens)
+
+
+def _names_one_fund(text: str) -> bool:
+    """The text, read loosely, has a word that is neither generic nor a number (so "Series 1" and "III" do not)."""
+    return distinctive_name(" ".join(_ROMAN.get(t, t) for t in _fold_words(text) if t not in _FUND_LEGAL))
+
+
+def _trailing_extra(text: str) -> Optional[int]:
+    """Where the last thing `drop_company_tag` leaves out starts in `text`, or None when the name ends in none."""
+    for clause in (_FORMER_PAREN, _FORMER_CLAUSE, _AND_SUBSIDIARY):
+        match = clause.search(text)
+        if match and match.start() > 0:
+            return match.start()
+    match = _TRAILING_PAREN.search(text)
+    if match and match.start() > 0 and _is_company_tag(match.group(1)):
+        return match.start()
+    match = _SERIES_OF_PARENT.search(text)
+    if match and match.start() > 0 and _names_one_fund(text[:match.start()]):
+        return match.start()
+    return None
+
+
+def drop_company_tag(name: str) -> str:
+    """The fund name without what Carta or the filing adds after it that is not part of the fund's name: a company tag
+    in parentheses ("Oakmere SPV I, LLC (Acme)" reads "Oakmere SPV I, LLC"), a former name ("(FKA Willow SPV II, LLC)",
+    ", f/k/a Birch Fund III, L.P.", "formerly ..."), an "and Subsidiary" / "& Subsidiaries" clause ("Oakmere Fund I,
+    Ltd. and Subsidiary"), or a ", a series of <Parent>". The filings and EDGAR carry none of these on the name Carta
+    holds, or carry them where Carta does not. A former-name or "and Subsidiary" clause is dropped whatever it holds
+    (it never names another fund) only when it ends the name once every later dropped part (a company tag, "and
+    Subsidiary") is gone: a parenthetical after it that stays ("Oakmere Fund I (FKA Willow Fund I) (Cayman)") keeps the
+    name whole, as does a bare clause inside a parenthesis, and a name that is only that clause is left as it is. A tag that names a place, a
+    region, a currency or an investor class, or holds a legal form, a class or series, a vehicle word, a number or a
+    single letter ("(Parallel)", "(Singapore)", "(EUR)", "(QP)", "(Class A)", "(Series 2)") names a different entity
+    and stays: the places are the tables above. A code of three letters or fewer (a state or country code, a currency,
+    TE, QP) keeps a parenthetical only when it is the whole parenthetical or the name writes it in capitals, so "(Ron
+    Lee)" and "(Acme of Us)" are tags and "(TX)", "(Non-US)" and "(USD Hedged)" are not. No list names every variant:
+    when two Carta funds read the same once these are dropped, `fund_domicile._formd_pass` gives neither a Form D
+    record and `prior_filing.match_prior_funds` matches neither. A trailing ", a series of <Parent>" is dropped only
+    when the name before it names one fund by itself ("Oakmere Fund III, a series of ..." reads "Oakmere Fund III";
+    "Series 1, a series of ..." keeps its parent, so series of different parents stay apart). Every name comparison in
+    the skill and the name sent to EDGAR go through this."""
+    text = name.strip()
+    while True:
+        cut = _trailing_extra(text)
+        if cut is None:
+            return text
+        text = text[:cut].rstrip(" ,;-")
+
+
+def count_company_tags(names: List[str]) -> int:
+    """How many fund names carry something `drop_company_tag` leaves out."""
+    return sum(1 for n in names if drop_company_tag(n) != n.strip())
+
+
+def normalize_fund(name: str, strict: bool = False) -> str:
+    """Case, punctuation, legal forms and roman numerals normalised, so two spellings compare equal.
+
+    The loose form (the default) also drops the forms LP, LLC, Ltd, LLP and Inc and the words "a" and "the", so
+    "Oakmere Fund I LP", "Oakmere Fund I Ltd" and "Oakmere Fund I-A" all read "oakmere fund 1": enough to tell which
+    adviser a fund belongs to, never enough to say where a fund is organized. It keeps SCSp, SCS, SARL and SICAV, so a
+    parallel fund in one of those forms stays apart from its LP. The `strict` form keeps every legal form and a class
+    or series letter, and drops only "the"; compare strict names with `same_fund_strict`. Both forms drop a trailing
+    company tag first (`drop_company_tag`)."""
+    dropped = {"the"} if strict else _FUND_LEGAL
+    return " ".join(_ROMAN.get(t, t) for t in _fold_words(drop_company_tag(name)) if t not in dropped)
+
+
+def _split_legal(strict_name: str) -> Tuple[str, frozenset]:
+    tokens = strict_name.split()
+    return " ".join(t for t in tokens if t not in LEGAL_FORMS), frozenset(t for t in tokens if t in LEGAL_FORMS)
+
+
+def same_fund_strict(a: str, b: str) -> bool:
+    """Two `normalize_fund(strict=True)` names that name one entity: the same words, class or series letter and legal
+    form. A name with no legal form still matches one that carries a US form ("Oakmere Fund I" and "Oakmere Fund I
+    LP"), never one that carries another ("Oakmere Fund I Ltd"). "Fund I" is not "Fund I-A", and "Series" is not
+    "Series A"."""
+    core_a, legal_a = _split_legal(a)
+    core_b, legal_b = _split_legal(b)
+    if core_a != core_b or not core_a:
+        return False
+    return legal_a == legal_b or (not legal_a and legal_b <= _US_LEGAL_FORMS) or (not legal_b and legal_a <= _US_LEGAL_FORMS)
 
 
 def _contains(haystack: str, needle: str) -> bool:
@@ -194,6 +523,12 @@ def _contains(haystack: str, needle: str) -> bool:
 
 def _distinctive(normalized: str) -> bool:
     return any(t not in _FUND_GENERIC and not t.isdigit() for t in normalized.split())
+
+
+def distinctive_name(normalized: str) -> bool:
+    """A normalised fund name long enough and specific enough to identify one fund: at least MIN_SEC_NAME_CHARS
+    characters and a word that is neither generic nor a number."""
+    return len(normalized) >= MIN_SEC_NAME_CHARS and _distinctive(normalized)
 
 
 def _same_fund(a: str, b: str) -> bool:
@@ -209,6 +544,11 @@ def _same_fund(a: str, b: str) -> bool:
     return same_numbers and all(t in short_tokens or t in _VEHICLE_WORDS for t in long_tokens)
 
 
+def _carta_keys(carta_names: List[str]) -> List[str]:
+    """The Carta fund names as `normalize_fund` spells them, without names under MIN_SEC_NAME_CHARS, which match too much."""
+    return [c for c in (normalize_fund(n) for n in carta_names) if len(c) >= MIN_SEC_NAME_CHARS]
+
+
 def match_funds(sec_names: List[str], carta_names: List[str]) -> List[str]:
     """The SEC fund names that name the same fund as one of the Carta fund names.
 
@@ -216,8 +556,7 @@ def match_funds(sec_names: List[str], carta_names: List[str]) -> List[str]:
     "Zephyr Ridge Fund" or "Zephyr Ridge Fund II", so a look-alike firm whose funds share this firm's stem is not matched.
     Each SEC name counts once. A name under MIN_SEC_NAME_CHARS after normalising is ignored.
     Returns them as `normalize_fund` spells them, so the caller can test distinctiveness."""
-    carta = [normalize_fund(c) for c in carta_names]
-    carta = [c for c in carta if len(c) >= MIN_SEC_NAME_CHARS]
+    carta = _carta_keys(carta_names)
     matched = []  # type: List[str]
     for raw in sec_names:
         sec = normalize_fund(raw)
@@ -226,6 +565,12 @@ def match_funds(sec_names: List[str], carta_names: List[str]) -> List[str]:
         if any(_same_fund(sec, c) for c in carta):
             matched.append(sec)
     return matched
+
+
+def carta_funds_matched(matched: List[str], carta_names: List[str]) -> int:
+    """How many of the Carta fund names name the same fund as at least one matched SEC name, however many SEC
+    vehicles (main, feeder, parallel) that takes."""
+    return sum(1 for c in _carta_keys(carta_names) if any(_same_fund(m, c) for m in matched))
 
 
 def is_confirmed(matched: List[str], carta_fund_count: int) -> bool:
@@ -415,11 +760,11 @@ def candidate_filing(client: SecClient, crd: str) -> Optional[Tuple[List[str], D
     return fund_names_from_text(pages), parse_cover(pages[0] if pages else "")
 
 
-def collect_candidates(client: SecClient, name: str) -> List[Dict[str, Any]]:
-    """Active candidates from every name variant, deduplicated by CRD, at most MAX_CANDIDATES."""
+def _collect(client: "SecClient", queries: List[str]) -> List[Dict[str, Any]]:
+    """Active candidates from each search string, deduplicated by CRD, at most MAX_CANDIDATES."""
     found = []  # type: List[Dict[str, Any]]
-    for variant in name_variants(name):
-        payload = client.get_json(SEARCH_URL % urllib.parse.quote(variant))
+    for query in queries:
+        payload = client.get_json(SEARCH_URL % urllib.parse.quote(query))
         if payload is None:
             continue
         for hit in parse_search(payload):
@@ -428,18 +773,21 @@ def collect_candidates(client: SecClient, name: str) -> List[Dict[str, Any]]:
     return found[:MAX_CANDIDATES]
 
 
+def collect_candidates(client: "SecClient", name: str) -> List[Dict[str, Any]]:
+    """Active candidates from every variant of the firm name."""
+    return _collect(client, name_variants(name))
+
+
 def _unconfirmed(cand: Dict[str, Any], matched: List[str]) -> Dict[str, Any]:
     return {"crd": cand["crd"], "name": cand["name"], "matched_fund_names": len(matched)}
 
 
-def search(client: SecClient, name: str, carta_names: List[str], reporting_date: Optional[str] = None) -> Dict[str, Any]:
-    result = {"confirmed": False, "carta_fund_count": len(carta_names)}  # type: Dict[str, Any]
-    notes = []  # type: List[str]
-    candidates = []  # type: List[Dict[str, Any]]
-    try:
-        candidates = collect_candidates(client, name)
-    except CapReached:
-        notes.append("request_cap_reached")
+def read_candidates(client: "SecClient", candidates: List[Dict[str, Any]], carta_names: List[str], confirms, notes: List[str]):
+    """Read each candidate's status and latest Form ADV and sort it: `(verified, unverified)`.
+
+    `verified` holds `(candidate, detail, matched fund names, cover)` for each one whose matched names satisfy
+    `confirms(matched)`; `unverified` holds the rest. A cap reached is noted in `notes` and leaves the remaining
+    candidates unverified; a block raises; one failing candidate does not end the run."""
     verified = []  # type: List[Tuple[Dict[str, Any], Dict[str, Any], List[str], Dict[str, Optional[str]]]]
     unverified = []  # type: List[Dict[str, Any]]
     for cand in candidates:
@@ -465,15 +813,135 @@ def search(client: SecClient, name: str, carta_names: List[str], reporting_date:
             unverified.append(listed)
             continue
         matched = match_funds(filing[0], carta_names)
-        if is_confirmed(matched, len(carta_names)):
+        if confirms(matched):
             verified.append((cand, detail, matched, filing[1]))
         else:
             unverified.append(_unconfirmed(cand, matched))
+    return verified, unverified
+
+
+# -- the firm's funds: which count against a filing ---------------------------
+
+def fund_records(items: List[Any]) -> List[Dict[str, Any]]:
+    """The firm's funds as `{name, formation_date, no_value}`. An item is a fund name, or an object with those keys:
+    `formation_date` is Carta's (YYYY-MM-DD or None) and `no_value` says the fund has no NAV and no ledger data at all."""
+    out = []  # type: List[Dict[str, Any]]
+    for item in items:
+        raw = item if isinstance(item, dict) else {"name": item}
+        name = str(raw.get("name") or "").strip()
+        if name and name not in [f["name"] for f in out]:
+            out.append({"name": name, "formation_date": (_clean(raw.get("formation_date")) or "")[:10] or None,
+                        "no_value": bool(raw.get("no_value"))})
+    return out
+
+
+def formed_after(fund: Dict[str, Any], filing_date: Optional[str]) -> bool:
+    """The fund's formation date per Carta is after the filing's date. A fund with no formation date, or a filing
+    with no date, is never formed after it: Carta cannot say."""
+    return bool(fund["formation_date"] and filing_date and fund["formation_date"] > filing_date)
+
+
+def settled_without_asking(verified_count: int, status: str, matched_funds: int, funds_at_filing: int) -> bool:
+    """The one rule for taking the SEC match without asking the filer: exactly one adviser verified, it is SEC-registered
+    or an ERA, and at least SETTLE_MIN_FUNDS of the Carta funds that existed at the filing date match its filing, or at
+    least SETTLE_MIN_SHARE of them."""
+    if verified_count != 1 or status not in ("registered", "era") or matched_funds < 1 or funds_at_filing < 1:
+        return False
+    return matched_funds >= SETTLE_MIN_FUNDS or matched_funds >= funds_at_filing * SETTLE_MIN_SHARE
+
+
+def other_adviser_wanted(missing: int, funds_at_filing: int) -> bool:
+    """Whether enough funds with data in Carta are missing from the matched filing to look for another adviser."""
+    return missing > OTHER_MIN_MISSING and missing >= funds_at_filing * OTHER_MIN_SHARE
+
+
+def other_adviser_lists(matched: List[str], missing: int) -> bool:
+    """An adviser lists the missing funds when it lists at least FUNDS_NEEDED of them, or one distinctive one when
+    OTHER_HANDFUL or fewer are missing."""
+    if len(matched) >= FUNDS_NEEDED:
+        return True
+    return missing <= OTHER_HANDFUL and any(_distinctive(m) for m in matched)
+
+
+def fund_brand(name: str) -> str:
+    """The sponsor-brand words a fund name starts with, up to its first generic word or number: "Oakmere Fund I" is
+    "oakmere". The SEC's search matches firm names, so this is what it can find. "" when nothing distinctive leads."""
+    words = []  # type: List[str]
+    for token in normalize_fund(name).split():
+        if token in _FUND_GENERIC or token.isdigit():
+            break
+        words.append(token)
+    brand = " ".join(words)
+    return brand if len(brand) >= MIN_SEC_NAME_CHARS else ""
+
+
+def _search_other_advisers(client: "SecClient", matched_crd: str, missing: List[Dict[str, Any]], funds_at_filing: int,
+                           notes: List[str]) -> List[Dict[str, Any]]:
+    """Advisers other than the matched one whose latest Form ADV lists the missing funds, each with the Carta fund
+    names it lists (a fund goes to the adviser that lists the most). Searches the SEC by the sponsor brand of the
+    missing funds, never by a fund name, on its own request budget."""
+    brands = {}  # type: Dict[str, int]
+    for fund in missing:
+        brand = fund_brand(fund["name"])
+        if brand:
+            brands[brand] = brands.get(brand, 0) + 1
+    ranked = [b for b, _ in sorted(brands.items(), key=lambda kv: (-kv[1], kv[0]))][:OTHER_MAX_BRANDS]
+    if not ranked:
+        return []
+    names = [f["name"] for f in missing]
+    limit = client.max_requests
+    client.max_requests = client.count + OTHER_MAX_REQUESTS
+    try:
+        try:
+            found = [c for c in _collect(client, ranked) if c["crd"] != matched_crd][:OTHER_MAX_CANDIDATES]
+        except CapReached:
+            notes.append("other_adviser_search_incomplete")
+            return []
+        except LookupFailed as exc:
+            if exc.blocked:
+                raise
+            notes.append("other_adviser_search_incomplete")
+            return []
+        verified, _ = read_candidates(client, found, names, lambda m: other_adviser_lists(m, len(missing)), notes)
+    finally:
+        client.max_requests = limit
+    out = []  # type: List[Dict[str, Any]]
+    assigned = set()  # type: set
+    for cand, detail, matched, _ in sorted(verified, key=lambda v: len(v[2]), reverse=True)[:MAX_OTHER_ADVISERS]:
+        listed = [n for n in names if n not in assigned and carta_funds_matched(matched, [n])]
+        assigned.update(listed)
+        if listed:
+            out.append({"crd": cand["crd"], "legal_name": detail["legal_name"] or cand["name"], "status": detail["status"],
+                        "funds": listed})
+    return out
+
+
+def search(client: SecClient, name: str, carta_funds: List[Any], reporting_date: Optional[str] = None,
+           other_advisers: bool = False) -> Dict[str, Any]:
+    """`carta_funds` are the firm's funds: names, or objects `fund_records` reads. `other_advisers` allows the search for
+    another adviser listing the missing funds, which sends sponsor-brand words to the SEC; without it only the firm's name goes."""
+    funds = fund_records(carta_funds)
+    carta_names = [f["name"] for f in funds]
+    result = {"confirmed": False, "carta_fund_count": len(carta_names)}  # type: Dict[str, Any]
+    notes = []  # type: List[str]
+    candidates = []  # type: List[Dict[str, Any]]
+    try:
+        candidates = collect_candidates(client, name)
+    except CapReached:
+        notes.append("request_cap_reached")
+    verified, unverified = read_candidates(client, candidates, carta_names, lambda m: is_confirmed(m, len(carta_names)), notes)
     verified.sort(key=lambda v: len(v[2]), reverse=True)
     # confirm only an adviser strictly ahead of every other verified one
     if len(verified) == 1 or (len(verified) > 1 and len(verified[0][2]) > len(verified[1][2])):
         cand, detail, matched, cover = verified[0]
         filed = cover["date"] or detail["latest_filing_date"]
+        # A fund the filing does not list and Carta formed after the filing's date cannot be in it: neither matched nor
+        # missing. A fund the filing lists is matched whatever Carta's date says.
+        later = [f for f in funds if formed_after(f, filed) and not carta_funds_matched(matched, [f["name"]])]
+        existing = [f for f in funds if f not in later]
+        # Counted per Carta fund: a main vehicle and its feeder can both match one Carta fund, and that is one fund.
+        carta_hit = carta_funds_matched(matched, [f["name"] for f in existing])
+        missing = [f for f in existing if not carta_funds_matched(matched, [f["name"]])]
         result.update({
             "confirmed": True,
             "crd": cand["crd"],
@@ -483,10 +951,23 @@ def search(client: SecClient, name: str, carta_names: List[str], reporting_date:
             "latest_filing_date": filed,
             "latest_filing_type": cover["type"],
             "filing_use": filing_use(cover["type"], filed, reporting_date),
-            "evidence": {"matched_fund_names": len(matched)},
+            "evidence": {"matched_fund_names": len(matched), "matched_carta_funds": carta_hit},
+            "funds_at_filing": len(existing),
+            "funds_not_found": [],
+            "funds_formed_after_filing": [{"name": f["name"], "formation_date": f["formation_date"]} for f in later],
+            "all_funds_matched": len(verified) == 1 and carta_hit == len(existing),
+            "settled_without_asking": settled_without_asking(len(verified), detail["status"], carta_hit, len(existing)),
         })
         for other, _, other_matched, _ in verified[1:]:
             unverified.append(_unconfirmed(other, other_matched))
+        active = [f for f in missing if not f["no_value"]]
+        result["funds_without_data"] = [f["name"] for f in missing if f["no_value"]]
+        result["other_adviser_search"] = other_advisers and other_adviser_wanted(len(active), len(existing))
+        result["listed_elsewhere"] = (_search_other_advisers(client, cand["crd"], active, len(existing), notes)
+                                      if result["other_adviser_search"] else [])
+        elsewhere = {n for a in result["listed_elsewhere"] for n in a["funds"]}
+        result["funds_not_found"] = [{"name": f["name"], "formation_date": f["formation_date"]} for f in active
+                                     if f["name"] not in elsewhere]
     else:
         if len(verified) > 1:
             notes.append("several_advisers_match_equally")
@@ -495,6 +976,11 @@ def search(client: SecClient, name: str, carta_names: List[str], reporting_date:
         elif not candidates:
             notes.append("no_candidates")
     result["unconfirmed_candidates"] = unverified
+    if result["confirmed"]:
+        # Another active adviser the SEC lists under a similar name, whose filing was read and holds none of the
+        # firm's funds: the user hears once that it exists and which adviser was used.
+        result["other_advisers"] = [{"crd": u["crd"], "name": u["name"]} for u in unverified
+                                    if u.get("matched_fund_names") == 0][:MAX_OTHER_ADVISERS]
     result["notes"] = notes
     result["requests_made"] = client.count
     return result
@@ -513,8 +999,8 @@ def status(client: SecClient, crd: str) -> Dict[str, Any]:
 
 # -- command line -------------------------------------------------------------
 
-def read_fund_names(path: str) -> List[str]:
-    """Fund names from a JSON list or a text file with one name per line, without blanks or repeats."""
+def read_funds(path: str) -> List[Dict[str, Any]]:
+    """The firm's funds (`fund_records`) from a JSON list of names or objects, or a text file with one name per line."""
     try:
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
@@ -525,27 +1011,30 @@ def read_fund_names(path: str) -> List[str]:
             raw = json.loads(text)
         except ValueError:
             raise BadInput("the fund names file is not valid JSON")
-        if not isinstance(raw, list) or not all(isinstance(x, str) for x in raw):
-            raise BadInput("the fund names file must be a JSON list of strings")
+        if not isinstance(raw, list) or not all(isinstance(x, (str, dict)) for x in raw):
+            raise BadInput("the fund names file must be a JSON list of names or objects")
     else:
         raw = text.splitlines()
-    names = []  # type: List[str]
-    for item in raw:
-        item = item.strip()
-        if item and item not in names:
-            names.append(item)
-    if not names:
+    funds = fund_records(raw)
+    if not funds:
         raise BadInput("the fund names file holds no fund names")
-    return names
+    return funds
+
+
+def read_fund_names(path: str) -> List[str]:
+    return [f["name"] for f in read_funds(path)]
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     s = sub.add_parser("search", help="find the firm's SEC filing and verify it against its fund names")
-    s.add_argument("--name", required=True, help="the firm's name; the only thing sent to the SEC search")
+    s.add_argument("--name", required=True, help="the firm's name, sent to the SEC search")
     s.add_argument("--reporting-date", help="YYYY-MM-DD; says whether the latest filing can stand in for last year's")
-    s.add_argument("--funds", required=True, help="file of the firm's Carta fund names (one per line, or a JSON list)")
+    s.add_argument("--funds", required=True, help="file of the firm's Carta funds: names one per line, or a JSON list of names or {name, formation_date, no_value} objects")
+    s.add_argument("--out", help="also write the JSON result to this file")
+    s.add_argument("--other-advisers", action="store_true",
+                   help="when funds are missing from the matched filing, also search the SEC by their sponsor-brand words for another adviser that lists them")
     t = sub.add_parser("status", help="read one adviser's live status by CRD number")
     t.add_argument("--crd", required=True, help="the adviser's CRD number")
     return parser
@@ -561,7 +1050,14 @@ def run(argv: Optional[List[str]] = None, client: Optional[SecClient] = None) ->
                 raise BadInput("--name is empty")
             if args.reporting_date and not _DATE.match(args.reporting_date):
                 raise BadInput("--reporting-date must be YYYY-MM-DD, got %r" % args.reporting_date)
-            return 0, search(client, args.name, read_fund_names(args.funds), args.reporting_date), ""
+            result = search(client, args.name, read_funds(args.funds), args.reporting_date, args.other_advisers)
+            if args.out:
+                try:
+                    with open(args.out, "w", encoding="utf-8") as fh:
+                        json.dump(result, fh, indent=1)
+                except OSError as exc:
+                    raise BadInput("cannot write %s: %s" % (args.out, exc))
+            return 0, result, ""
         crd = args.crd.strip()
         if not _CRD.match(crd):
             raise BadInput("--crd must be the numeric CRD number, got %r" % args.crd)

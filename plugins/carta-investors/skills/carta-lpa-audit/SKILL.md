@@ -4,7 +4,7 @@ description: "See every LPA and side letter across a firm's funds, with the term
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.83.2</carta-plugin>
+<carta-plugin>carta-investors:7.95.1</carta-plugin>
 
 > **If this plugin's files can't be found:** `${CLAUDE_PLUGIN_ROOT}` is this plugin's root, and seeing it unreplaced in this text is not a missing file: the root is this skill's base directory (the path shown when the skill loads) with its last two parts, `/skills/<this skill's directory>`, taken off the end. Write that path wherever this skill writes `${CLAUDE_PLUGIN_ROOT}`, in Bash commands too, and go on. Working that path out is not searching the disk. Only a "not found" when you read or run one of these files at that path means a file is missing, because the skill loaded before this session's computer link was ready: invoke this skill once more with the Skill tool and use the paths that copy gives. If a file is still not found, tell the user Carta's plugin files aren't available in this session yet (link your computer, then ask again) record `skill_failed` as Error handling describes, and stop. Don't search the disk for them.
 >
@@ -153,7 +153,7 @@ Each run records each checkpoint at most once, and exactly one of `skill_finishe
 
 Tell the user: `Firm context loaded: <firm_name>. Fetching LPAs and side letters…`
 
-**Uploads offered in this skill.** Every "drop … into this chat" line in this skill (the artifact, the next-step text, the error-handling rows and the drill-down) follows two rules. Without a Bash tool (claude.ai chat), leave out the drop-in half and keep the Carta link: the upload can't reach the user's files there. Files the user drops or names during this conversation go to `carta-investors:carta-upload-firm-document` for `<firm_name>`, so it does not ask which firm.
+**Uploads offered in this skill.** Every "drop … into this chat" line in this skill (the artifact, the next-step text, the error-handling rows and the drill-down) follows two rules. Without a Bash tool (claude.ai chat), leave out the drop-in half and keep the Carta link: the upload can't reach the user's files there. Files the user drops or names during this conversation go to `carta-investors:carta-upload-firm-document` for `<firm_name>`, so it does not ask which firm. When the user says the files are for their audit (the documents a fund's audit task in Carta asks for), they go to `carta-investors:carta-audit-upload` for `<firm_name>` instead, which matches each file to the open audit checklists of every fund.
 
 ---
 
@@ -201,7 +201,7 @@ Run both checks, and stay quiet about them when they pass:
 
 Both sit in the **plugin's** `references/` directory — `${CLAUDE_PLUGIN_ROOT}/references/`, alongside the other plugin-wide references. They are *not* under this skill's own `references/`. Read them by that exact path; don't search for them.
 
-This skill has its own text answer, so a failed first check does not stop it and its stop message is not shown. If `Artifact` is still missing once that check has tried to load it, go to Mode B and open with one plain sentence: *"The interactive fund-terms view needs an up-to-date Claude Code or Cowork with Artifacts turned on for your organization, so here are the fund terms as text."* Say nothing about checks, modes, or sandboxes.
+This skill has its own text answer, so a failed first check does not stop it. If `Artifact` is still missing once that check has tried to load it, go to Mode B and open with one plain sentence: *"The interactive fund-terms view needs an up-to-date Claude Code or Cowork with Artifacts turned on for your organization, so here are the fund terms as text."* Say nothing about checks, modes, or sandboxes.
 
 Store the `name` the connector gate resolves as `<CARTA_MCP_SERVER>`. Step A2 passes it to the render script and Step A3 puts it in the `capabilities.mcp` grant. It is one string; there is nothing to derive and nothing to keep in sync.
 

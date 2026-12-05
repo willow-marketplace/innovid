@@ -4,7 +4,7 @@ description: Updates an existing deal record in the Carta CRM. Use this skill wh
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.21.0</carta-plugin>
+<carta-plugin>carta-crm:1.21.2</carta-plugin>
 
 ## Overview
 

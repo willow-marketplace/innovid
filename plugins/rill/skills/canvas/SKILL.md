@@ -317,6 +317,7 @@ markdown:
 - Use markdown for dashboard titles, section headers, and explanatory text
 - Add blank lines between markdown elements for proper rendering
 - Use `---` for horizontal rules to separate sections
+- To show live values in text, use `{{ metrics_sql "SELECT <measure> FROM <metrics_view>" }}` for one value, or `{{ range metrics_sql_rows "SELECT ... LIMIT 10" }}...{{ end }}` for rows, with `apply_formatting: true` to format measures. Write the query as a quoted string. Its metrics view becomes part of the canvas, so the filter bar and time range apply to it; never add a hidden widget just to bring a metrics view onto the canvas
 
 ### KPI Grid
 
@@ -1412,6 +1413,24 @@ kpi_grid:
     - total_revenue
   dimension_filters: region IN ('North America')
   hide_local_filters: true
+```
+
+### Text Size
+
+Set `text_size` to make text larger or smaller. On the canvas (top level) it applies to every component; on a component it applies to that component and takes precedence. The values are `small`, `medium` (the default), `large` and `xlarge`. It scales chart axes, legends and data labels, table, pivot and leaderboard text, markdown, and component titles. KPI cards and map legends keep their size. Only set it when the user asks for larger or smaller text:
+
+```yaml
+type: canvas
+text_size: large # every component
+
+rows:
+  - items:
+      - table:
+          metrics_view: sales_metrics
+          text_size: medium # this table keeps the standard size
+          columns:
+            - region
+            - total_revenue
 ```
 
 ### Vega-Lite Configuration

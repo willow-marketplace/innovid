@@ -1,8 +1,8 @@
 {
   "name": "dynatrace",
-  "version": "10.0.0",
+  "version": "11.0.0",
   "description": "Investigate production issues with real Dynatrace data: problems and root causes, logs, metrics, traces, and vulnerabilities, via skills and the MCP server.",
-  "updatedAt": "2026-12-03T00:03:57.705Z",
+  "updatedAt": "2026-12-05T00:02:04.175Z",
   "author": {
     "url": "https://www.dynatrace.com",
     "name": "Dynatrace"
@@ -26,7 +26,7 @@
       "type": "http",
       "headers": {
         "Authorization": "Bearer ${DT_PLATFORM_TOKEN}",
-        "Dt-External-Source": "dynatrace-for-ai/10.0.0"
+        "Dt-External-Source": "dynatrace-for-ai/11.0.0"
       }
     }
   }

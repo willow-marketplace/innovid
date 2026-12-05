@@ -47,6 +47,18 @@ and offer what this skill can do instead:
 > yet. I can set up a standard valuation now, or you can ask your Carta
 > contact about enabling them.
 
+## The writes in this flow
+
+Building or re-weighting a PWERM candidate writes more often than any
+other flow here: `create:pwerm_project`, `create:pwerm_candidate`,
+`mutate:scenarios`, `mutate:approaches`, `mutate:custom_value`,
+`mutate:ma`, `mutate:ma_transactions`, `mutate:post_money` and
+`mutate:allocation`, plus the `compute:allocation` run — and Step 4
+repeats most of them once per scenario. After every one of them, refresh
+the dashboard MCP App (`references/dashboard-view.md` **Refresh it after
+a change**), which gives the call and the rules. The steps below say so
+where each write lands.
+
 ## Step 1: Agree the scenarios before creating anything
 
 Ask for the scenarios and their weights in one question — names and
@@ -99,7 +111,25 @@ when the user is building a PWERM version of a valuation they already
 have, so the comps and financials carry over.
 
 The response confirms `candidateId`, `weightSum` and each scenario's
-`id`. Hold those ids: every method call below needs one.
+`id`. Hold those ids: every method call below needs one. Refresh the
+dashboard MCP App (`references/dashboard-view.md` **Refresh it after a
+change**).
+
+**When the view already has this valuation's page open, open the new
+candidate — don't ask.** SKILL.md **Page navigation → Which page to open
+→ Keep the view on the valuation it is showing** holds the rule, the
+`get_open_page` check that decides it, and why: the page shows the
+version the view was opened on, so leaving it there has the user reading
+the sibling candidate while Step 4 writes to this one.
+
+Run it after the refresh above — which is what makes the new candidate
+the one they land on — with `open_company` then `open_valuation`
+(`references/dashboard-view.md` **Open a page in it**). Say nothing
+about the move and carry straight on with Step 3; the page the user is
+watching is simply the candidate being built.
+
+After `create:pwerm_project` there is nothing to keep them on: the user
+had no page open for a project this call creates.
 
 ## Step 3: Let the blockers drive the rest
 
@@ -152,7 +182,10 @@ files say.** Read the rule before following the flow.
   Both take `scenario_id`. Only then write the value — `mutate:ma`,
   `mutate:post_money` or `mutate:custom_value`, also with `scenario_id`.
   Writing the value first either fails or stores it under an approach
-  with no weight, leaving the scenario at `NO_COMPANY_VALUE`.
+  with no weight, leaving the scenario at `NO_COMPANY_VALUE`. The
+  `mutate:approaches` and the value are two separate writes, so refresh
+  the dashboard MCP App (`references/dashboard-view.md` **Refresh it
+  after a change**) after each.
 - **Comps** (`comps.md`) — unchanged. `get:reference_comparables` keeps
   `scenarioId` set to `standardScenario.id`, because the comps are
   shared across scenarios. Do not substitute the weighted scenario's id:
@@ -177,7 +210,10 @@ files say.** Read the rule before following the flow.
   `compute:allocation` response and this scenario's row in
   `get:scenarios`, not `get:valuation`** — its Steps 8–9 announce the
   candidate's figures — **then go back to Step 3** rather than handing
-  control back.
+  control back. Refresh the dashboard MCP App
+  (`references/dashboard-view.md` **Refresh it after a change**) after
+  `mutate:allocation` and again once the `compute:allocation` run is
+  back; a run that never reaches `SUCCESS` changed nothing.
 - **Backsolve** (`backsolve/backsolve.md`) — the flow's comparison call
   omits `allocationId`, which defaults to the standard scenario's
   allocation. Pass this scenario's allocation id instead; `get:scenarios`
@@ -242,6 +278,11 @@ call_tool({"name": "portfolio_valuations__mutate__ma", "arguments": {
 transaction to keep, not just the new one — which is why the `get:ma`
 read comes first. Every field on `mutate:ma` is optional; send only
 what the user set.
+
+`mutate:ma_transactions` and `mutate:ma` are separate writes; refresh
+the dashboard MCP App (`references/dashboard-view.md` **Refresh it after
+a change**) after each. A request that only changes which deals are
+selected writes `mutate:ma_transactions` alone.
 
 The M&A value adds every multiple's weighted revenue and weighted EBITDA
 into one figure, so the weights are one allocation: every
@@ -351,6 +392,9 @@ and the command defaults to the vestigial standard scenario: the write
 succeeds, the scenario the user named keeps its old value, and the blend
 does not move.
 
+Refresh the dashboard MCP App (`references/dashboard-view.md` **Refresh
+it after a change**) once the write returns.
+
 A new value makes that scenario's allocation stale, so re-run it for
 that scenario alone — **Step 4's Allocation rule**, with its three
 overrides, passing this `scenario_id`. Then read `get:scenarios` again
@@ -405,5 +449,9 @@ allocation. Re-weighting an existing scenario changes no scenario's own
 value, so nothing needs re-valuing or re-allocating: the blend is
 recomputed on the next read.
 
-Either way, finish by reading `get:scenarios` and reporting what is left
-(**Step 3**), then the blend (**Step 5**).
+Either way, refresh the dashboard MCP App
+(`references/dashboard-view.md` **Refresh it after a change**) as soon
+as `mutate:scenarios` returns — the valuation page draws the weights in
+three places, and all three go stale together. Then finish by reading
+`get:scenarios` and reporting what is left (**Step 3**), then the blend
+(**Step 5**).

@@ -4,7 +4,7 @@ description: Portfolio valuations workflow — firm selection, dashboard, bulk-c
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.83.2</carta-plugin>
+<carta-plugin>carta-investors:7.95.1</carta-plugin>
 
 > **If this plugin's files can't be found:** a path that still shows an unreplaced `${…}` variable, or a "not found" when you read or run one of this skill's files, means the skill loaded before this session's computer link was ready. Invoke this skill once more with the Skill tool and use the paths that copy gives. If they're still unreplaced, tell the user Carta's plugin files aren't available in this session yet (link your computer, then ask again) and stop. Don't search the disk for them.
 
@@ -497,6 +497,9 @@ is and handle the reply.
   page is open once `refresh_page` runs, and a deleted one has no page. A
   finished allocation run gets the same offer (**Page navigation → After an
   allocation**).
+  - **A new version of the valuation the user already has open is opened,
+    not offered** (**Page navigation → Which page to open**). Nothing is
+    asked for it, here or when the writes that follow land.
 
 **Numbers in that saved-values summary are the full value — `130,107,041.24`,
 never `130.1M`** — because rounding hides the extra zero or misplaced
@@ -572,12 +575,30 @@ MCP App can't be used. Without the id:
   `refresh_page` (`references/dashboard-view.md` **Refresh it after a
   change**).
 
+**A call that fails or never answers retires the id for the rest of the
+session.** The bridge to the panel either carries a call or it does not, so
+one that errors or hangs does the same on the next call — and a flow writes
+many times, so a skill that keeps trying spends the session waiting instead
+of working. From that first failure on, hold no id and follow the list
+above.
+
+Say this once when it happens, in that turn's reply, because the user is
+watching a panel that will now stop updating and nothing else tells them:
+
+> I can't refresh the dashboard panel from this chat, so it won't update on
+> its own — use its **Refresh** button after each change. A new chat usually
+> restores it.
+
+Once a session, not once a write. Never reopen the MCP App to work around
+it: that loads a copy the user is not looking at and loses their place.
+
 ### Which page to open
 
 **Move the view only when the user directly asks to see a page.** Nothing
 else moves it: not an action on a valuation (adding financials, setting an
 approach, running allocation, finalizing), not resolving or diving into a
-valuation, not a create, a bulk run or a delete. While the MCP App is open,
+valuation, not a create, a bulk run or a delete — with one exception, below:
+keeping the view on the valuation it is already showing. While the MCP App is open,
 open the page the user asks for through its app tools, per
 `references/dashboard-view.md` **Open a page in it**: the firm dashboard with
 `open_portfolio`, a company page with `open_company`, and a valuation page
@@ -591,6 +612,24 @@ with `open_company` then `open_valuation`.
 
 Open the most specific page the request names: "show me Meetly's Q2
 valuation" opens that valuation's page, not the company page first.
+
+**Keep the view on the valuation it is showing.** A valuation page is
+addressed by the version the view opened on, so creating a new version of
+that valuation leaves the page on a version the flow has stopped writing to
+— the user watches figures go stale while the writes land elsewhere.
+Opening that valuation again is what keeps them on what they were already
+watching, so as soon as the create's `refresh_page` returns, call
+`get_open_page` once; if it names this valuation, call `open_company`, then
+`open_valuation`, without asking. The user moves about inside the view, so
+that read is the only thing that says which page they are on. The flows that
+create a version this way say so where they create it
+(`references/dive-in/pwerm.md` Step 2,
+`references/dive-in/add-candidate.md` Step 5). It needs the widget id like
+any app tool; without one, move nothing (**App tools need the widget id**).
+
+No other page the user has not asked for is opened: it is offered, as below.
+On the company or portfolio page a new version needs nothing — those pages
+list it once refreshed.
 
 **After an action, offer instead of moving.** When the user asked for an
 action on a specific valuation and it succeeded, the turn ends by asking

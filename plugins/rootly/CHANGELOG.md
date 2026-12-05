@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.3] - 2026-12-04
+
+### Removed
+- Hooks (session-start token check, active-incident warning before `git commit` / `git push`) and their scripts in `scripts/`, including the optional deploy-registration script.
+- `userConfig` (API token for the hook scripts) and `author.email` from `plugin.json`.
+
+The plugin now matches the layout the Claude plugin directory accepts. MCP access (OAuth2) and all skills and agents are unchanged.
+
+## [2.2.2] - 2026-12-04
+
+### Fixed
+- README and ARCHITECTURE: the local MCP server option links to the rootly-mcp-server install steps instead of showing a command that downloads and runs the package.
+- `hooks/hooks.json`: quote `${CLAUDE_PLUGIN_ROOT}` in hook commands so paths with spaces work.
+- Skills: quote `argument-hint` values in the frontmatter so they read as text, not as a YAML list.
+
+## [2.2.1] - 2026-12-03
+
+### Changed
+- Final legacy release. The plugin is replaced by [rootlyhq/agent-skills](https://github.com/rootlyhq/agent-skills); the description and README tell users how to switch to the new Rootly plugin, including the Claude Code commands.
+- `.mcp.json`: the MCP URL adds `?source=claude-plugin-legacy` so Rootly can tell which accounts still use this plugin before it is removed from the directory. You may be asked to log in to Rootly again.
+
 ## [2.2.0] - 2026-05-20
 
 ### Added

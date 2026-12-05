@@ -2,7 +2,7 @@
   "name": "salesforce-development",
   "version": "2.8.0",
   "description": "Build Salesforce apps and agents using these core building blocks: metadata, Apex, deploy/retrieve, security, reporting, and generated installed-versus-available capability discovery.",
-  "updatedAt": "2026-12-03T00:03:48.716Z",
+  "updatedAt": "2026-12-05T00:02:10.147Z",
   "author": {
     "url": "https://github.com/forcedotcom/sf-skills",
     "name": "Salesforce"

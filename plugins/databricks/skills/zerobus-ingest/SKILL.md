@@ -138,6 +138,14 @@ Before the user scales up, cover schema evolution, duplicates, throughput, netwo
 
 Match the symptom in [references/troubleshooting.md](references/troubleshooting.md) (connection, auth and grants, schema, throughput, visibility, duplicates, install / native binaries). Most common: error 4024 = grants not **directly on the table**; REST 401 after about an hour = expired token.
 
+### Debug with system tables
+Zerobus records every commit in `system.lakeflow.zerobus_ingest` (`table_name`, `commit_time`, `committed_records`, `errors`) and every stream in `system.lakeflow.zerobus_stream` (365 days, kept after a table is dropped; needs `USE` and `SELECT` on `system.lakeflow`). When acknowledged records are missing from the table, check there first: an error ending in "Acknowledged records have been written to …" names the durable-fallback file that holds them ([recovery.md](references/recovery.md#advanced-recover-data-from-the-durable-fallback-location)).
+```sql
+SELECT commit_time, committed_records, e.error_code, e.error_message
+FROM system.lakeflow.zerobus_ingest LATERAL VIEW explode(errors) x AS e
+WHERE table_name = '<catalog.schema.table>' ORDER BY commit_time DESC
+```
+
 ## SDKs: record formats and working examples
 
 Record formats per SDK (JSON, Protobuf, Avro, Arrow Flight) and each SDK's **working examples folder**: [choose-an-interface.md § SDKs](references/choose-an-interface.md#sdks-record-formats-and-working-examples). Open its examples before writing code for a specific API. Don't attach a release status to an SDK; use that table. Pure C doesn't send data yet.
