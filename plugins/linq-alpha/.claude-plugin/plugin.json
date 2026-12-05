@@ -2,7 +2,7 @@
   "name": "linq-alpha",
   "version": "0.4.4",
   "description": "Connect Claude to LinqAlpha, guide capability-based provider selection, and load the live organization contract without bundling LinqAlpha's internal orchestration policy.",
-  "updatedAt": "2026-12-05T00:02:17.102Z",
+  "updatedAt": "2026-12-05T12:02:15.906Z",
   "author": {
     "name": "LinqAlpha",
     "email": "support@linqalpha.com"

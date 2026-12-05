@@ -2,7 +2,7 @@
   "name": "streaming-skills-plugin",
   "version": "1.5.0",
   "description": "Skills for streaming application developers, covering Kafka and Flink client libraries and Schema Registry",
-  "updatedAt": "2026-12-05T00:01:31.849Z",
+  "updatedAt": "2026-12-05T12:02:24.073Z",
   "author": {
     "name": "Confluent"
   },

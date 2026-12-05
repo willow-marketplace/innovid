@@ -2,7 +2,7 @@
   "name": "datadog",
   "version": "0.7.19",
   "description": "Use Datadog directly in Claude Code through a preconfigured Datadog MCP server. Query logs, metrics, traces, dashboards, and more through natural conversation. This plugin is in preview.",
-  "updatedAt": "2026-12-05T00:01:39.333Z",
+  "updatedAt": "2026-12-05T12:01:37.507Z",
   "author": {
     "name": "Datadog"
   },

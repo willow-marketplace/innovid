@@ -2,7 +2,7 @@
   "name": "appwrite",
   "version": "0.4.0",
   "description": "Appwrite tools for Claude Code, including SDK skills, the hosted Appwrite MCP server, and deployment commands.",
-  "updatedAt": "2026-12-05T00:02:10.508Z",
+  "updatedAt": "2026-12-05T12:02:09.821Z",
   "author": {
     "name": "Appwrite",
     "email": "team@appwrite.io"

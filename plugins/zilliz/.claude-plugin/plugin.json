@@ -2,7 +2,7 @@
   "name": "zilliz",
   "version": "1.0.0",
   "description": "Zilliz Cloud management plugin with 14 skills covering cluster lifecycle, collection schema, vector search, index tuning, bulk import, RBAC, backups, and monitoring.",
-  "updatedAt": "2026-12-05T00:01:54.744Z",
+  "updatedAt": "2026-12-05T12:02:02.949Z",
   "author": {
     "name": "Zilliz"
   },

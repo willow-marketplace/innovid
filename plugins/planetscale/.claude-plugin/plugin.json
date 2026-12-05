@@ -2,7 +2,7 @@
   "name": "planetscale",
   "version": "1.1.2",
   "description": "An authenticated hosted MCP server that accesses your PlanetScale organizations, databases, branches, schema, and Insights data.",
-  "updatedAt": "2026-12-05T00:02:11.089Z",
+  "updatedAt": "2026-12-05T12:02:10.301Z",
   "author": {
     "name": "PlanetScale"
   },

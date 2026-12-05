@@ -2,7 +2,7 @@
   "name": "grafana-mcp",
   "version": "1.0.0",
   "description": "For self-hosted Grafana, or any Grafana with a service account token: query metrics and logs, and manage dashboards, alerts and incidents, via Docker.",
-  "updatedAt": "2026-12-05T00:01:46.068Z",
+  "updatedAt": "2026-12-05T12:01:45.794Z",
   "author": {
     "name": "Grafana Labs",
     "email": "grafana-assistant@grafana.com"

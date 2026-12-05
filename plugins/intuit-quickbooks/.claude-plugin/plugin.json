@@ -1,8 +1,8 @@
 {
   "name": "intuit-quickbooks",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "QuickBooks business insights and actions for Claude: financial health briefings, industry benchmarking, invoicing, payroll, and lending.",
-  "updatedAt": "2026-12-05T00:02:17.102Z",
+  "updatedAt": "2026-12-05T12:02:15.906Z",
   "author": {
     "name": "Intuit QuickBooks"
   },
@@ -20,7 +20,7 @@
     "balance sheet",
     "cash flow"
   ],
-  "displayName": "Intuit QuickBooks",
+  "displayName": "[Retiring] Intuit QuickBooks",
   "skills": "./skills/",
   "mcpServers": {
     "quickbooks": {

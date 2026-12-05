@@ -2,7 +2,7 @@
   "name": "snowflake-cortex-code",
   "version": "3.7.2",
   "description": "Route Snowflake prompts from Claude Code to the local Cortex Code CLI or an opt-in managed MCP Coding Agent.",
-  "updatedAt": "2026-12-05T00:01:26.148Z",
+  "updatedAt": "2026-12-05T12:02:21.490Z",
   "author": {
     "name": "Snowflake"
   },
