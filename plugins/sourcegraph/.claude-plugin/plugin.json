@@ -2,7 +2,7 @@
   "name": "sourcegraph",
   "version": "1.0.0",
   "description": "Use Sourcegraph MCP from Claude Code for code search, navigation, history, and Deep Search.",
-  "updatedAt": "2026-12-05T12:02:21.518Z",
+  "updatedAt": "2026-12-06T12:03:37.000Z",
   "author": {
     "name": "Sourcegraph Community"
   },

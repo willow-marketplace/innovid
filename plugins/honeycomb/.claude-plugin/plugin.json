@@ -2,7 +2,7 @@
   "name": "honeycomb",
   "version": "1.2.3",
   "description": "Skills, agents, and workflows for Honeycomb observability — query patterns, production investigations, SLOs, OpenTelemetry instrumentation, and Beeline migration. Designed to complement the Honeycomb MCP server.",
-  "updatedAt": "2026-12-05T12:01:47.444Z",
+  "updatedAt": "2026-12-06T12:02:42.622Z",
   "author": {
     "url": "https://honeycomb.io",
     "name": "Honeycomb"

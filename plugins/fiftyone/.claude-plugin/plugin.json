@@ -2,7 +2,7 @@
   "name": "fiftyone",
   "version": "1.0.3",
   "description": "Build high-quality datasets and computer vision models. Visualize datasets, analyze models, find duplicates, run inference, evaluate predictions, and develop custom plugins.",
-  "updatedAt": "2026-12-05T12:02:13.797Z",
+  "updatedAt": "2026-12-06T12:03:27.129Z",
   "author": {
     "name": "Voxel51"
   },
