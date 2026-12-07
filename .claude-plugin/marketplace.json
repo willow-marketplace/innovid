@@ -4775,7 +4775,7 @@
       ],
       "category": "productivity",
       "displayName": "Airwallex",
-      "updatedAt": "2026-12-06T12:01:11.478Z"
+      "updatedAt": "2026-12-07T10:03:46.558Z"
     },
     {
       "name": "datahub-skills",
@@ -4906,7 +4906,7 @@
       ],
       "category": "development",
       "displayName": "Agentforce ADLC",
-      "updatedAt": "2026-12-06T12:01:41.071Z"
+      "updatedAt": "2026-12-07T10:03:46.958Z"
     },
     {
       "name": "clickhouse-best-practices",
@@ -7684,6 +7684,26 @@
       },
       "category": "productivity",
       "updatedAt": "2026-11-19T00:27:28.971Z"
+    },
+    {
+      "name": "humanizer",
+      "source": "./plugins/humanizer",
+      "description": "Rewrite AI-sounding text so it reads like the writer without changing what it says.",
+      "version": "4.0.0",
+      "author": {
+        "url": "https://github.com/blader",
+        "name": "blader"
+      },
+      "homepage": "https://github.com/blader/humanizer",
+      "repository": "https://github.com/blader/humanizer",
+      "keywords": [
+        "writing",
+        "editing",
+        "humanize",
+        "prose",
+        "style"
+      ],
+      "updatedAt": "2026-12-07T10:12:09.058Z"
     }
   ]
 }
