@@ -1,8 +1,8 @@
 {
   "name": "incident-io",
-  "version": "1.20261204.826",
+  "version": "1.20261208.683",
   "description": "Respond to and investigate incidents, manage on-call schedules and escalations, and write runbooks and skills. Bundles the official incident.io MCP server.",
-  "updatedAt": "2026-12-06T12:03:15.560Z",
+  "updatedAt": "2026-12-08T12:03:03.203Z",
   "author": {
     "url": "https://incident.io",
     "name": "incident.io"

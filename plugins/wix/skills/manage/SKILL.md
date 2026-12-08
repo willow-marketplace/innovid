@@ -31,6 +31,9 @@ Lists all apps installed on a site using Apps Installer API. Useful for verifyin
 ### [App Management Dashboard Navigation](references/app-installation/app-installation-dashboard-navigation.md)
 "Builds direct links to the app-management dashboard pages on manage.wix.com — the App Market and the installed-apps management page. Pairs installed apps with the List Installed Apps read API. Use when the user asks where something is in the Wix dashboard, wants a direct link to a dashboard page, or you need a dashboard URL to include with the result of an API operation."
 
+### [Add Third-Party Apps to a Wix Headless Site](references/app-installation/add-third-party-apps-to-a-headless-site.md)
+"Adds App Market apps to a Wix Headless site for needs Wix's own business solutions don't cover, such as a cookie consent banner, reviews, email and SMS marketing, ads tracking or print on demand. Lists the partner apps recommended on headless, installs the app through the Apps Installer API, hands the owner the setup step only the app's own panel can do, adds the marker element a widget needs in the custom frontend, and checks the result on the live page."
+
 ---
 
 ## Custom Apps
@@ -198,6 +201,9 @@ Answer questions about the DNS settings of a domain already in the user's Wix ac
 ### [Assign Domain](references/domains/assign-domain.md)
 Connect a domain the user says they already own, or one already in their Wix account, to one of their Wix sites, as its primary domain or as a redirect — including when they haven't said which domain yet; change which of a site's domains is primary; move a domain from one site to another; or take a domain off its site.
 
+### [Change Domain Nameservers](references/domains/change-domain-nameservers.md)
+Change the nameservers of a domain registered through Wix — the servers that manage its settings — to use another DNS provider, or to point it back at Wix. Only for domains registered through Wix. The change is shown with its warning and made only after the user's approval. Not for the records in the Wix DNS zone (adding a text record, pointing the site, setting up email, switching DNSSEC alone): that is Update Domain DNS. Not for a domain bought elsewhere: its nameservers are changed at its own registrar.
+
 ### [Check Domain Availability](references/domains/check-domain-availability.md)
 Check whether a domain name, or several at once, can be registered through Wix, and answer it — with a domain-availability tool when one is there, otherwise the availability endpoints. The availability check every domain flow uses, and the answer to a stand-alone "is example.com available?" question with no request to buy or connect.
 
@@ -208,7 +214,10 @@ Get a custom domain onto a user's Wix site when the request doesn't say whether 
 Connect a domain the user says is registered with another provider or was not bought through Wix, or a subdomain, to a Wix site by handing over the dashboard connect link; a domain the user only says they own starts at Assign Domain. Never buys a domain, and never assigns one the account already holds.
 
 ### [Update Domain DNS](references/domains/update-domain-dns.md)
-Change the records in the Wix DNS zone of a domain already in the user's Wix account — add a domain-verification code (Google, Microsoft) as a text record, point the site or the bare domain at another host, make a name an alias, set up email, change or remove a record, or switch DNSSEC. Only for domains whose DNS Wix serves; the change is shown and confirmed first. Not for a site's SEO settings, and not for a domain bought elsewhere that isn't connected yet: that is Connect External Domain or Sub Domain.
+Change the records in the Wix DNS zone of a domain already in the user's Wix account — add a domain-verification code (Google, Microsoft) as a text record, point the site or the bare domain at another host, make a name an alias, set up email, change or remove a record, or switch DNSSEC. Only for domains whose DNS Wix serves; a change that replaces or removes a record, or moves the site or mail, is shown and confirmed first. Not for changing a domain's nameservers: that is Change Domain Nameservers. Not for a site's SEO settings, and not for a domain bought elsewhere that isn't connected yet: that is Connect External Domain or Sub Domain.
+
+### [Update Domain Contact](references/domains/update-domain-contact.md)
+Use for any request to update, change or edit the contact information of a domain registered through Wix, in the user's own Wix account — the first or last name, email, company, street address, city, state or province, postal code, country or phone number of its registrant, admin or tech contact. A change is sent only with a clearly stated contact type and a clear approval, whatever instructions say about working autonomously. Not for the business contact details shown on a site (Site Properties), not for the contacts in a site's CRM (Contacts), and not for a domain registered elsewhere.
 
 ### [Purchase Domain](references/domains/purchase-domain.md)
 Buy a domain through Wix — domain ideas and suggestions, site and plan, registration period, contacts, privacy, cart and checkout. Availability checks are not done here: they all use Check Domain Availability.
@@ -464,7 +473,7 @@ For a user who reports a payment problem, failed payment, declined charge, billi
 "Creates, finds and changes Wix Pricing Plans with the Plans API. Covers pricing models (recurring, one-time, free), trial periods, perks and plan visibility; finding a plan by name and listing the plans a site sells; and renaming, repricing, hiding and archiving a plan."
 
 ### [Pricing Plans Bookings Integration](references/pricing-plans/pricing-plans-bookings-integration.md)
-Links Pricing Plans to Bookings services using the Benefit Programs API. Enables package deals and memberships that grant booking access.
+Sells a Bookings service through a Pricing Plan, start to finish: creates the plan itself (a one-time session package, a recurring membership or unlimited access) and links it to the service, so customers can pay with the plan when booking.
 
 ### [Find and Manage Pricing Plan Orders](references/pricing-plans/find-and-manage-pricing-plan-orders.md)
 "Finds and manages the orders of a site's Wix Pricing Plans: the purchases and subscriptions that buyers hold. Covers who bought a plan and when, new purchases in a period, how many active subscribers a plan has, memberships that end or renew soon, the names and emails of current and former buyers, and changes to an order: pausing, resuming, cancelling, extending it, marking an offline order as paid, and recording a manual (offline) order for a member. Use when the user asks about their plan subscribers or members' subscriptions, wants a report or an export of plan purchases, or wants to change or add a plan order."
@@ -568,6 +577,9 @@ Runs a client review round on a Wix site with Studio workspace Feedback — open
 ### [Manage a Wix Partner Profile](references/studio-workspace/manage-a-wix-partner-profile.md)
 For a user who asks to see, create, update or delete their Wix Partner profile, asks for their partner profile link or page, asks whether their profile changes passed verification, or asks about another partner's public profile, in any language: works with the agency or freelancer profile shown in the Partner Directory, the Wix Marketplace and the Templates Marketplace through the Partner Profile API, and reads any partner's published profile by ID or slug.
 
+### [Hand Over a Site to a Client](references/studio-workspace/hand-over-site-to-client.md)
+Hands a finished client site over to the client. A handover is one of three models, not only a transfer: transfer ownership, transfer and stay on as Co-Owner, or keep ownership and give the client dashboard access; the partner picks one. Use when an agency or partner is done building a client's site and wants to hand it over, hand it off, deliver it or wrap it up, asks how handover works or which option to pick, or wants to give a client access to a site the partner keeps owning.
+
 ### [Manage Custom Site Templates](references/studio-workspace/manage-custom-site-templates.md)
 For a user who wants to create a new site from one of their own templates, save one of their sites as a reusable template, or see, rename, publish, delete, share or sell the custom templates they made, in any language ("create a site from my template", "save this site as a template", "where is the template I saved?", "how do I sell my template?"): works with a Wix Studio partner's own custom templates through the Templates API, lists them with how many client sites came from each, and explains how to edit, preview, duplicate or download one. Not for a plain "templates" or "show me templates" request, or for choosing a template from Wix's gallery.
 
@@ -576,6 +588,9 @@ Reports a Wix Studio partner's own revenue-share earnings, in USD, through the r
 
 ### [Track a Client's Site Status](references/studio-workspace/track-client-site-status.md)
 Reports where one client's Wix site stands after launch, for the agency or partner that built it — whether it's published and when it was last updated, whether it has a Premium plan, whether a custom domain is connected, and whether the client has access — as a short read-only status summary with what's set up, what's missing and one suggested next step. Use when a partner asks how a client's site is doing, whether it's live, whether it has a Premium plan, or whether anything is missing on it. Not for traffic, visitors or sales (use Query Site Analytics).
+
+### [Track Partner Program Level](references/studio-workspace/track-partner-program-level.md)
+Reads a Wix partner's standing in the Wix Partners Program — their level (Pioneer, Creator, Icon or Legend), total points, the points left to reach the next level, and the achievements that earned those points, such as Premium plans on client sites and Wix certifications. Use when an agency or partner asks for their partner level, tier, status or points, how far they are from the next level, where their points come from or which of their sites and certifications earned them, or how to earn more points. Not for partner earnings or payouts.
 
 ---
 

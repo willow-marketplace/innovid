@@ -14,9 +14,40 @@ Version bumps, `[Unreleased]` renames, and releases are automated&mdash;see
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-08
+
+### Added
+
+- `datarobot-agent-harden`: New skill. Runs swarm simulation (`agent-assist-simulate`) and then gap analysis (`datarobot-gap-analysis`) on one agent, presents the fixes from both as one list with a single approval step, applies the approved ones on one local branch, saves swarm breaches to `user_datasets/` as regression cases, and gives one readiness verdict with links to each skill's own report.
+
+### Changed
+
+- `datarobot-agent-assist`: "harden my agent" and production-readiness requests now go to `datarobot-agent-harden`, and the after-coding next steps offer it; battle-test requests still run swarm simulation alone.
+- `datarobot-agent-assist`: Swarm simulation's `native_convergence.py report` gains `--json-out`, which writes `eval-results.json` (per-scenario outcomes and evidence, no transcripts), and `--changes`, which renders the "Changes Applied" section from `.datarobot/swarm/changes.json` instead of the agent appending it by hand. A new `skip` subcommand closes breaches the user chose not to fix without rerunning them.
+- `datarobot-gap-analysis`: `--fix` also writes `gap-fix-results.json` with the branch, per-fix results, held-back fixes and the `--verify` before/after data.
+
+## [1.33.0] - 2026-12-07
+
+### Fixed
+
+- `datarobot-external-agent-monitoring`: On a Workload, tell the agent to load the `datarobot-workload-api` skill for the instrumentation instructions, instead of pointing at a file in that skill that isn't in its context. `datarobot-workload-api` lists instrumenting a workload's app in its description and jobs.
+
+## [1.32.0] - 2026-12-07
+
+### Fixed
+
+- `datarobot-external-agent-monitoring`: On a DataRobot Workload, follow `references/instrument-with-otel.md` in `datarobot-workload-api` instead of `configure_otel()`, and keep the framework instrumentors. A `.workload-id` file also marks a Workload. Google ADK on a Workload is out of scope. The "never use `OTEL_EXPORTER_OTLP_*`", `SimpleSpanProcessor` and DELTA rules now apply everywhere else.
+- `datarobot-workload-api`: New `references/instrument-with-otel.md`: build the trace, log and metric providers from the injected `OTEL_EXPORTER_OTLP_*` variables with the batch processors, or use `opentelemetry-instrument`. Traces from a Workload need those variables, not a `service.name` of `workload-<id>`: the collector rewrites it.
+
+## [1.31.0] - 2026-12-07
+
 ### Removed
 
 - `repo`: Removed the datarobot-agent-tester e2e skill suite: the `Test Skills E2E` workflow, `tests/e2e`, the `e2e` dependency group, the pre-commit hook, `task setup`, `task test:e2e` and `.env.example`.
+
+### Fixed
+
+- `datarobot-external-agent-monitoring`: The generated `dr_otel_config.py` and `verify_otel_connection.py` failed to import on OpenTelemetry SDK 1.46, which moved `LoggingHandler` to `opentelemetry-instrumentation-logging`. They now import it from either place, and the skill adds that package.
 
 ## [1.30.0] - 2026-10-29
 

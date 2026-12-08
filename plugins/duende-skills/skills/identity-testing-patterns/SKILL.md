@@ -5,6 +5,8 @@ description: Testing patterns for IdentityServer-based systems including integra
 
 # Identity Testing Patterns
 
+Docs: [Quickstarts](https://docs.duendesoftware.com/identityserver/quickstarts/) · [BFF samples](https://docs.duendesoftware.com/bff/samples/) · [Profile service (v8 reference)](https://docs.duendesoftware.com/identityserver/reference/v8/services/profile-service/)
+
 ## When to Use This Skill
 
 Use this skill when:

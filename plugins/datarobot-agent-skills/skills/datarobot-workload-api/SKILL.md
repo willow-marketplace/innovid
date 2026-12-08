@@ -1,6 +1,6 @@
 ---
 name: datarobot-workload-api
-description: "Use when the user wants to create, configure, scale, debug, observe, or roll out container workloads on DataRobot's Workload API. Triggers: deploy a container as a managed service; list/start/stop workloads; change replica counts or autoscaling; pick CPU/GPU compute bundles; inject DataRobot credentials as env vars; diagnose stuck/errored/crash-looping workloads (CrashLoopBackOff, ImagePullBackOff, OOMKilled, probe failures, exec format error); pull application logs/OpenTelemetry traces/metrics/request stats; create or iterate container artifacts; build images server-side; lock artifacts for production; zero-downtime rolling artifact replacement."
+description: "Use when the user wants to create, configure, scale, debug, observe, or roll out container workloads on DataRobot's Workload API. Triggers: deploy a container as a managed service; list/start/stop workloads; change replica counts or autoscaling; pick CPU/GPU compute bundles; inject DataRobot credentials as env vars; diagnose stuck/errored/crash-looping workloads (CrashLoopBackOff, ImagePullBackOff, OOMKilled, probe failures, exec format error); pull application logs/OpenTelemetry traces/metrics/request stats; instrument a workload's app or agent to send OpenTelemetry data; create or iterate container artifacts; build images server-side; lock artifacts for production; zero-downtime rolling artifact replacement."
 ---
 
 # DataRobot Workload API
@@ -9,7 +9,7 @@ Runs containers as managed, autoscalable DataRobot services. Four jobs — pick 
 
 1. **Create / configure / scale** — deploy a container; change replicas, resources, autoscaling, bundle; inject credentials
 2. **Diagnose** — workload stuck, errored, or crash-looping
-3. **Observe** — logs, traces, metrics, service stats for a running workload
+3. **Observe** — logs, traces, metrics, service stats for a running workload; instrument its app or agent with OpenTelemetry: `references/instrument-with-otel.md`
 4. **Artifact lifecycle** — iterate drafts, build images, lock for production, roll out new versions
 
 ## Prerequisites
@@ -44,6 +44,7 @@ In `references/`:
 - `declarative-cli-deploy.md` — `dr workload config`/`up`: the one-command path from a project directory, and when the granular verbs are the better choice; `.datarobot.yaml`, `promote`, `--sync-env`, `--spec-file`, `delete --purge`
 - `cli-command-map.md` — every `dr workload`/`dr artifact` verb → REST route, incl. `diagnose`, `events`, `settings`, `logs` filters
 - `web-uis-behind-the-edge.md` — web UI through the endpoint: prefix, auth gate, CSRF, WebSockets
+- `instrument-with-otel.md` — send traces, logs and metrics from a Python app or agent with the injected `OTEL_*` variables
 
 ## OpenAPI spec is source of truth
 
@@ -268,7 +269,7 @@ trace = httpx.get(
 
 > **`duration` is NANOSECONDS**, summaries and spans. Divide by 1,000,000 for ms before display. Empty `data`: app not instrumented — tell the user to wire up OTEL.
 
-> **To make traces land here**, the workload must export spans with `service.name = workload-${WORKLOAD_ID}` (the injected id) — a default/app `service.name` matches no entity and is dropped despite a 200/202 (top "no traces" cause). Endpoint `${DATAROBOT_ENDPOINT%/api/v2}/otel`; needs `DATAROBOT_API_TOKEN`. Full `configure_otel()`: the `datarobot-external-agent-monitoring` skill, with `DATAROBOT_ENTITY_ID=workload-${WORKLOAD_ID}`.
+> **To make traces land here**, export with the `OTEL_EXPORTER_OTLP_*` variables the platform injects (the HTTP exporter, `opentelemetry-exporter-otlp-proto-http`, with no arguments, or `opentelemetry-instrument`), and don't override them. No token is needed, and `service.name` doesn't matter: the collector rewrites it to `workload-<id>`. Setup code, batch processors, zero-code `opentelemetry-instrument`: `references/instrument-with-otel.md`.
 
 ## Metrics + service stats
 

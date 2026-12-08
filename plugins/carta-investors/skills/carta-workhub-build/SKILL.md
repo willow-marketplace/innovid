@@ -4,7 +4,7 @@ description: "Opens the Carta Workhub, the Carta task board; a built Workhub art
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.95.1</carta-plugin>
+<carta-plugin>carta-investors:7.97.3</carta-plugin>
 
 # Carta Workhub
 

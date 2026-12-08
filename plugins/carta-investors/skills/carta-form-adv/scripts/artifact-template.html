@@ -65,6 +65,7 @@
     .section-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
     .section-sub { font-size: 12px; color: var(--text-subtle); margin-bottom: 12px; }
     .section-sub:empty { display: none; }
+    .actions-status { display: flex; justify-content: space-between; gap: 12px; }
 
     /* ── Tables ──────────────────────────────────────────────────────── */
     .tbl-wrap { border: 1px solid var(--border-subtle); overflow-x: auto; margin-bottom: 16px; }
@@ -141,12 +142,13 @@
     .req-tag { margin-left: 4px; font-size: 12px; color: var(--text-subtle); }
     .ans-apply { font-size: 12px; }
     .answers-table td:last-child { width: 1%; white-space: nowrap; }
-    .ans-action { display: flex; align-items: center; gap: 8px; }
+    .answers-table td { vertical-align: middle; }
+    .answers-table th:nth-child(n+3), .answers-table td:nth-child(n+3) { text-align: center; }
+    .ans-action { display: flex; align-items: center; justify-content: center; gap: 8px; }
     .ans-hint, .ans-tag { font-size: 12px; color: var(--text-subtle); margin-top: 4px; }
     .ans-tag { font-weight: 600; color: var(--info-strong); }
-    .ans-head, .ans-confirm, .ans-confirm-all { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .ans-head, .ans-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .ans-head { justify-content: space-between; margin-top: 16px; }
-    .ans-confirm-all { justify-content: flex-end; margin-bottom: 12px; }
     .ans-confirm-row { font-size: 12px; }
     .ans-confirm-row[hidden] { display: none; }
     .ans-confirm-status { font-size: 12px; color: var(--text-subtle); }
@@ -396,24 +398,31 @@ function q11FigureInput(input) {
   if (again.focus) again.focus();
   if (again.setSelectionRange && caret != null) again.setSelectionRange(caret, caret);
 }
-// The total rows: one per currency (codes A-Z, no currency last), each adding that currency's funds as the rows show them.
-// A column with a fund that has no figure shows a dash.
-function q11TotalLabel(code, mixed) { return Q11_TOTAL_LABEL + currencySuffix(code, mixed || !code); }
-function q11TotalRows(funds) {
+// The Q11 funds grouped by currency, codes A-Z and no currency last.
+function q11CurrencyGroups(funds) {
   const groups = new Map();
   funds.forEach(f => {
     const code = normCurrency(cardCurrency(f));
     if (!groups.has(code)) groups.set(code, []);
     groups.get(code).push(f);
   });
-  const sorted = [...groups].map(([currency, members]) => ({ currency, members })).sort(byCurrency);
-  return sorted.map(g => {
+  return [...groups].map(([currency, members]) => ({ currency, members })).sort(byCurrency);
+}
+// The Q11 table names a fund's currency only when the table spans several currencies or a fund has none: with one
+// currency every amount already carries it.
+function q11NamesCurrency(groups) { return groups.length > 1 || groups.some(g => !g.currency); }
+function q11CurrencyHeader(namesCurrency) { return namesCurrency ? 'Currency and notes' : 'Notes'; }
+function q11TotalLabel(code, mixed) { return Q11_TOTAL_LABEL + currencySuffix(code, mixed || !code); }
+// The total rows: one per currency group, each adding that currency's funds as the rows show them.
+// A column with a fund that has no figure shows a dash.
+function q11TotalRows(groups, namesCurrency) {
+  return groups.map(g => {
     const cells = [GROSS_METHOD, Q11_OTHER_METHOD].map(method => {
       const figures = g.members.map(f => q11Figures(f)[method]);
       const missing = figures.some(v => v == null);
       return `<td class="num ${q11ColumnClass(method)}">${missing ? '—' : fmtMoney(figures.reduce((a, b) => a + b, 0), g.currency)}</td>`;
     });
-    return `<tr class="total-row"><td>${esc(q11TotalLabel(g.currency, sorted.length > 1))}</td>${cells.join('')}<td></td><td class="src">${esc(currencyLabel(g.currency))}</td></tr>`;
+    return `<tr class="total-row"><td>${esc(q11TotalLabel(g.currency, groups.length > 1))}</td>${cells.join('')}<td></td><td class="src">${namesCurrency ? esc(currencyLabel(g.currency)) : ''}</td></tr>`;
   }).join('');
 }
 // The section badges: the build's figures need checking until the user picks; after that the answer is theirs.
@@ -423,8 +432,7 @@ function q11SectionBadges() {
 // What the Excel file holds against what the user picked; the build's method is the one in the file.
 function q11ExcelNote() {
   const built = Q11_COLUMN_LABELS[GROSS_METHOD].toLowerCase();
-  if (q11Choice === null) return `The Excel file was built with ${built}. If you pick the other one here, tell me and I will rebuild the Excel file to match.`;
-  if (q11Choice === GROSS_METHOD) return '';
+  if (q11Choice === null || q11Choice === GROSS_METHOD) return '';
   return `The Excel file was built with ${built}, not ${Q11_COLUMN_LABELS[q11Choice].toLowerCase()}. Tell me and I will rebuild the Excel file to match your pick.`;
 }
 // The Q11 amount for one fund as the box shows it: the user's own text once they typed one, else the chosen method's
@@ -635,7 +643,6 @@ const DOMICILE_CONFIRMED_SOURCES = ['user', 'warehouse_incorporation', 'adv', 'f
 const DOMICILE_MISSING_WARNING = 'Fund domicile is not in the data file, so the figure is not shown. Run the filing again and confirm which funds are organized outside the US.';
 // ── Items 5.D, 5.C.(2) and 5.F.(3): one row per fund ──
 const CLIENTS_OUTSIDE_US_TITLE = 'Items 5.C.(2) and 5.F.(3) — clients and assets outside the US';
-const CLIENT_RAUM_NOTE = "Enter the regulatory AUM of the other clients in IARD yourself.";
 const CLIENT_RAUM_HEADER = 'Regulatory AUM';
 const CLIENT_RAUM_INLINE = 'regulatory AUM';  // the same words inside a sentence of the IARD checklist
 const CLIENT_TYPE_POOLED = 'Pooled Investment Vehicles (other than registered investment companies or BDCs)';
@@ -667,7 +674,6 @@ const EACH_FUND_IS_ONE_CLIENT = 'each fund is one client';
 const ITEM_5C2 = 'Item 5.C.(2)';
 const ITEM_5C2_TITLE = ITEM_5C2 + ' — ' + NON_US_CLIENTS_LABEL + ' (% of clients)';
 const TOTAL_CLIENTS_LABEL = 'Total clients';
-const EXCEL_AS_BUILT_NOTE = "The Excel file has the build's values here. To carry your answers into it, save them and ask me to rebuild.";
 // The store's id for what belongs to the firm and not to one fund, and the answer row Q2 holds a fund's state or country.
 const FIRM_EDITS_ID = '__firm__';
 const OTHER_CLIENTS_KEY = 'other_clients', OTHER_CLIENTS_NON_US_KEY = 'other_clients_non_us';
@@ -677,11 +683,16 @@ const NON_DISC_AMOUNT = 'non_discretionary_aum', NON_DISC_ACCOUNTS = 'non_discre
 const NON_DISC_LABEL = 'Non-discretionary regulatory AUM';
 // The Excel generator carries the same sentence (NON_DISCRETIONARY_OVER_NOTE).
 const NON_DISCRETIONARY_OVER_NOTE = 'A non-discretionary figure must be between 0 and the total; one outside it is not used.';
+// The discretionary boxes only set the non-discretionary figure (the total less what was typed); they have no saved keys,
+// so these names only hold the reason a typed value was refused.
+const DISC_AMOUNT = 'discretionary_aum', DISC_ACCOUNTS = 'discretionary_accounts';
+const DISC_LABEL = 'Discretionary regulatory AUM';
+const DISCRETIONARY_OUTSIDE_NOTE = 'A discretionary figure must be between 0 and the total.';
 const Q2_KEY = 'Q2';
 // What the firm-level investor count is: partner records. schedule_d_answers.py's LP_RECORDS_LABEL and LP_RECORDS_NOTE
 // are this wording, and a test keeps the two in step.
 const LP_RECORDS_LABEL = 'LP records';
-const LP_RECORDS_NOTE = 'One record per investor per fund: an investor in several funds counts once in each fund. Carta does not match investors across funds.';
+const LP_RECORDS_NOTE = 'One record per investor per fund: an investor in several funds counts once in each fund.';
 
 // Funds with no NAV for the reporting date, and how many of them have no data at all. data_checks.py's `no_nav_note`
 // builds the same sentence for the Excel file from the same pieces (`DATA.no_nav_texts`).
@@ -1184,8 +1195,10 @@ function cardCheckLine(f, key) {
 }
 // The US, non-US and no-country parts of the LP records or the LP NAV, against the total they split. Said once the user
 // changed one of them or the total, when they no longer add up.
+const LP_COUNT_RESIDENCY = { us_lp_investors: 'us', non_us_lp_investors: 'non_us', lp_investors_no_country_on_file: 'no_country' };
+const LP_COUNT_KEYS = Object.keys(LP_COUNT_RESIDENCY);
 const SPLIT_CHECKS = {
-  lp_investors: { keys: ['us_lp_investors', 'non_us_lp_investors', 'lp_investors_no_country_on_file'], extra: () => [] },
+  lp_investors: { keys: LP_COUNT_KEYS, extra: () => [] },
   lp_nav: { keys: ['us_lp_nav', 'non_us_lp_nav'], extra: f => [noCountryLpNav(f)] },
 };
 function splitCheckLine(f, key) {
@@ -1328,7 +1341,8 @@ function editNegativeWarning(f) {
 }
 
 // What the user's edits moved of the LP NAV split, per currency: a fund's split leaves the currency it was built in
-// and arrives in the one on its card, whole (US, non-US and no country together).
+// and arrives in the one on its card, whole (US, non-US and no country together); an investor's edits move that
+// investor's NAV between the groups of one currency.
 function lpNavMoves() {
   const out = new Map();
   const add = (code, parts, sign) => {
@@ -1340,6 +1354,7 @@ function lpNavMoves() {
     add(normCurrency(f.reporting_currency), { us: cardBase(f, 'us_lp_nav'), non_us: cardBase(f, 'non_us_lp_nav'), no_country: noCountryLpNav(f) }, -1);
     add(normCurrency(cardValue(f, 'reporting_currency')), { us: cardValue(f, 'us_lp_nav'), non_us: cardValue(f, 'non_us_lp_nav'), no_country: noCountryLpNav(f) }, 1);
   });
+  lpEditMoves().navs.forEach((parts, code) => add(code, parts, 1));
   return out;
 }
 // A built LP NAV row of one currency with its moves added; the shares follow the moved parts.
@@ -1506,25 +1521,65 @@ function otherClientsBoxText(key) {
 
 // Item 5.F's non-discretionary split for one currency row. A box holds what the user typed (0 when empty); the figure
 // used is the typed one only between 0 and the row's total, else 0 (the same rule as saved_answers.py's
-// usable_non_discretionary), and the discretionary row is the total less it.
+// usable_non_discretionary), and the discretionary row is the total less it. A total is a sum of floats and a typed or
+// saved figure is kept to cents, so "the total" means the total to the cent.
 function nonDiscKey(name, currency) { return name + CURRENCY_KEY_SEPARATOR + (currency || ''); }
 function nonDiscTyped(name, currency) { return firmEntry(nonDiscKey(name, currency)) || 0; }
-function usableNonDisc(typed, total) { return typed >= 0 && typed <= total ? typed : 0; }
+function nonDiscInRange(typed, total) { return typed >= 0 && round2(typed) <= round2(total); }
+function usableNonDisc(typed, total) { return nonDiscInRange(typed, total) ? Math.min(typed, total) : 0; }
 function nonDiscSplit(r) {
   const amount = nonDiscTyped(NON_DISC_AMOUNT, r.currency), accounts = nonDiscTyped(NON_DISC_ACCOUNTS, r.currency);
   const usedAmount = usableNonDisc(amount, r.regulatory_aum), usedAccounts = usableNonDisc(accounts, r.fund_count);
   return { usedAmount, usedAccounts, discAmount: r.regulatory_aum - usedAmount, discAccounts: r.fund_count - usedAccounts,
-           outside: usedAmount !== amount || usedAccounts !== accounts };
+           outside: !nonDiscInRange(amount, r.regulatory_aum) || !nonDiscInRange(accounts, r.fund_count) };
+}
+// Set the four boxes of one currency row, the reasons under it and the checklist from the store, leaving the box being typed in alone.
+function aumRefresh(i, skipId) {
+  const rollup = computeFirmRollups()[Number(i)];
+  if (!rollup) return;
+  const split = nonDiscSplit(rollup), c = rollup.currency;
+  const boxes = [['aum-disc-amount-' + i, discBoxText(DISC_AMOUNT, c, fmtMoney(split.discAmount, c)), DISC_AMOUNT],
+                 ['aum-disc-accounts-' + i, discBoxText(DISC_ACCOUNTS, c, fmtNum(split.discAccounts)), DISC_ACCOUNTS],
+                 ['aum-nd-amount-' + i, nonDiscBoxText(NON_DISC_AMOUNT, c), NON_DISC_AMOUNT],
+                 ['aum-nd-accounts-' + i, nonDiscBoxText(NON_DISC_ACCOUNTS, c), NON_DISC_ACCOUNTS]];
+  boxes.forEach(([id, text, name]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (id !== skipId) el.value = text;
+    if (el.setAttribute) el.setAttribute('aria-invalid', aumBoxProblem(name, c) ? 'true' : 'false');
+  });
+  const check = document.getElementById('aum-check-' + i);
+  if (check) check.innerHTML = nonDiscCheckHtml(rollup);
+  renderIARDTab();
 }
 function nonDiscInput(input) {
   const rollup = computeFirmRollups()[Number(input.dataset.row)];
   if (!rollup) return;
+  [DISC_AMOUNT, DISC_ACCOUNTS].forEach(name => editReset(FIRM_EDITS_ID, nonDiscKey(name, rollup.currency)));
   nonDiscEnter(input.dataset.name, rollup.currency, input.value);
-  const split = nonDiscSplit(rollup), i = input.dataset.row, set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-  set('aum-disc-amount-' + i, esc(fmtMoney(split.discAmount, rollup.currency)));
-  set('aum-disc-accounts-' + i, esc(fmtNum(split.discAccounts)));
-  set('aum-check-' + i, nonDiscCheckHtml(rollup));
-  renderIARDTab();
+  aumRefresh(input.dataset.row, input.id);
+}
+// Typing a discretionary figure sets the non-discretionary one to the total less it, through the same keys as the
+// non-discretionary boxes. A blank box gives back the default (all discretionary); a figure outside 0 to the total the
+// page shows (rounded to the unit, as fmtMoney shows it) is refused, and the figure written is within 0 to the total to the cent.
+function discEnter(name, currency, text, total) {
+  const base = name === DISC_AMOUNT ? parseMoney : parseCount;
+  const within = t => { const r = base(t); return r.ok && r.value != null && (r.value < 0 || r.value > Math.round(total)) ? readBad(DISCRETIONARY_OUTSIDE_NOTE) : r; };
+  const r = editRead(FIRM_EDITS_ID, nonDiscKey(name, currency), text, within);
+  if (!r.ok) return r;
+  const nd = r.value == null ? 0 : Math.max(0, round2(total - r.value));
+  return nonDiscEnter(name === DISC_AMOUNT ? NON_DISC_AMOUNT : NON_DISC_ACCOUNTS, currency, String(nd));
+}
+function discInput(input) {
+  const rollup = computeFirmRollups()[Number(input.dataset.row)];
+  if (!rollup) return;
+  const amount = input.dataset.name === DISC_AMOUNT;
+  discEnter(input.dataset.name, rollup.currency, input.value, amount ? rollup.regulatory_aum : rollup.fund_count);
+  aumRefresh(input.dataset.row, input.id);
+}
+function discBoxText(name, currency, shown) { return editBoxText(FIRM_EDITS_ID, nonDiscKey(name, currency), shown); }
+function discBoxHtml(name, currency, i, label, shown) {
+  return aumBoxHtml('disc', 'discInput', name, currency, i, label, discBoxText(name, currency, shown));
 }
 function nonDiscEnter(name, currency, text) {
   const key = nonDiscKey(name, currency);
@@ -1538,12 +1593,18 @@ function nonDiscBoxText(name, currency) {
   return editBoxText(FIRM_EDITS_ID, key, v == null ? (name === NON_DISC_AMOUNT ? fmtMoney(0, currency) : '0') : name === NON_DISC_AMOUNT ? fmtMoney(v, currency) : fmtNum(v));
 }
 function nonDiscBoxHtml(name, currency, i, label) {
-  const key = nonDiscKey(name, currency), problem = cardProblems[fundKey(FIRM_EDITS_ID, key)], id = `aum-nd-${name === NON_DISC_AMOUNT ? 'amount' : 'accounts'}-${i}`;
-  return `<input type="text" class="kv-input aum-box" id="${id}" data-name="${name}" data-row="${i}" inputmode="${name === NON_DISC_AMOUNT ? 'decimal' : 'numeric'}" value="${escRaw(nonDiscBoxText(name, currency))}" aria-label="${escRaw(label)}" aria-describedby="aum-check-${i}"${problem ? ' aria-invalid="true"' : ''} oninput="nonDiscInput(this)">`;
+  return aumBoxHtml('nd', 'nonDiscInput', name, currency, i, label, nonDiscBoxText(name, currency));
 }
-// Under a currency's rows: the reason a box was not read, and the note that a figure outside 0 to the total is not used.
+// The reason a held Item 5.F box was not read or was refused, from the card problems the box shares with its partner.
+function aumBoxProblem(name, currency) { return cardProblems[fundKey(FIRM_EDITS_ID, nonDiscKey(name, currency))]; }
+// One Item 5.F box of the four (discretionary or non-discretionary, amount or accounts): `prefix` and `handler` say which pair it is.
+function aumBoxHtml(prefix, handler, name, currency, i, label, text) {
+  const amount = name === DISC_AMOUNT || name === NON_DISC_AMOUNT;
+  return `<input type="text" class="kv-input aum-box" id="aum-${prefix}-${amount ? 'amount' : 'accounts'}-${i}" data-name="${name}" data-row="${i}" inputmode="${amount ? 'decimal' : 'numeric'}" value="${escRaw(text)}" aria-label="${escRaw(label)}" aria-describedby="aum-check-${i}"${aumBoxProblem(name, currency) ? ' aria-invalid="true"' : ''} oninput="${handler}(this)">`;
+}
+// Under a currency's rows: the reason a box was not read or was refused, and the note that a figure outside 0 to the total is not used.
 function nonDiscCheckHtml(r) {
-  const parts = [NON_DISC_AMOUNT, NON_DISC_ACCOUNTS].map(name => cardProblems[fundKey(FIRM_EDITS_ID, nonDiscKey(name, r.currency))])
+  const parts = [NON_DISC_AMOUNT, NON_DISC_ACCOUNTS, DISC_AMOUNT, DISC_ACCOUNTS].map(name => aumBoxProblem(name, r.currency))
     .filter(Boolean).map(p => `<span class="kv-problem">${esc(p.message)}</span>`);
   if (nonDiscSplit(r).outside) parts.push(`<span class="kv-check">${esc(NON_DISCRETIONARY_OVER_NOTE)}</span>`);
   return parts.join(' ');
@@ -1629,8 +1690,10 @@ function renderHeader() {
 function getFirmLpAggregates() {
   const fa = DATA.firm_aggregates;
   // What the user changed on the fund cards moves the built counts by the same amount.
-  const moved = k => firmDelta(k);
-  const countEdited = ['us_lp_investors', 'non_us_lp_investors'].some(k => (DATA.funds || []).some(f => isEdited(f.fund_uuid, k)));
+  // What the user changed about single investors moves the same counts between the groups.
+  const inv = lpEditMoves();
+  const moved = k => firmDelta(k) + (inv.counts[LP_COUNT_RESIDENCY[k]] || 0);
+  const countEdited = inv.countryEdited || ['us_lp_investors', 'non_us_lp_investors'].some(k => (DATA.funds || []).some(f => isEdited(f.fund_uuid, k)));
   if (fa && typeof fa === 'object' && !Array.isArray(fa)) {
     const totalBuilt = fa.total_lp_investors ?? (Object.keys(fa).length ? null : 0);
     const us = (fa.us_lp_investors ?? 0) + moved('us_lp_investors'), nonUs = (fa.non_us_lp_investors ?? 0) + moved('non_us_lp_investors');
@@ -1706,17 +1769,127 @@ function renderMetrics() {
 // `lp_detail` (Query 6) has one row per LP per fund currency. Each US / non-US / no-country row
 // opens to the investors behind it. Without `lp_detail` the rows are plain labels.
 // The Excel generator's RESIDENCY_LABELS uses the same wording.
-const RESIDENCY = { us: 'US persons', non_us: 'Non-US persons', no_country: 'No country on file' };
+const RESIDENCY = { us: 'US', non_us: 'Non-US', no_country: 'No country on file' };
 // The last group of the count table: LP records left out of every count. left_out_records.py's GROUP_LABEL says the same.
 const LEFT_OUT_LABEL = 'Left out (zero commitment and zero NAV)';
 
+// The investors' country and LP NAV as the user has them. An edit is one entry of the store under FIRM_EDITS_ID, keyed by
+// partner id (and currency for an LP NAV); the count table's lists and the NAV table's lists read and write the same
+// entries, so one edit shows in both. A country typed but not yet confirmed is only in `lpPending`.
+const LP_COUNTRY_KEY = (SAVE_SPEC || {}).lp_country, LP_NAV_KEY = (SAVE_SPEC || {}).lp_nav;
+const LP_COUNTRIES = (SAVE_SPEC || {}).lp_countries || { list: [], refusal: '' };
+const LP_COUNTRY_LIST_ID = 'lp-countries';
+const CONFIRM_CHANGES_LABEL = 'Confirm changes';
+const LP_NAV_MIN = (SAVE_SPEC || {}).lp_nav_min, LP_NAV_NEGATIVE = (SAVE_SPEC || {}).lp_nav_negative;
+const LP_COUNTRY_LABEL = SAVE_LABELS.lp_country || '{name}', LP_NAV_LABEL = SAVE_LABELS.lp_nav || '{name}';
+const lpBoxLabel = (label, r) => label.replace('{name}', () => r.name);
+const lpPending = {};
+function lpCountryKey(id) { return LP_COUNTRY_KEY + CURRENCY_KEY_SEPARATOR + id; }
+function lpNavKey(id, currency) { return LP_NAV_KEY + CURRENCY_KEY_SEPARATOR + id + CURRENCY_KEY_SEPARATOR + (currency || ''); }
+function lpEdit(key, built) { return isEdited(FIRM_EDITS_ID, key) ? overrideMap(FIRM_EDITS_ID, false)[key] : built; }
+// Two country texts name the same place when they match ignoring case and surrounding spaces.
+function sameCountryText(a, b) { return String(a == null ? '' : a).trim().toLowerCase() === String(b == null ? '' : b).trim().toLowerCase(); }
+// A listed country's name as typed in any case, else a refusal.
+function parseLpCountry(text) {
+  const s = String(text == null ? '' : text).trim();
+  if (s === '') return readOk(null);
+  const hit = LP_COUNTRIES.list.find(c => sameCountryText(c.name, s));
+  return hit ? readOk(hit.name) : readBad(LP_COUNTRIES.refusal);
+}
+function parseLpNav(text) {
+  const r = parseMoney(text);
+  return r.ok && r.value !== null && r.value < LP_NAV_MIN ? readBad(LP_NAV_NEGATIVE) : r;
+}
+// The group an edited country puts an investor in; the built group when the country is not one of the list.
+function lpResidencyOf(country, built) {
+  const hit = LP_COUNTRIES.list.find(c => c.name === country);
+  return hit ? (hit.in_us ? 'us' : 'non_us') : built;
+}
+
+// `lp_detail` rows with the user's country and LP NAV in them (`residency`, `nav`) beside the built ones (`built*`).
 function getLpDetail() {
   if (!Array.isArray(DATA.lp_detail)) return null;
-  return DATA.lp_detail.map(r => ({
-    id: r.partner_id, name: r.partner_name, country: r.partner_country, residency: r.residency,
-    firmCountry: r.firm_partner_country, firmResidency: r.firm_residency,
-    currency: normCurrency(r.reporting_currency), nav: r.lp_nav,
-  }));
+  return DATA.lp_detail.map(r => {
+    const id = r.partner_id, currency = normCurrency(r.reporting_currency), edited = isEdited(FIRM_EDITS_ID, lpCountryKey(id));
+    const country = lpEdit(lpCountryKey(id), r.partner_country), firmCountry = lpEdit(lpCountryKey(id), r.firm_partner_country);
+    return {
+      id, name: r.partner_name, country, firmCountry, currency,
+      residency: edited ? lpResidencyOf(country, r.residency) : r.residency,
+      firmResidency: edited ? lpResidencyOf(firmCountry, r.firm_residency) : r.firm_residency,
+      nav: numOrNull(lpEdit(lpNavKey(id, currency), r.lp_nav)),
+      builtResidency: r.residency, builtFirmResidency: r.firm_residency, builtNav: numOrNull(r.lp_nav),
+      builtCountry: r.firm_partner_country,
+    };
+  });
+}
+// What the investor edits moved: the LP NAV per currency, from the group an investor was built in to the one they are
+// in now, and the investor counts per group (each partner once). Never across currencies.
+function lpEditMoves() {
+  const navs = new Map(), counts = { us: 0, non_us: 0, no_country: 0 }, seen = new Set(), detail = getLpDetail() || [];
+  const bump = (m, k, n) => { if (k in m) m[k] += n; };
+  detail.forEach(r => {
+    const country = isEdited(FIRM_EDITS_ID, lpCountryKey(r.id)), nav = isEdited(FIRM_EDITS_ID, lpNavKey(r.id, r.currency));
+    if (!country && !nav) return;
+    const m = navs.get(r.currency) || { us: 0, non_us: 0, no_country: 0 };
+    navs.set(r.currency, m);
+    if (r.builtNav !== null) bump(m, r.builtResidency, -r.builtNav);
+    if (r.nav !== null) bump(m, r.residency, r.nav);
+    if (country && !seen.has(r.id)) { seen.add(r.id); bump(counts, r.builtFirmResidency, -1); bump(counts, r.firmResidency, 1); }
+  });
+  return { navs, counts, countryEdited: seen.size > 0 };
+}
+// What an investor's country box shows: the text typed and not yet confirmed, else the text a refusal holds, else the country.
+function lpCountryText(r) {
+  if (Object.prototype.hasOwnProperty.call(lpPending, r.id)) return lpPending[r.id];
+  return editBoxText(FIRM_EDITS_ID, lpCountryKey(r.id), r.country || '');
+}
+function lpCountryType(input) {
+  lpPending[input.dataset.id] = input.value;
+  Array.from(document.querySelectorAll('.lp-country')).filter(b => b !== input && b.dataset.id === input.dataset.id).forEach(b => { b.value = input.value; });
+}
+// Apply every country typed so far: a listed country moves its investor between the groups, a blank box gives back Carta's
+// country, anything else is refused with its reason beside the box. `button` is the Confirm button pressed: the keyboard
+// focus goes back to it after the redraw.
+function lpConfirmChanges(button) {
+  Object.keys(lpPending).forEach(id => {
+    const key = lpCountryKey(id), text = lpPending[id], r = editRead(FIRM_EDITS_ID, key, text, parseLpCountry);
+    delete lpPending[id];
+    if (!r.ok) return;
+    const row = (getLpDetail() || []).find(d => String(d.id) === id);
+    if (r.value === null || (row && sameCountryText(r.value, row.builtCountry))) clearOverride(FIRM_EDITS_ID, key); else setOverride(FIRM_EDITS_ID, key, r.value);
+  });
+  redrawPage(button && button.id);
+}
+// A typed LP NAV is read when the box is left. The page is redrawn once the browser has moved the focus, and the control
+// the filer moved to gets it back: the browser fires this before it moves the focus, so redrawing now would put it back
+// in the box the filer just left.
+function lpNavChange(input) {
+  const id = input.dataset.id, currency = input.dataset.currency || null, key = lpNavKey(id, currency);
+  const r = editRead(FIRM_EDITS_ID, key, input.value, parseLpNav);
+  const row = (getLpDetail() || []).find(d => String(d.id) === id && d.currency === currency);
+  if (r.ok) { if (r.value === null || (row && r.value === row.builtNav)) clearOverride(FIRM_EDITS_ID, key); else setOverride(FIRM_EDITS_ID, key, r.value); }
+  setTimeout(() => { const to = document.activeElement; redrawPage(to && to.id ? to.id : null); }, 0);
+}
+function lpProblemHtml(key) {
+  const p = cardProblems[fundKey(FIRM_EDITS_ID, key)];
+  return p ? `<div class="kv-problem" role="alert">${esc(p.message)}</div>` : '';
+}
+function lpControlId(kind, panelId, ...parts) { return ['lp', kind, panelId, ...parts].join('-'); }
+function lpCountryCell(r, panelId) {
+  if (r.id == null) return esc(r.country);
+  const key = lpCountryKey(r.id), bad = cardProblems[fundKey(FIRM_EDITS_ID, key)] && !Object.prototype.hasOwnProperty.call(lpPending, r.id);
+  return `<input type="text" class="kv-input lp-country" id="${escRaw(lpControlId('country', panelId, r.id))}" list="${LP_COUNTRY_LIST_ID}" data-id="${escRaw(r.id)}" value="${escRaw(lpCountryText(r))}" aria-label="${escRaw(lpBoxLabel(LP_COUNTRY_LABEL, r))}"${bad ? ' aria-invalid="true"' : ''} oninput="lpCountryType(this)">${lpProblemHtml(key)}`;
+}
+function lpNavCell(r, panelId) {
+  return r.navs.map(n => {
+    if (r.id == null) return fmtMoney(n.amount, n.currency);
+    const key = lpNavKey(r.id, n.currency), problem = cardProblems[fundKey(FIRM_EDITS_ID, key)];
+    return `<input type="text" class="kv-input lp-nav" id="${escRaw(lpControlId('nav', panelId, r.id, n.currency || ''))}" inputmode="decimal" data-id="${escRaw(r.id)}" data-currency="${escRaw(n.currency || '')}" value="${escRaw(editBoxText(FIRM_EDITS_ID, key, n.amount === null ? '' : fmtMoney(n.amount, n.currency)))}" aria-label="${escRaw(lpBoxLabel(LP_NAV_LABEL, r))}"${problem ? ' aria-invalid="true"' : ''} onchange="lpNavChange(this)">${lpProblemHtml(key)}`;
+  }).join(r.id == null ? ' · ' : ' ');
+}
+// The list the country boxes pick from: the United States first, then the other countries A-Z.
+function lpCountryListHtml() {
+  return `<datalist id="${LP_COUNTRY_LIST_ID}">${LP_COUNTRIES.list.map(c => `<option value="${escRaw(c.name)}"></option>`).join('')}</datalist>`;
 }
 
 // A table cell label that opens the panel `panelId`; a plain label when there is nothing to open.
@@ -1789,7 +1962,7 @@ function sortTable(tableId, key) {
 }
 
 // ── Investor drill-down ──
-// Each investor row is { name, country, navs: [{ currency, amount }] }.
+// Each investor row is { id, name, country, navs: [{ currency, amount }] }; the left-out rows have no id and are not edited.
 const INVESTOR_COLUMNS = [
   { key: 'name', label: 'Investor', type: 'text', value: r => r.name },
   { key: 'country', label: 'Country on file', type: 'text', value: r => r.country },
@@ -1800,7 +1973,7 @@ const investorRows = {};
 
 function investorTableHtml(panelId) {
   const body = sortRows(investorRows[panelId], INVESTOR_COLUMNS, sortOf(panelId), r => r.name).map(r =>
-    `<tr><td>${esc(r.name)}</td><td>${esc(r.country)}</td><td class="num">${r.navs.map(n => fmtMoney(n.amount, n.currency)).join(' · ')}</td></tr>`).join('');
+    `<tr><td>${esc(r.name)}</td><td>${lpCountryCell(r, panelId)}</td><td class="num">${lpNavCell(r, panelId)}</td></tr>`).join('');
   return `<table><thead>${sortHeaderRow(panelId, INVESTOR_COLUMNS)}</thead><tbody>${body}</tbody></table>`;
 }
 function redrawInvestorTable(panelId) {
@@ -1811,7 +1984,9 @@ function redrawInvestorTable(panelId) {
 function drillPanel(panelId, colspan, rows) {
   if (!rows.length) return '';
   investorRows[panelId] = rows;
-  return `<tr class="drill-row" id="${panelId}" hidden><td colspan="${colspan}"><div class="drill-scroll" id="${investorTableId(panelId)}">${investorTableHtml(panelId)}</div></td></tr>`;
+  const confirm = rows.some(r => r.id != null)
+    ? `<div class="lp-confirm"><button type="button" class="btn" id="${escRaw(lpControlId('confirm', panelId))}" onclick="lpConfirmChanges(this)">${esc(CONFIRM_CHANGES_LABEL)}</button></div>` : '';
+  return `<tr class="drill-row" id="${panelId}" hidden><td colspan="${colspan}"><div class="drill-scroll" id="${investorTableId(panelId)}">${investorTableHtml(panelId)}</div>${confirm}</td></tr>`;
 }
 
 // One row per investor for the count table, in the one group Query 3 counts it in (its country
@@ -1819,14 +1994,14 @@ function drillPanel(panelId, colspan, rows) {
 function investorsByCount(detail, residency) {
   const byId = new Map();
   detail.filter(r => r.firmResidency === residency).forEach(r => {
-    if (!byId.has(r.id)) byId.set(r.id, { name: r.name, country: r.firmCountry, navs: [] });
+    if (!byId.has(r.id)) byId.set(r.id, { id: r.id, name: r.name, country: r.firmCountry, navs: [] });
     byId.get(r.id).navs.push({ currency: r.currency, amount: numOrNull(r.nav) });
   });
   return [...byId.values()];
 }
 function investorsByNav(detail, residency, currency) {
   return detail.filter(r => r.residency === residency && r.currency === currency)
-    .map(r => ({ name: r.name, country: r.country, navs: [{ currency: r.currency, amount: numOrNull(r.nav) }] }));
+    .map(r => ({ id: r.id, name: r.name, country: r.country, navs: [{ currency: r.currency, amount: numOrNull(r.nav) }] }));
 }
 // The investors' LP NAV added up per currency (never across currencies), as { currency, amount } entries.
 function navTotals(rows) {
@@ -2132,7 +2307,6 @@ function clientTypeTableHtml() {
   const rows = b.rows.map(r => `<tr><td>${esc(r.type)}</td><td class="num">${fmtPct(r.pct)}</td><td class="num">${fmtNum(r.count)}</td><td class="num">${raumCellHtml(r.raum)}</td></tr>`).join('')
     + (b.other ? `<tr><td>${esc(OTHER_CLIENTS_ROW_LABEL)}</td><td class="num">${fmtPct(b.otherPct)}</td><td class="num">${fmtNum(b.other)}</td><td class="num">—</td></tr>` : '');
   return `
-      <div class="section-sub">${CLIENT_RAUM_NOTE}</div>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Client Type</th><th class="num">% of Clients</th><th class="num"># Accounts</th><th class="num">${CLIENT_RAUM_HEADER}</th></tr></thead>
@@ -2197,7 +2371,7 @@ function renderFirmTab() {
   const aumRows = rollups.map((r, i) => {
     const split = nonDiscSplit(r);
     return `
-            <tr><td>Discretionary regulatory AUM${sfx(r)}</td><td class="num" id="aum-disc-amount-${i}">${fmtMoney(split.discAmount, r.currency)}</td><td class="num" id="aum-disc-accounts-${i}">${fmtNum(split.discAccounts)}</td></tr>
+            <tr><td>${DISC_LABEL}${sfx(r)}</td><td class="num">${discBoxHtml(DISC_AMOUNT, r.currency, i, DISC_LABEL + sfx(r), fmtMoney(split.discAmount, r.currency))}</td><td class="num">${discBoxHtml(DISC_ACCOUNTS, r.currency, i, DISC_LABEL + sfx(r) + ': accounts', fmtNum(split.discAccounts))}</td></tr>
             <tr><td>${NON_DISC_LABEL}${sfx(r)} ${badge('flag','Verify')}</td><td class="num">${nonDiscBoxHtml(NON_DISC_AMOUNT, r.currency, i, NON_DISC_LABEL + sfx(r))}</td><td class="num">${nonDiscBoxHtml(NON_DISC_ACCOUNTS, r.currency, i, NON_DISC_LABEL + sfx(r) + ': accounts')}</td></tr>
             <tr class="total-row"><td>Total Regulatory AUM${sfx(r)}</td><td class="num">${fmtMoney(r.regulatory_aum, r.currency)}</td><td class="num">${fmtNum(r.fund_count)}</td></tr>
             <tr><td colspan="3" class="aum-check" id="aum-check-${i}" role="status">${nonDiscCheckHtml(r, i)}</td></tr>`;
@@ -2232,9 +2406,10 @@ function renderFirmTab() {
   });
 
   // Schedule D 7.B.(1) Q11: each fund's gross asset value in its own currency, chosen method first. The total rows add one currency's funds.
+  const q11Groups = q11CurrencyGroups(funds), namesCurrency = q11NamesCurrency(q11Groups);
   const q11Rows = funds.map((f, i) => {
     return `<tr><td>${esc(f.fund_name)}</td>${q11Cell(f, i, GROSS_METHOD)}${q11Cell(f, i, Q11_OTHER_METHOD)}${q11BoxCell(f, i)}
-            <td class="src">${esc(currencyLabel(cardCurrency(f)))}${q11Unknown(f) ? ' · ' + esc(UNCALLED_UNKNOWN_NOTE) : ''}</td></tr>`;
+            <td class="src">${[namesCurrency ? esc(currencyLabel(cardCurrency(f))) : '', q11Unknown(f) ? esc(UNCALLED_UNKNOWN_NOTE) : ''].filter(Boolean).join(' · ')}</td></tr>`;
   }).join('');
 
   // Balance sheet components: one table per currency.
@@ -2297,9 +2472,9 @@ function renderFirmTab() {
       ${q11Controls()}
       <div class="tbl-wrap">
         <table class="q11-table">
-          <thead><tr><th>Fund</th>${q11ColumnHeader(GROSS_METHOD, Q11_COLUMN_LABELS[GROSS_METHOD])}${q11ColumnHeader(Q11_OTHER_METHOD, Q11_COLUMN_LABELS[Q11_OTHER_METHOD])}<th>${esc(Q11_BOX_HEADER)}</th><th>Currency and notes</th></tr></thead>
+          <thead><tr><th>Fund</th>${q11ColumnHeader(GROSS_METHOD, Q11_COLUMN_LABELS[GROSS_METHOD])}${q11ColumnHeader(Q11_OTHER_METHOD, Q11_COLUMN_LABELS[Q11_OTHER_METHOD])}<th>${esc(Q11_BOX_HEADER)}</th><th>${q11CurrencyHeader(namesCurrency)}</th></tr></thead>
           <tbody>
-            ${q11TotalRows(funds)}${q11Rows}
+            ${q11TotalRows(q11Groups, namesCurrency)}${q11Rows}
           </tbody>
         </table>
       </div>
@@ -2316,9 +2491,9 @@ function renderFirmTab() {
       ${otherClientsHtml()}
       <div class="cl-check" id="clients-check" role="status">${clientsCheckHtml()}</div>
       <div id="clients-totals">${clientsTotalsHtml()}</div>
-      <div class="section-sub">${esc(EXCEL_AS_BUILT_NOTE)}</div>
 
       <div class="section-title" style="margin-top:18px">${LOOK_THROUGH_TITLE} ${cartaBadge()} ${badge('manual','Verify')}</div>
+      ${lpCountryListHtml()}
       <div class="tbl-wrap">
         ${countTableHtml(countGroupsData)}
       </div>
@@ -2349,10 +2524,7 @@ function renderFundsTab() {
     return;
   }
 
-  const confirmAll = fundsWithAnswers().length > 1
-    ? `<div class="ans-confirm-all"><span class="ans-confirm-status" id="${FIRM_CONFIRM_STATUS_ID}" role="status" aria-live="polite"></span>${answersConfirmButton(null)}</div>` : '';
-  el.innerHTML = `${confirmAll}
-    <div class="fund-list" id="fund-list"></div>`;
+  el.innerHTML = `<div class="fund-list" id="fund-list"></div>`;
 
   const list = document.getElementById('fund-list');
 
@@ -2434,7 +2606,7 @@ function renderFundsTab() {
             </tbody>
           </table>
         </div>
-        ${compositionCheck(f) ? `<p class="section-sub">${esc(compositionCheck(f).line)}</p>` : ''}
+        ${compositionCheck(f) && compositionCheck(f).line ? `<p class="section-sub">${esc(compositionCheck(f).line)}</p>` : ''}
         `}
 
         ${isPIT ? '' : `<div class="pit-note">⚠ ${pitNote}</div>`}
@@ -2448,7 +2620,7 @@ function renderFundsTab() {
 const ANSWERS_SOURCES = 'FUNDS, PARTNER_DATA, PARTNER_MONTHLY_NAV_CALCULATIONS, JOURNAL_ENTRIES, AGGREGATE_INVESTMENTS_HISTORY';
 // ── The answers table: one editable box per question ─────────────────────
 // A box starts with the row's prefill: Carta's value for a Verify row that has one (for Q2, the state or country a record named); empty for a Manual row, for Q2 when no record named a state or country (its placeholder says in the US or outside it) and for a Q8.(a) Carta cannot answer yes or no. What the user changes goes through the edit store under
-// the row's id; the confirmation (set by the Confirm Carta-sourced data buttons) is the only state kept apart from it.
+// the row's id; the confirmation (set by the Confirm fund data buttons) is the only state kept apart from it.
 const answersReviewed = Object.create(null);
 // A data file built before the answer boxes has rows without an id or a prefill: such a row gets no box.
 function answerRowsBuilt(fundId) {
@@ -2556,7 +2728,7 @@ function answerApplyUpdate(f, r, i) {
 function requiredTag(tag, marker) {
   return tag ? `<span class="req-tag"><span aria-hidden="true">${esc(tag)}</span><span class="sr-only">${esc(marker)}</span></span>` : '';
 }
-// Confirm Carta-sourced data leaves a suggestion and an answer waiting for the filer's choice, so their rows have their own Confirm button, drawn while the box still holds Carta's value. Pressing it is the filer accepting that value.
+// Confirm fund data leaves a suggestion and an answer waiting for the filer's choice, so their rows have their own Confirm button, drawn while the box still holds Carta's value. Pressing it is the filer accepting that value.
 function answerConfirmRowShown(f, r) { return answerKind(f, r) === 'carta' && ['suggestion', 'choice'].indexOf(answerConfirmState(f, r)) !== -1; }
 function answerConfirmRowHtml(f, r, i) {
   const id = answerRowDomId(f.fund_uuid, i, 'confirm');
@@ -2619,7 +2791,7 @@ function answerInput(input) {
   answerSet(t.f, t.r, input.value);
   answerRefresh(t.f, t.r, Number(input.dataset.row));
 }
-// What the Confirm Carta-sourced data buttons do, for one fund or (no fund id) every fund. A box that holds a value from a real source (Carta data, the
+// What a fund's Confirm fund data button does. A box that holds a value from a real source (Carta data, the
 // filing, Form D) is confirmed; a suggestion, an empty box and an answer carried from last year's file that still waits for its
 // Confirm row are left; an answer the filer typed stays as it is and is not counted. The status line says how many were confirmed and
 // how many are left, and why.
@@ -2641,8 +2813,6 @@ function answerConfirmState(f, r) {
 // The reasons an answer is left, in the order the status line lists them (the build's `confirm_reasons`).
 const CONFIRM_REASONS = (DATA.schedule_d_answers || {}).confirm_reasons || [];
 function confirmLeftEmpty() { return Object.fromEntries(CONFIRM_REASONS.map(k => [k, 0])); }
-// The funds that have answer rows: the ones the firm-wide buttons act on.
-function fundsWithAnswers() { return (DATA.funds || []).filter(g => g.fund_uuid && answerRows(g.fund_uuid).length); }
 function confirmStatusText(confirmed, left) {
   const reasons = CONFIRM_REASONS.filter(k => left[k]).map(k => ANSWER_LABELS['confirm_all_' + k]);
   const why = reasons.length > 1 ? reasons.slice(0, -1).join(', ') + ANSWER_LABELS.confirm_all_or + reasons[reasons.length - 1] : reasons.join('');
@@ -2651,9 +2821,8 @@ function confirmStatusText(confirmed, left) {
     + (total ? ANSWER_LABELS.confirm_all_left.replace('{left}', total).replace('{reasons}', why) : '');
 }
 function confirmStatusSet(domId, text) { const el = document.getElementById(domId); if (el) el.textContent = text; }
-const FIRM_CONFIRM_STATUS_ID = 'answers-confirm-all-status';
-function confirmStatusClear(f) { confirmStatusSet(answerDomId(f.fund_uuid, 'confirm-status'), ''); confirmStatusSet(FIRM_CONFIRM_STATUS_ID, ''); }
-// Confirms one fund's eligible answers and returns { confirmed, left }.
+function confirmStatusClear(f) { confirmStatusSet(answerDomId(f.fund_uuid, 'confirm-status'), ''); }
+// Confirms one fund's eligible answers and writes the status line.
 function answersConfirmFund(f) {
   const left = confirmLeftEmpty();
   let confirmed = 0;
@@ -2663,25 +2832,20 @@ function answersConfirmFund(f) {
     if (state === 'confirmed') { if (answerKind(f, r) === 'reviewed') confirmed += 1; } else left[state] += 1;
   });
   confirmStatusSet(answerDomId(f.fund_uuid, 'confirm-status'), confirmStatusText(confirmed, left));
-  return { confirmed, left };
 }
-// The button's data-fund is the fund to confirm; the firm-wide button has none.
+// The button's data-fund is the fund to confirm.
 function answersConfirm(button) {
-  const funds = button.dataset.fund ? [fundById(button.dataset.fund)].filter(Boolean) : fundsWithAnswers();
-  const total = { confirmed: 0, left: confirmLeftEmpty() };
-  funds.forEach(g => {
-    const one = answersConfirmFund(g);
-    total.confirmed += one.confirmed;
-    Object.keys(total.left).forEach(k => { total.left[k] += one.left[k]; });
-  });
+  const f = fundById(button.dataset.fund);
+  if (!f) return;
+  answersConfirmFund(f);
   renderActionsTab();
-  if (!button.dataset.fund) confirmStatusSet(FIRM_CONFIRM_STATUS_ID, confirmStatusText(total.confirmed, total.left));
 }
 function answersConfirmButton(fund) {
-  const name = fund ? fundLabel(fund) : ANSWER_LABELS.confirm_all_firm;
-  return `<button type="button" class="btn ans-confirm-btn"${fund ? ` data-fund="${escRaw(fund.fund_uuid)}"` : ''} aria-label="${escRaw(ANSWER_LABELS.confirm_all + ' for ' + name)}" onclick="answersConfirm(this)">${esc(ANSWER_LABELS.confirm_all)}</button>`;
+  return `<button type="button" class="btn ans-confirm-btn" data-fund="${escRaw(fund.fund_uuid)}" aria-label="${escRaw(ANSWER_LABELS.confirm_all + ' for ' + fundLabel(fund))}" onclick="answersConfirm(this)">${esc(ANSWER_LABELS.confirm_all)}</button>`;
 }
-// Copy this fund's answer into the same answer of every other fund that has none typed or confirmed, as if the user had typed it there.
+// Copy this fund's answer into the same answer of every other fund that has no signal of its own: a box the filer typed or confirmed, one
+// that holds a different Carta value, a suggestion and a row with a note under its box are left as they are. The copy is entered as if the
+// user had typed it there.
 // Pressing it is the filer confirming the answer for every fund, this one included, so a value equal to a fund's Carta value counts as Reviewed.
 function answerApplyAll(button) {
   const t = answerTarget(button);
@@ -2693,7 +2857,8 @@ function answerApplyAll(button) {
   answerOtherFunds(t.f.fund_uuid, t.r.id).forEach(g => {
     const key = fundKey(g.fund_uuid, t.r.id);
     if (isEdited(g.fund_uuid, t.r.id) || answersReviewed[key]) return;
-    const rows = answerRows(g.fund_uuid), j = rows.findIndex(x => x.id === t.r.id);
+    const rows = answerRows(g.fund_uuid), j = rows.findIndex(x => x.id === t.r.id), row = rows[j];
+    if (answerIsSuggestion(row) || row.hint || (answerKind(g, row) === 'carta' && answerValue(g, row).trim() !== text.trim())) return;
     answerSet(g, rows[j], text);
     if (answerKind(g, rows[j]) === 'carta') answersReviewed[key] = true;
     if (['entered', 'reviewed'].indexOf(answerKind(g, rows[j])) === -1) return;
@@ -2809,15 +2974,15 @@ function renderEraIARDTab() {
       ${editsBanner()}
       <ol class="checklist">
         ${step(1,  'Log into IARD (iard.com) and open your Form ADV Part 1A report.')}
-        ${step(2,  `Items 1, 2.B, 2.C, 3, 6, 7, 10 and 11 — enter these directly in IARD: identifying information, your basis for reporting as an exempt reporting adviser, state notice filings, form of organization and fiscal year end, other business activities, affiliations (7.A) and private fund reporting (7.B), control persons, and disclosure information. ${badge('manual','Manual')}`)}
-        ${step(3,  `Schedules A, B and C — direct owners, executive officers and indirect owners of the adviser. ${badge('manual','Manual')}`)}
-        ${step(4,  `Schedule D Section 2.B private fund assets for 203(m) advisers — only if you report as a private fund adviser under 203(m). Carta's figure is on the Firm Overview tab. ${cartaBadge()} ${badge('flag','Verify')}`)}
+        ${step(2,  `Items 1, 2.B, 2.C, 3, 6, 7, 10 and 11 — enter these directly in IARD. ${badge('manual','Manual')}`)}
+        ${step(3,  `Schedules A, B and C — enter these directly in IARD. ${badge('manual','Manual')}`)}
+        ${step(4,  `Schedule D Section 2.B private fund assets for 203(m) advisers. Carta's figure is on the Firm Overview tab. ${cartaBadge()} ${badge('flag','Verify')}`)}
         ${step(5,  `Schedule D §7.B.(1) Q1 — For each private fund, enter the fund name and IARD fund ID. ${cartaBadge()} ${badge('flag','Verify legal names')}`)}
-        ${step(6,  `Schedule D §7.B.(1) Q10 and Q11 — Fund type and current gross asset value for each fund. ${esc(q11ChecklistNote())} The Firm Overview tab lists Q11 per fund. ${cartaBadge()} ${badge('flag','Verify fund type')}${computeFirmRollups().length > 1 ? ` Amounts are shown per currency. ${MIXED_CURRENCY_ACTION}` : ''}`)}
+        ${step(6,  `Schedule D §7.B.(1) Q10 and Q11 — Fund type and current gross asset value for each fund. ${esc(q11ChecklistNote())} ${cartaBadge()} ${badge('flag','Verify fund type')}${computeFirmRollups().length > 1 ? ` Amounts are shown per currency. ${MIXED_CURRENCY_ACTION}` : ''}`)}
         ${step(7,  `Schedule D §7.B.(1) Q13 — Enter beneficial owner counts (LP + GP) for each fund. ${cartaBadge()}`)}
         ${step(8,  `Schedule D §7.B.(1) Q14 and Q16 — Enter the percentage owned by the adviser and its related persons (Q14) and by non-US persons (Q16) for each fund. ${cartaBadge()} ${badge('flag','Verify')}`)}
         ${step(9,  `Schedule D §7.B.(1) — Enter annual subscriptions, distributions, and ITD contributions/distributions for each fund. ${cartaBadge()}`)}
-        ${step(10, `Schedule D §7.B.(1) — Beneficial owner types: select checkboxes for individual, corporate, pension, fund-of-funds, etc. ${cartaBadge()} ${badge('manual','% estimates')}`)}
+        ${step(10, `Schedule D §7.B.(1) — Select the beneficial owner types. ${cartaBadge()} ${badge('manual','% estimates')}`)}
         ${step(11, `Review all orange-flagged fields, confirm fiscal year ends, then submit the report. ${badge('manual','Manual')}`)}
       </ol>
     </div>
@@ -2837,11 +3002,11 @@ function renderIARDTab() {
         ${step(2,  `Item 5.D — Client Type: ${clientTypeChecklistText()} ${cartaBadge()}`)}
         ${step(3,  `Item 5.F — Regulatory AUM: enter ${aumChecklistText()}.${computeFirmRollups().length > 1 ? ` Amounts are shown per currency. ${MIXED_CURRENCY_ACTION}` : ''} ${cartaBadge()} ${badge('flag','Verify')}`)}
         ${step(4,  `${NON_US_RAUM_TITLE}: ${nonUsChecklistText()} ${cartaBadge()} ${badge('manual','Verify')}`)}
-        ${step(5,  `Schedule D §7.B.(1) — For each private fund, complete: fund identification (name, IARD fund ID, formation date, legal structure). ${esc(q11ChecklistNote())} ${cartaBadge()} ${badge('flag','Verify legal names')}`)}
+        ${step(5,  `Schedule D §7.B.(1) — Enter fund identification (name, IARD fund ID, formation date, legal structure) for each private fund. ${esc(q11ChecklistNote())} ${cartaBadge()} ${badge('flag','Verify legal names')}`)}
         ${step(6,  `Schedule D §7.B.(1) Q.13 — Enter beneficial owner counts (LP + GP) for each fund. ${cartaBadge()}`)}
         ${step(7,  `Schedule D §7.B.(1) — Enter annual subscriptions, distributions, and ITD contributions/distributions for each fund. ${cartaBadge()}`)}
-        ${step(8,  `Schedule D §7.B.(1) — Beneficial owner types: select checkboxes for individual, corporate, pension, fund-of-funds, etc. ${cartaBadge()} ${badge('manual','% estimates')}`)}
-        ${step(9,  `Schedule D §5.K.(1) — Asset composition: enter asset class FMV breakdowns from the Per-Fund Detail tab. ${cartaBadge()}`)}
+        ${step(8,  `Schedule D §7.B.(1) — Select the beneficial owner types. ${cartaBadge()} ${badge('manual','% estimates')}`)}
+        ${step(9,  `Schedule D §5.K.(1) — Enter the asset class FMV breakdowns. ${cartaBadge()}`)}
         ${step(10, `Review all orange-flagged fields, confirm fiscal year ends, then submit amendment. ${badge('manual','Manual')}`)}
       </ol>
     </div>
@@ -2985,6 +3150,8 @@ function renderFilingTab() {
 const ACTIONS = DATA.actions || null;
 const ACTIONS_TITLE = (ACTIONS || {}).title || 'Actions';
 const actionsTicked = Object.create(null);
+// Whether the tables leave out the rows already completed; the page's store for it, shown by the toggle above the tables.
+const actionsView = { hideCompleted: false };
 const ACTION_PANES = { firm: 'tab-firm', funds: 'tab-funds', iard: 'tab-iard', prior: 'tab-prior', filing: 'tab-filing' };
 function actionItems() { return (ACTIONS || {}).items || []; }
 function fundByUuid(uuid) { return (DATA.funds || []).find(f => f.fund_uuid && f.fund_uuid === uuid) || null; }
@@ -3011,7 +3178,7 @@ function actionAnswered(item) {
 }
 // A Choose row is Done once the user has settled it: by picking their earlier answer (it is the one in use), or, for a Schedule D answer, by
 // confirming Carta's new value in the answers table. Its tick is the store, not a tick of its own.
-function actionChoice(item) { return item.closes_with === 'saved_choice' ? ((SAVED || {}).conflicts || []).find(c => c.fund_uuid === item.fund_uuid && c.key === item.answer_id) || null : null; }
+function actionChoice(item) { return item.closes_with === 'saved_choice' ? ((SAVED || {}).conflicts || []).find(c => c.key === item.answer_id && c.fund_uuid === (item.fund_uuid ?? FIRM_EDITS_ID)) || null : null; }
 function actionDone(item) {
   const c = actionChoice(item);
   if (c) return !savedChoicePending(c.fund_uuid, c.key);
@@ -3019,11 +3186,6 @@ function actionDone(item) {
 }
 function actionsOpen() { return actionItems().filter(i => !actionDone(i)); }
 function actionsOpenCount() { return actionsOpen().length; }
-// How many of the actions still open the filer must fill: `is_required` is the build's count flag, the template its wording.
-function actionsRequiredText() {
-  const open = actionsOpen();
-  return ((ACTIONS || {}).required_template || '').replace('{required}', open.filter(i => i.is_required).length).replace('{total}', open.length);
-}
 function actionsProgressText() {
   const total = actionItems().length;
   return ((ACTIONS || {}).progress || '').replace('{done}', total - actionsOpenCount()).replace('{total}', total);
@@ -3038,7 +3200,8 @@ function actionTick(box) {
     if (box.checked) actionsTicked[id] = true; else delete actionsTicked[id];
     renderActionsTab();
   }
-  const again = Array.from(document.querySelectorAll('.action-box')).find(b => b.dataset.id === id);
+  // A completed row that is now hidden has no box to keep focus on; the toggle is the nearest control.
+  const again = Array.from(document.querySelectorAll('.action-box')).find(b => b.dataset.id === id) || document.getElementById('actions-toggle');
   if (again && again.focus) again.focus();
 }
 // Show the place a row points at: its tab, the fund's card opened, and the answer box focused when the row is one.
@@ -3074,28 +3237,43 @@ function actionRowHtml(item, n) {
         <td>${esc(item.fund)}</td><td>${esc(item.item)}${requiredTag(item.required_tag, item.requirement)}</td><td>${esc(actionText(item))}</td><td>${go}</td>
         <td>${badge(done ? 'user' : 'manual', esc(done ? ACTIONS.status_done : ACTIONS.status_open))}</td></tr>`;
 }
-function renderActionsTab() {
-  const el = document.getElementById('tab-actions');
-  if (!ACTIONS || !el) return;
+function actionsToggleLabel() { return ACTIONS.toggle_completed[actionsView.hideCompleted ? 'show' : 'hide']; }
+function actionsToggleHtml() {
+  return `<div class="btn-row"><button type="button" class="btn" id="actions-toggle" aria-pressed="${actionsView.hideCompleted}" onclick="actionsToggleCompleted()">${esc(actionsToggleLabel())}</button></div>`;
+}
+// A group's table lists its rows, leaving out the completed ones while they are hidden; a group with no row to show has no table.
+function actionsTablesHtml() {
   const items = actionItems();
-  const sections = (ACTIONS.groups || []).map(g => {
+  return (ACTIONS.groups || []).map(g => {
     const rows = items.filter(i => i.group === g.key);
-    if (!rows.length) return '';
+    const shown = actionsView.hideCompleted ? rows.filter(i => !actionDone(i)) : rows;
+    if (!shown.length) return '';
     const open = rows.filter(i => !actionDone(i)).length;
     return `
       <div class="fund-section-title" style="margin-top:16px">${esc(g.label)} (${open} of ${rows.length} open)</div>
       ${g.help ? `<div class="section-sub">${esc(g.help)}</div>` : ''}
       <div class="tbl-wrap"><table class="coverage-table actions-table">
         <thead><tr><th>Done</th><th>Fund</th><th>Form ADV item</th><th>What to do</th><th>Where</th><th>Status</th></tr></thead>
-        <tbody>${rows.map(actionRowHtml).join('')}</tbody>
+        <tbody>${shown.map(actionRowHtml).join('')}</tbody>
       </table></div>`;
   }).join('');
+}
+// The toggle redraws the tables alone: the progress text and the rest of the tab stay as they are.
+function actionsToggleCompleted() {
+  actionsView.hideCompleted = !actionsView.hideCompleted;
+  const btn = document.getElementById('actions-toggle'), tables = document.getElementById('actions-tables');
+  if (btn) { btn.textContent = actionsToggleLabel(); btn.setAttribute('aria-pressed', String(actionsView.hideCompleted)); }
+  if (tables) tables.innerHTML = actionsTablesHtml();
+}
+function renderActionsTab() {
+  const el = document.getElementById('tab-actions');
+  if (!ACTIONS || !el) return;
+  const items = actionItems();
   el.innerHTML = `
     <div class="section">
       <div class="section-title">${esc(ACTIONS_TITLE)}</div>
-      <div class="section-sub" id="actions-progress" role="status">${esc(actionsProgressText())}</div>
-      <div class="section-sub" id="actions-required">${esc(actionsRequiredText())}</div>
-      ${items.length ? sections : `<div class="section-sub">${esc(ACTIONS.none_text)}</div>`}
+      <div class="section-sub actions-status"><span id="actions-progress" role="status">${esc(actionsProgressText())}</span><span id="actions-legend">${esc(ACTIONS.legend)}</span></div>
+      ${items.length ? `${actionsToggleHtml()}<div id="actions-tables">${actionsTablesHtml()}</div>` : `<div class="section-sub">${esc(ACTIONS.none_text)}</div>`}
     </div>`;
   const btn = tabButtons['tab-actions'];
   if (btn) btn.textContent = actionsTabLabel();
@@ -3141,6 +3319,12 @@ function savedCartaValue(f, key) {
   const row = answerRowsBuilt(f.fund_uuid).find(r => r.id === key);
   return row ? String(row.prefill) : null;
 }
+// Carta's value under an investor edit key, as the build had it; null for the firm's other keys, which carry none.
+function lpCartaValue(key) {
+  const [name, id, currency] = key.split(CURRENCY_KEY_SEPARATOR);
+  const row = (name === LP_COUNTRY_KEY || name === LP_NAV_KEY) ? (getLpDetail() || []).find(d => String(d.id) === id && (name === LP_COUNTRY_KEY || d.currency === (currency || null))) : null;
+  return row ? (name === LP_COUNTRY_KEY ? row.builtCountry || null : row.builtNav) : null;
+}
 function savedEntry(value, carta) { return { [SAVE_SPEC.keys.value]: value, [SAVE_SPEC.keys.carta_value]: carta }; }
 // What the user entered, and any saved answer still waiting for a choice, so saving never drops the one for the other.
 // An answer carried from last year's file is this year's only once the user ticks the Confirm row of its fund (or the firm).
@@ -3179,7 +3363,7 @@ function savedAnswersFile() {
     return { [k.fund_id]: f.fund_uuid, [k.fund_name]: f.fund_name, [k.overrides]: savedOverrides(f.fund_uuid, key => savedCartaValue(f, key)),
              [k.reviewed]: reviewed, [k.actions_done]: savedActionsFor(f.fund_uuid) };
   }).filter(e => Object.keys(e[k.overrides]).length || Object.keys(e[k.reviewed]).length || e[k.actions_done].length);
-  const firm = { [k.overrides]: savedOverrides(SAVE_SPEC.firm_edits_id, () => null), [k.actions_done]: savedActionsFor(null) };
+  const firm = { [k.overrides]: savedOverrides(SAVE_SPEC.firm_edits_id, lpCartaValue), [k.actions_done]: savedActionsFor(null) };
   if (q11Choice !== null) firm[k.q11_method] = savedEntry(q11Choice, GROSS_METHOD);
   out[k.firm] = firm;
   return out;
@@ -3189,7 +3373,8 @@ function savedAnswersFileName() {
   return SAVE_SPEC.file_name.replace('{firm}', safe(DATA.firm_id)).replace('{date}', safe(DATA.reporting_date));
 }
 function saveStatus(msg) { const el = document.getElementById(SAVE_STATUS_ID); if (el) el.textContent = msg; }
-// Download the file; when the page may not download (a sandboxed view), show the same text selected in a box.
+// Start the download and always show the same text selected in a box: a sandboxed view can ignore the download without an
+// error, so the page cannot tell whether a file arrived.
 function saveAnswers() {
   const text = JSON.stringify(savedAnswersFile(), null, 1), name = savedAnswersFileName();
   try {
@@ -3198,12 +3383,13 @@ function saveAnswers() {
     link.setAttribute('href', url); link.download = name;
     document.body.appendChild(link); link.click(); document.body.removeChild(link);
     if (URL.revokeObjectURL) setTimeout(() => URL.revokeObjectURL(url), 1000);
-    saveStatus(SAVE_LABELS.saved);
   } catch (e) {
     showAnswersFile(SAVE_LABELS.blocked);
+    return;
   }
+  showAnswersFile(SAVE_LABELS.saved);
 }
-// Show the file's text selected in the box, with the file name to give it; `status` says why (it may hold {name}).
+// Show the file's text selected in the box; `status` says why (it may hold {name}, replaced by the file name; the blocked status names no file).
 function showAnswersFile(status) {
   const text = JSON.stringify(savedAnswersFile(), null, 1), name = savedAnswersFileName();
   const box = document.getElementById(SAVE_BOX_ID);
@@ -3217,10 +3403,8 @@ function renderSaveBar() {
       <div class="btn-row">
         <span class="save-progress" id="save-progress" role="status">${esc(actionsProgressText())}</span>
         <button type="button" class="btn" onclick="saveAnswers()">${esc(SAVE_LABELS.save)}</button>
-        <button type="button" class="btn" onclick="showAnswersFile(SAVE_LABELS.shown)">${esc(SAVE_LABELS.show)}</button>
         <span class="btn-status" id="${SAVE_STATUS_ID}" role="status" aria-live="polite"></span>
       </div>
-      <div class="section-sub">${esc(SAVE_LABELS.explain)}</div>
       <textarea class="file-box" id="${SAVE_BOX_ID}" rows="8" readonly hidden aria-label="${escRaw(SAVE_LABELS.save)}"></textarea>` : '';
   el.innerHTML = `<div class="save-bar">${savedBannerHtml()}${buttons}</div>`;
 }

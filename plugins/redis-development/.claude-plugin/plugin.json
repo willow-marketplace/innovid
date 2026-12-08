@@ -2,7 +2,7 @@
   "name": "redis-development",
   "version": "1.7.0",
   "description": "Redis development best practices — data structures, query engine, vector search, caching, and performance optimization, plus live lookup of the official redis.io documentation",
-  "updatedAt": "2026-11-17T00:02:08.711Z",
+  "updatedAt": "2026-12-08T12:01:39.587Z",
   "author": {
     "url": "https://redis.io",
     "name": "Redis"

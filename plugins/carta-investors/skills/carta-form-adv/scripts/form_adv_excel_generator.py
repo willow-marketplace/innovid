@@ -21,10 +21,9 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from form_adv_excel_live import (
     COUNTED_NO, COUNTED_YES, INVESTOR_LIST_SHEET, LIST_COLUMNS, NO_COUNTRY_MARKS, OWN_FUND_NO, OWN_FUND_YES,
-    RESIDENCY_COUNT_FIELDS, TYPE_FIELDS, TYPE_LABELS, US_COUNTRY_NAMES, US_NAMES_COLUMN, US_NAMES_HEADER, ListRanges, Tally, key_is_usable,
+    RESIDENCY_COUNT_FIELDS, RESIDENCY_NAV_FIELDS, TYPE_FIELDS, TYPE_LABELS, US_COUNTRY_NAMES, US_NAMES_COLUMN, US_NAMES_HEADER, ListRanges, Tally, key_is_usable,
     list_column, list_index, quote, residency_key, sheet_ref,
 )
-import actions
 import required_fields
 from form_adv_excel_stored_values import store_formula_values
 import saved_answers
@@ -90,7 +89,7 @@ MIXED_CURRENCY_NOTE = (
 NO_COUNTRY_LABEL = "No country on file"
 # The LP residency groups, named the same on Firm Overview, Investor List and in the HTML guide
 # (its RESIDENCY map). NO_COUNTRY_LABEL is the group of LPs whose partner_country is empty.
-RESIDENCY_LABELS = {"us": "US persons", "non_us": "Non-US persons", "no_country": NO_COUNTRY_LABEL}
+RESIDENCY_LABELS = {"us": "US", "non_us": "Non-US", "no_country": NO_COUNTRY_LABEL}
 RESIDENCY_ORDER = {key: i for i, key in enumerate(RESIDENCY_LABELS)}
 # Item 5.F.(3) starts from the regulatory AUM of the funds organized outside the US: for a private fund adviser the
 # clients are the funds, and most filers report this figure. The HTML template carries the same wording.
@@ -523,6 +522,7 @@ def build_legend(wb, firm_name, reporting_date, era=False):
         (5, None,        CARTA_FONT,  "Carta value",       "Typed-in value from Carta, shown in blue text. Change it and every black figure that depends on it follows."),
         (6, MANUAL_FILL, MANUAL_FONT, "Manual IARD entry", "Not available from Carta. Must be entered in the IARD web portal."),
         (7, None,        CALC_FONT,   "Calculated",        "A formula over the blue values, shown in black text. Do not type over it."),
+        (8, None,        BOLD,        required_fields.TAG, "After a row's label: %s. A condition after the tag says when the row is required." % required_fields.LEGEND),
     ]:
         c = ws.cell(row=row, column=2, value=label)
         if fill:
@@ -530,7 +530,7 @@ def build_legend(wb, firm_name, reporting_date, era=False):
         c.font = font
         ws.cell(row=row, column=3, value=desc)
 
-    caveats_row = 9
+    caveats_row = 10
     ws.cell(row=caveats_row, column=1, value="Data caveats").font = Font(bold=True, color="B45309")
     caveats = [
         "Carta does not convert currencies: firm-level amounts are subtotals per currency, never one cross-currency total.",
@@ -569,8 +569,7 @@ def _nav_rows(lp_nav_by_currency):
     across currencies. The non-US amount and share are Query 4's, over LPs with a country on file;
     a NULL share stays None and shows "—"."""
     rows = [{"currency": norm_currency(r.get("reporting_currency")),
-             "total": r.get("total_lp_nav"), "us": r.get("us_lp_nav"),
-             "non_us": r.get("non_us_lp_nav"), "no_country": r.get("no_country_lp_nav"),
+             "total": r.get("total_lp_nav"), **{key: r.get(field) for key, field in RESIDENCY_NAV_FIELDS.items()},
              "pct": r.get("pct_non_us_lp_nav")}
             for r in lp_nav_by_currency or []]
     for r in rows:
@@ -652,7 +651,7 @@ def build_firm_overview(wb, rollups, funds, demos, firm_aggregates, lp_nav_by_cu
         earlier = f'&"; {saved_answers.earlier_label(data)}"' if saved_marks else ""
         # What the formula below returns: the over-the-total note appears when a box is outside 0..total (the same bounds
         # as `within`, so a negative total warns here too).
-        out_of_range = not all(0 <= typed <= total for typed, total in
+        out_of_range = not all(saved_answers.non_discretionary_in_range(typed, total) for typed, total in
                                ((typed_amount, r["regulatory_aum"]), (typed_accounts, r["fund_count"])))
         shown = f"{VERIFY_LABEL}. {NON_DISCRETIONARY_OVER_NOTE}" if out_of_range else VERIFY_LABEL
         if saved_marks:
@@ -1174,7 +1173,7 @@ def build_per_fund_detail(wb, funds, demos=None, era=False, method=GROSS_PLUS_UN
     row = 1
     saved = (data or {}).get("saved_answers")
     if isinstance(saved, dict):
-        warn_banner(ws, row, f"{saved_answers.BANNER_TEMPLATE.format(file=saved['file_name'], summary=saved['summary'])} "
+        warn_banner(ws, row, f"{saved_answers.BANNER_TEMPLATE.format(file=saved['file_name'], summary=saved_answers.summary_text(saved, actions=False))} "
                              f"{saved_answers.EXCEL_MARK_NOTE}", 5)
         row += 2
     cells = []
@@ -1351,10 +1350,11 @@ def build_per_fund_detail(wb, funds, demos=None, era=False, method=GROSS_PLUS_UN
 
 
 DEMOGRAPHICS_NAV_TITLE = "LP NAV by country group (per fund, in the fund's own currency)"
-def build_investor_demographics(wb, funds, demos, live_list=None):
+def build_investor_demographics(wb, funds, demos, live_list=None, built=None):
     """Per-fund investor counts by country group and entity type, then the LP NAV behind the percentages. With an
     Investor List each figure is a COUNTIFS / SUMIFS over it, keyed by the fund name Carta wrote (a literal, so
-    retyping the name in column A moves nothing)."""
+    retyping the name in column A moves nothing). A per-fund LP NAV an investor edit changes stays Carta's value: `built` is
+    the Tally over the rows as Carta built them, so a cell is a formula only when the edits leave its figure as Carta built it."""
     ws = wb.create_sheet("Investor Demographics")
     ranges, tally, usable = live_list or (None, None, set())
     hdr(ws, 1, [
@@ -1401,10 +1401,11 @@ def build_investor_demographics(wb, funds, demos, live_list=None):
         ws.cell(row=row, column=1, value=name or "—").font = BOLD
         for col, residency in enumerate(RESIDENCY_LABELS, 2):
             live(ws, row, col, nav_formula(ranges, quote(name), residency_criterion(residency)) if listed else None,
-                 tally.fund_nav[name][residency] if listed else None, tally.fund_nav[name][residency] if listed else None,
+                 tally.fund_nav[name][residency] if listed else None, built.fund_nav[name][residency] if listed else None,
                  money_format(cur))
         total = sum_of(tally.fund_nav[name].values()) if listed else None
-        live(ws, row, 5, sum_formula([f"B{row}", f"C{row}", f"D{row}"]) if listed else None, total, total, money_format(cur))
+        built_total = sum_of(built.fund_nav[name].values()) if listed else None
+        live(ws, row, 5, sum_formula([f"B{row}", f"C{row}", f"D{row}"]) if listed else None, total, built_total, money_format(cur))
         carta(ws, row, 6, currency_label(cur))
 
 
@@ -1440,10 +1441,71 @@ def investor_records(data, funds):
                    nav=to_number(r.get("lp_nav")), residency=residency_key(r.get("partner_country")),
                    q16=r.get("q16_residency") if row["own"] else None,
                    q16_suggested=r.get("q16_suggested") if row["own"] else None)
+    apply_investor_edits(rows, data)
     rows.sort(key=lambda row: (
         currency_sort_key(row["currency"]), row["fund"].casefold(), RESIDENCY_ORDER.get(row["residency"], len(RESIDENCY_ORDER)),
         row["nav"] is None, -(row["nav"] or 0), (row["investor"] or "").casefold()))
     return rows, from_query_8
+
+
+def apply_investor_edits(rows, data):
+    """Write the saved investor edits into the rows they belong to, each marked with Carta's value for the Notes column.
+
+    A saved country goes on every counted row of that investor that is not an own fund, and its residency follows it. A
+    saved LP NAV is the investor's total in one currency: it is written on the investor's first such row, and when the
+    total is lower than the rows hold, the rest comes off the next rows. Rows left out of the counts are not edited."""
+    countries, navs = saved_answers.investor_edits(data)
+    editable = [row for row in rows if row["counted"] and not row["own"]]
+    for row in editable:
+        edit = countries.get(fmt_val(row["r"].get("partner_id")))
+        if edit:
+            row.setdefault("built_residency", row["residency"])
+            row.update(country=edit[0], residency=residency_key(edit[0]), saved_country=edit[1])
+    for (partner, currency), (value, carta_nav) in navs.items():
+        mine = [row for row in editable if fmt_val(row["r"].get("partner_id")) == partner and (row["currency"] or "") == currency]
+        if not mine:
+            continue
+        # Rows hold amounts to the cent, so a total that has to come off later rows is taken off in cents too.
+        change = value - sum(to_number(row["r"].get("lp_nav")) or 0 for row in mine)
+        for row in mine:
+            held = to_number(row["r"].get("lp_nav")) or 0
+            new = round(max(held + change, 0), 2)
+            change = round(change - (new - held), 2)
+            row.setdefault("built_nav", row["nav"])
+            row.update(nav=new, saved_nav=carta_nav)
+            if not change:
+                break
+
+
+def built_tally(rows):
+    """The Tally over the rows with Carta's own country and LP NAV, before the investor edits."""
+    return Tally([dict(r, residency=r.get("built_residency", r["residency"]), nav=r.get("built_nav", r["nav"])) for r in rows])
+
+
+def moved_look_through(firm_aggregates, lp_nav_by_currency, rows, built):
+    """Carta's firm-level investor counts and LP NAV by currency with the moves of the investor edits added, as the guide
+    shows them: an investor's country moves them between the groups, an LP NAV changes its currency's amounts. The
+    formulas over the Investor List return these figures, so they stay formulas. Never moves across currencies."""
+    edited = [row for row in rows or [] if "built_residency" in row or "built_nav" in row]
+    if not edited:
+        return firm_aggregates, lp_nav_by_currency
+    now = Tally(rows)
+    aggregates = dict(firm_aggregates) if isinstance(firm_aggregates, dict) else firm_aggregates
+    if isinstance(aggregates, dict):
+        for key, field in RESIDENCY_COUNT_FIELDS.items():
+            aggregates[field] = (aggregates.get(field) or 0) + now.firm_count[key] - built.firm_count[key]
+    navs = []
+    for r in lp_nav_by_currency or []:
+        code = norm_currency(r.get("reporting_currency"))
+        r, moved = dict(r), {key: now.currency_nav[code][key] - built.currency_nav[code][key] for key in RESIDENCY_LABELS}
+        for key, field in (*RESIDENCY_NAV_FIELDS.items(), (None, "total_lp_nav")):
+            change = sum(moved.values()) if key is None else moved[key]
+            if change:
+                r[field] = round((to_number(r.get(field)) or 0) + change, 2)
+        if any(moved.values()):
+            r["pct_non_us_lp_nav"] = Tally.share(to_number(r.get("non_us_lp_nav")) or 0, to_number(r.get("us_lp_nav")) or 0)
+        navs.append(r)
+    return aggregates, navs
 
 
 def residency_formula(row, ranges):
@@ -1477,8 +1539,20 @@ def counts_once_results(rows):
     return results
 
 
-def build_investor_list(wb, rows, ranges):
-    """One row per LP record, each figure a value from Carta except the two black formula columns (Residency, Counts once for the firm)."""
+def investor_notes(data, row):
+    """The Notes cell of an Investor List row: Carta's value beside each figure the saved answers changed."""
+    label, notes = saved_answers.earlier_label(data), []
+    if "saved_country" in row:
+        notes.append(f"{label}: country; Carta: {row['saved_country'] or saved_answers.NO_COUNTRY_TEXT}")
+    if "saved_nav" in row:
+        shown = saved_answers.show_value(saved_answers.MONEY, row["saved_nav"], row["currency"])
+        notes.append(f"{label}: LP NAV, this investor's total in {currency_label(row['currency'])}; Carta: {shown}")
+    return "; ".join(notes)
+
+
+def build_investor_list(wb, rows, ranges, data=None):
+    """One row per LP record, each figure a value from Carta except the two black formula columns (Residency, Counts once for the firm).
+    A figure a saved answer changed is filled green, with Carta's value in the Notes column."""
     ws = wb.create_sheet(INVESTOR_LIST_SHEET)
     hdr(ws, 1, [header for _, header, _ in LIST_COLUMNS], col_widths=[width for _, _, width in LIST_COLUMNS])
     column = {key: list_index(key) for key, _, _ in LIST_COLUMNS}
@@ -1489,16 +1563,22 @@ def build_investor_list(wb, rows, ranges):
         carta(ws, r, column["currency"], currency_label(cur))
         carta(ws, r, column["investor"], fmt_val(row["investor"]))
         carta(ws, r, column["country"], fmt_val(row["country"]))
+        if "saved_country" in row:
+            ws.cell(row=r, column=column["country"]).fill = SAVED_FILL
         calc(ws, r, column["residency"], residency_formula(r, ranges), result=RESIDENCY_LABELS[row["residency"]]).alignment = LEFT
         carta(ws, r, column["type"], TYPE_LABELS.get(row["type"]) or "—")
         carta_money(ws, r, column["commitment"], row["commitment"], cur)
         carta_money(ws, r, column["nav"], row["nav"], cur)
+        if "saved_nav" in row:
+            ws.cell(row=r, column=column["nav"]).fill = SAVED_FILL
         carta(ws, r, column["own"], OWN_FUND_YES if row["own"] else OWN_FUND_NO)
         carta(ws, r, column["partner"], fmt_val(row["partner"])).alignment = LEFT
         calc(ws, r, column["counts_once"], counts_once_formula(r, ranges), COUNT_FORMAT, result=counts_once[r - 2])
         carta(ws, r, column["q16"], RESIDENCY_LABELS.get(row["q16"]) or "—")
         carta(ws, r, column["q16_basis"], SUGGESTION_LABEL if row["q16"] and row.get("q16_suggested") else "")
         carta(ws, r, column["counted"], COUNTED_YES if row.get("counted", True) else COUNTED_NO)
+        note = ws.cell(row=r, column=column["notes"], value=investor_notes(data, row) or None)
+        note.font = ITALIC
     # A user adds an investor by copying a row down: the type and own-fund cells are typed, the two black formula columns fill in.
     own_column = list_column("own")
     validation = DataValidation(type="list", formula1=f'"{OWN_FUND_YES},{OWN_FUND_NO}"', allow_blank=False)
@@ -1740,14 +1820,6 @@ def build_asset_composition(wb, rollups, checks=None):
         row += 1
 
 
-ACTIONS_SHEET = "Actions"
-ACTIONS_HEADERS = ["Group", "Fund", "Form ADV item", "What to do", "Where to find it", "Status", "Your answer or notes"]
-ACTIONS_WIDTHS = [16, 30, 26, 70, 40, 10, 40]
-ACTIONS_STATUS_OPTIONS = '"%s,%s"' % (actions.STATUS_OPEN, actions.STATUS_DONE)
-ACTIONS_HEADER_ROW = 5
-ACTIONS_STATUS_COL = ACTIONS_HEADERS.index("Status") + 1
-
-
 def has_data_checks(checks):
     """True when the data file's checks hold a warning or a reconciliation row, so the Data Checks sheet is worth building."""
     checks = checks or {}
@@ -1789,43 +1861,6 @@ def build_data_checks(wb, checks):
             carta_pct(ws, row, 6, r["share"])
             row += 1
     ws.freeze_panes = "A4"
-
-
-def build_actions(wb, block, done_ids=()):
-    """The Actions sheet: `actions.py`'s list as it is, every row Open except those the saved answers close (`done_ids`).
-    The user sets Status in the Status column (the header's filter lists a Status) and types an answer or a note beside it.
-    Returns the number of rows written."""
-    items = block.get("items") or []
-    ws = wb.create_sheet(ACTIONS_SHEET)
-    ncols = len(ACTIONS_HEADERS)
-    sect(ws, 1, block.get("title", ""), ncols)
-    # The count line sits on the row above the header, so it is the last thing read before the table.
-    ws.merge_cells(start_row=ACTIONS_HEADER_ROW - 1, start_column=1, end_row=ACTIONS_HEADER_ROW - 1, end_column=ncols)
-    ws.cell(row=ACTIONS_HEADER_ROW - 1, column=1, value=required_fields.summary_line(items, done_ids)).font = BOLD
-    first, last = ACTIONS_HEADER_ROW + 1, ACTIONS_HEADER_ROW + max(len(items), 1)
-    hdr(ws, ACTIONS_HEADER_ROW, ACTIONS_HEADERS, col_widths=ACTIONS_WIDTHS)
-    if not items:
-        ws.merge_cells(start_row=first, start_column=1, end_row=first, end_column=ncols)
-        ws.cell(row=first, column=1, value=block.get("none_text", "")).font = ITALIC
-        return 0
-    validation = DataValidation(type="list", formula1=ACTIONS_STATUS_OPTIONS, allow_blank=False)
-    ws.add_data_validation(validation)
-    for n, item in enumerate(items):
-        row = first + n
-        for col, key in enumerate(("group_label", "fund", "item", "text", "where"), 1):
-            value = required_fields.tagged(item["item"], item["requirement"]) if key == "item" else item.get(key)
-            c = ws.cell(row=row, column=col, value=value)
-            c.alignment = Alignment(wrap_text=True, vertical="top")
-        if item.get("group") == actions.GROUP_ENTER:
-            ws.cell(row=row, column=1).fill = MANUAL_FILL
-            ws.cell(row=row, column=1).font = MANUAL_FONT
-        status = actions.STATUS_DONE if item.get("id") in done_ids else item.get("status")
-        ws.cell(row=row, column=ACTIONS_STATUS_COL, value=status).alignment = Alignment(vertical="top")
-        validation.add(ws.cell(row=row, column=ACTIONS_STATUS_COL))
-        ws.cell(row=row, column=ncols).alignment = Alignment(wrap_text=True, vertical="top")
-    ws.freeze_panes = ws.cell(row=first, column=1)
-    ws.auto_filter.ref = "A%d:%s%d" % (ACTIONS_HEADER_ROW, get_column_letter(ncols), last)
-    return len(items)
 
 
 # ── Layout shared by every sheet ─────────────────────────────────────────────
@@ -1991,13 +2026,14 @@ def main():
         print(f"ERROR: {message}", file=sys.stderr)
         sys.exit(2)
 
-    actions.ensure(data)
     wb = Workbook()
     wb.remove(wb.active)
 
     # An empty list of records is an Investor List tab with no investors.
     records, from_query_8 = (None, False) if era else investor_records(data, funds)
     has_investor_list = records is not None
+    built = built_tally(records or [])
+    firm_aggregates, lp_nav_by_currency = moved_look_through(firm_aggregates, lp_nav_by_currency, records, built)
     live_list = None
     if has_investor_list:
         names = [f.get("fund_name") for f in funds]
@@ -2017,15 +2053,13 @@ def main():
                             unconfirmed=method_not_confirmed(data), fund_cells=fund_cells, live_list=live_list,
                             data=data)
     wb.move_sheet("Firm Overview", offset=1 - wb.sheetnames.index("Firm Overview"))
-    build_investor_demographics(wb, funds, demos, live_list)
+    build_investor_demographics(wb, funds, demos, live_list, built)
     if has_investor_list:
-        build_investor_list(wb, records, live_list[0])
+        build_investor_list(wb, records, live_list[0], data)
     if has_own_funds_sheet(data):
         build_own_funds(wb, data["own_funds"])
     if not era:
         build_asset_composition(wb, rollups, checks)
-    n_actions = build_actions(wb, data["actions"], saved_answers.done_action_ids(data))
-    wb.move_sheet(ACTIONS_SHEET, offset=2 - len(wb.sheetnames))
     comparison = (data.get("prior_filing") or {}).get("comparison")
     if isinstance(comparison, dict) and comparison.get("funds"):
         build_prior_filing(wb, comparison)
@@ -2046,8 +2080,6 @@ def main():
     stored = {ws.title: dict(ws.__dict__.get("live_formulas", {})) for ws in wb.worksheets}
     with_result, _ = store_formula_values(out_path, stored)
     print(f"Saved: {out_path.resolve()}")
-    print(f"Actions sheet: {ACTIONS_SHEET} (sheet {wb.sheetnames.index(ACTIONS_SHEET) + 1} of {len(wb.sheetnames)}), "
-          f"{n_actions} rows, Status in column {get_column_letter(ACTIONS_STATUS_COL)}")
     print(f"Formula cells with a stored value: {with_result}")
 
 

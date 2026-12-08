@@ -2,13 +2,14 @@
   "name": "notion",
   "version": "1.0.0",
   "description": "Notion Skills + Notion MCP server packaged as a Claude Code plugin.",
-  "updatedAt": "2026-12-06T12:03:19.162Z",
+  "updatedAt": "2026-12-08T12:03:05.413Z",
   "author": {
     "url": "https://www.notion.so",
     "name": "Notion Labs"
   },
   "homepage": "https://github.com/makenotion/claude-code-notion-plugin",
   "repository": "https://github.com/makenotion/claude-code-notion-plugin",
+  "skills": "./skills/",
   "commands": "./commands/",
   "mcpServers": {
     "notion": {

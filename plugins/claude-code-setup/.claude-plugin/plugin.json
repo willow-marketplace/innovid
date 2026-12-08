@@ -2,7 +2,7 @@
   "name": "claude-code-setup",
   "version": "1.0.1",
   "description": "Analyze codebases and recommend tailored Claude Code automations such as hooks, skills, MCP servers, and subagents.",
-  "updatedAt": "2026-12-06T12:00:26.021Z",
+  "updatedAt": "2026-12-08T12:00:25.243Z",
   "author": {
     "name": "Anthropic",
     "email": "support@anthropic.com"

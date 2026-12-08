@@ -5,7 +5,7 @@
 """Saved answers: what the user typed or ticked in the guide, kept in a small JSON file and carried into the next build.
 
 The guide keeps every edit in memory (`pageEdits` in the template), so a reload starts again from Carta's values. The
-guide's Save my answers button writes this file; `build_form_adv_data.py build --answers FILE` reads it back, checks it,
+guide's Update Excel Filing Guide button writes this file; `build_form_adv_data.py build --answers FILE` reads it back, checks it,
 and writes what it applied into the data file as `saved_answers`, which the guide (it starts with its store filled in) and
 the Excel generator (it shows the saved answers in place of Carta's values) both read.
 
@@ -29,6 +29,7 @@ import unicodedata
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import fund_domicile
 import prior_filing
 import schedule_d_answers as answers
 from prior_filing import Q11_FIGURE_KEY as Q11_CARD_KEY, to_number
@@ -57,6 +58,17 @@ NON_DISCRETIONARY_AMOUNT = "non_discretionary_aum"
 NON_DISCRETIONARY_ACCOUNTS = "non_discretionary_accounts"
 NON_DISCRETIONARY_NAMES = (NON_DISCRETIONARY_AMOUNT, NON_DISCRETIONARY_ACCOUNTS)
 CURRENCY_KEY_SEPARATOR = ":"
+# The look-through's investor edits, kept under FIRM_EDITS_ID too: `lp_country:<partner_id>` holds a listed country and
+# `lp_nav:<partner_id>:<currency code>` an LP NAV (never below LP_NAV_MIN); both carry Carta's value they were made over,
+# so a value that changed since gets a Choose row. The guide reads the two names, the NAV floor and its refusal from `spec()`.
+LP_COUNTRY = "lp_country"
+LP_NAV = "lp_nav"
+LP_NAV_MIN = 0
+LP_NAV_NEGATIVE = "An LP NAV cannot be negative."
+LP_COUNTRY_LABEL = "Country on file: {name}"
+LP_NAV_LABEL = "LP NAV: {name}"
+# How an investor with no country on file is shown beside Carta's value.
+NO_COUNTRY_TEXT = "no country"
 Q11_KEY = "Q11"
 Q2_ROW = answers.Q2_ROW
 Q11_LABEL = "Q11 amount to enter"
@@ -74,19 +86,18 @@ CLIENT_TYPES = [
 
 EARLIER_LABEL = "You entered earlier"
 EARLIER_LAST_YEAR_LABEL = "You entered earlier (last year's file)"
-SAVE_LABEL = "Save my answers"
-SHOW_LABEL = "Show the answers file"
+SAVE_LABEL = "Update Excel Filing Guide"
 # Said in the chat acknowledgement right after the two file lines (SKILL.md Step 5 has the model repeat the line
 # `generate_form_adv_artifact.py` prints).
 FILL_IN_EITHER_NOTE = ("You can fill in the filing from either file: work through the interactive guide, or use the Excel "
-                       "workbook (its Actions sheet has the same rows with a Status to set to Done).")
+                       "workbook (the Actions checklist is in the interactive guide only).")
 # Said in the chat acknowledgement (SKILL.md Step 5 has the model repeat the line `generate_form_adv_artifact.py` prints).
-GUIDE_EXCEL_NOTE = ("Edits in one file are not copied into the other. To carry guide edits into the Excel file, use {save} "
-                    "and ask me to rebuild (a typed Q11 amount stays in the guide only); a rebuild replaces the Excel file."
+GUIDE_EXCEL_NOTE = ("Edits in one file are not copied into the other. To carry guide edits into the Excel file, press {save} "
+                    "and attach the file it saves in the chat (a typed Q11 amount, the firm's other clients and a client type stay in the guide only); a rebuild replaces the Excel file."
                     ).format(save=SAVE_LABEL)
-SAVE_EXPLAIN = "Keep the file private. Give it to the next run to start from your answers."
-SAVED_STATUS = "Saved. Look for the file in your downloads."
-SHOWN_STATUS = "The text below is selected: copy it into a file named {name} on your own computer."
+# The page cannot confirm a download arrived, so the status says it started and the file's text is always in the box below it.
+SAVED_STATUS = "Download started for {name}. Attach it in the chat and I will update the Excel file. If no file appears, copy the text below and paste it in the chat."
+SHOWN_STATUS = "The text below is selected: copy it and paste it in the chat, and I will update the Excel file."
 SAVE_BLOCKED = "Saving a file was blocked here. " + SHOWN_STATUS
 BANNER_TEMPLATE = "Saved answers from {file}: {summary}"
 # The sentence for a saved answer whose Carta value changed: the guide shows it under the value, the Choose row repeats it.
@@ -96,6 +107,12 @@ NOTES_HEADER = "Notes"
 EXCEL_MARK_NOTE = f"Cells filled green hold your saved answer; Carta's value is in the {NOTES_HEADER} column."
 LAST_YEAR_BANNER = ("This file is last year's ({then}): its answers are marked and each fund has an action to confirm them "
                     "against this year's documents.")
+# Said once in the Excel file's banner when a saved answer was left out because Carta's value changed: the file has no
+# Choose rows, so it says where the earlier answer is.
+EXCEL_CONFLICT_NOTE = "Where Carta's value changed after you saved an answer, this file shows Carta's value and your earlier answer is in the guide."
+# The same sentence for the Excel file, which has no Actions list: the guide has it.
+LAST_YEAR_EXCEL_NOTE = ("This file is last year's ({then}): its answers are marked; confirm them against this year's "
+                        "documents on the guide's Actions tab.")
 
 MESSAGES = {
     "unreadable": "The saved answers file could not be read: {why}.",
@@ -441,7 +458,10 @@ def spec() -> Dict[str, Any]:
     """What the guide needs of this module: the file's format, key names and words."""
     return {"kind": FILE_KIND, "format_version": FORMAT_VERSION, "keys": KEYS, "file_name": FILE_NAME,
             "firm_edits_id": FIRM_EDITS_ID, "firm_keys": list(FIRM_KEYS), "q11_key": Q11_KEY,
-            "labels": {"earlier": EARLIER_LABEL, "earlier_last_year": EARLIER_LAST_YEAR_LABEL, "save": SAVE_LABEL, "show": SHOW_LABEL, "explain": SAVE_EXPLAIN, "banner": BANNER_TEMPLATE, "conflict": CONFLICT_TEXT, "saved": SAVED_STATUS, "blocked": SAVE_BLOCKED, "shown": SHOWN_STATUS}}
+            "lp_country": LP_COUNTRY, "lp_nav": LP_NAV, "lp_nav_min": LP_NAV_MIN, "lp_nav_negative": LP_NAV_NEGATIVE,
+            "lp_countries": {"list": fund_domicile.investor_countries(), "refusal": fund_domicile.INVESTOR_COUNTRY_REFUSAL},
+            "labels": {"earlier": EARLIER_LABEL, "earlier_last_year": EARLIER_LAST_YEAR_LABEL, "save": SAVE_LABEL, "banner": BANNER_TEMPLATE, "conflict": CONFLICT_TEXT, "saved": SAVED_STATUS, "blocked": SAVE_BLOCKED,
+                       "lp_country": LP_COUNTRY_LABEL, "lp_nav": LP_NAV_LABEL}}
 
 
 def earlier_label(data: Dict[str, Any]) -> str:
@@ -668,9 +688,15 @@ def non_discretionary_key(name: str, currency: Optional[str]) -> str:
     return name + CURRENCY_KEY_SEPARATOR + (currency or "")
 
 
+def non_discretionary_in_range(typed: Any, total: float) -> bool:
+    """Whether a typed figure lies between 0 and the total. A total is a sum of floats and a saved figure is kept to
+    cents, so the total counts to the cent."""
+    return isinstance(typed, (int, float)) and 0 <= typed and _round2(typed) <= _round2(total)
+
+
 def usable_non_discretionary(typed: Any, total: float) -> float:
     """The non-discretionary figure Item 5.F uses: what was typed when it is between 0 and the total, else 0."""
-    return typed if isinstance(typed, (int, float)) and 0 <= typed <= total else 0
+    return min(typed, total) if non_discretionary_in_range(typed, total) else 0
 
 
 def non_discretionary_typed(data: Dict[str, Any], currency: Optional[str]) -> Tuple[float, int]:
@@ -690,12 +716,71 @@ def _firm_reader(key: str, currencies: set, era: bool) -> Optional[Callable[[Any
     return parse_money if name == NON_DISCRETIONARY_AMOUNT else parse_count
 
 
+def lp_country_key(partner_id: Any) -> str:
+    return LP_COUNTRY + CURRENCY_KEY_SEPARATOR + str(partner_id)
+
+
+def lp_nav_key(partner_id: Any, currency: Optional[str]) -> str:
+    return LP_NAV + CURRENCY_KEY_SEPARATOR + str(partner_id) + CURRENCY_KEY_SEPARATOR + (currency or "")
+
+
+def parse_lp_nav(v: Any) -> Read:
+    """A typed LP NAV: an amount of at least LP_NAV_MIN; blank is no value."""
+    ok, value = parse_money(v)
+    return (ok and (value is None or value >= LP_NAV_MIN)), value
+
+
+def _lp_index(data: Dict[str, Any]) -> Dict[Any, Any]:
+    """Carta's value now for each investor edit key the build has a box for: {key: (name, country or amount, currency)}."""
+    index = {}  # type: Dict[Any, Any]
+    for row in data.get("lp_detail") or []:
+        name, currency = str(row.get("partner_name") or "").strip(), prior_filing.norm_currency(row.get("reporting_currency"))
+        index.setdefault(lp_country_key(row.get("partner_id")), (name, row.get("firm_partner_country") or None, None))
+        ok, nav = parse_money(row.get("lp_nav"))
+        index[lp_nav_key(row.get("partner_id"), currency)] = (name, nav if ok else None, currency)
+    return index
+
+
+def _apply_investor(key: str, raw: Any, lp: Dict[Any, Any], counts: _Counts, out: Dict[str, Any]) -> None:
+    """One investor edit of a saved file: applied, equal to Carta's value now, a Choose row (Carta's value changed since),
+    or ignored (an investor this build has no box for, or text that cannot be read)."""
+    pair, built = _entry(raw), lp.get(key)
+    country = key.startswith(LP_COUNTRY + CURRENCY_KEY_SEPARATOR)
+    if pair is None or built is None:
+        counts.ignored += 1
+        return
+    name, now, currency = built
+    if country:
+        # Carta's country is hand-entered text ("USA"), so it is compared as text, never as a listed country.
+        value, then = fund_domicile.investor_country(pair[0]), _text(pair[1]).strip() or None
+        ok, same = value is not None, (lambda a, b: _text(a).strip().casefold() == _text(b).strip().casefold())
+        label, shown = LP_COUNTRY_LABEL.format(name=name), lambda x: x or NO_COUNTRY_TEXT
+    else:
+        (ok_value, value), (ok_then, then) = parse_lp_nav(pair[0]), parse_money(pair[1])
+        ok, same = ok_value and ok_then and value is not None, (lambda a, b: same_value(MONEY, a, b))
+        label, shown = LP_NAV_LABEL.format(name=name), (lambda x: show_value(MONEY, x, currency))
+    if not ok:
+        counts.ignored += 1
+    elif same(value, now):
+        counts.same_as_carta += 1
+    elif not same(then, now):
+        counts.conflicts += 1
+        out["conflicts"].append({"fund_uuid": FIRM_EDITS_ID, "key": key, "label": label, "value": value, "carta_then": then,
+                                 "carta_now": now, "text": shown(value), "carta_text": shown(now)})
+    else:
+        counts.applied += 1
+        out["applied"].append({"fund_uuid": FIRM_EDITS_ID, "key": key, "value": value, "carta_value": now})
+
+
 def _firm_overrides(saved: Dict[str, Any], counts: _Counts, out: Dict[str, Any], last_year: bool,
-                    currencies: set, era: bool) -> None:
+                    currencies: set, era: bool, lp: Optional[Dict[Any, Any]] = None) -> None:
     firm = saved.get(K["firm"])
     firm = firm if isinstance(firm, dict) else {}
     overrides = firm.get(K["overrides"])
     for key, raw in (overrides.items() if isinstance(overrides, dict) else []):
+        if key.partition(CURRENCY_KEY_SEPARATOR)[0] in (LP_COUNTRY, LP_NAV) and not era:
+            _apply_investor(key, raw, lp or {}, counts, out)
+            continue
         pair = _entry(raw)
         read = _firm_reader(key, currencies, era)
         ok, value = read(pair[0]) if pair and read else (False, None)
@@ -727,7 +812,8 @@ def apply(data: Dict[str, Any], saved: Dict[str, Any], file_name: str, q11_flag_
            "carried": []}  # type: Dict[str, Any]
     era = data.get("adviser_type") == "era"
     method = data.get("gross_method") or prior_filing.GROSS_PLUS_UNCALLED
-    _firm_overrides(saved, counts, out, last_year, {prior_filing.norm_currency(f.get("reporting_currency")) for f in funds}, era)
+    _firm_overrides(saved, counts, out, last_year, {prior_filing.norm_currency(f.get("reporting_currency")) for f in funds}, era,
+                    _lp_index(data))
     if out["q11_method"] and q11_flag_given:
         out["q11_method"] = None
         counts.applied -= 1
@@ -757,25 +843,34 @@ def apply(data: Dict[str, Any], saved: Dict[str, Any], file_name: str, q11_flag_
     data["saved_answers"] = out
 
 
-def summary_text(block: Dict[str, Any]) -> str:
+def summary_text(block: Dict[str, Any], actions: bool = True) -> str:
+    """The counts sentence. `actions=False` (the Excel file) has no Actions list and no Confirm button, so it leaves out the
+    counts that exist only there: ticked actions, answers to choose because Carta's value changed, and ticks not carried. It keeps
+    applied, confirmed as reviewed (the Per-Fund Detail sheet marks those rows Reviewed), now match Carta, ignored and funds not
+    in this build. When some answers are to choose it adds EXCEL_CONFLICT_NOTE, and for a last-year file it ends with the
+    sentence that points at the guide's Actions tab."""
     c = block["counts"]
     parts = ["%d answer%s applied" % (c["applied"], "" if c["applied"] == 1 else "s")]
     if c["reviewed"]:
         parts.append("%d confirmed as reviewed" % c["reviewed"])
-    if c["actions"]:
+    if actions and c["actions"]:
         parts.append("%d action%s ticked" % (c["actions"], "" if c["actions"] == 1 else "s"))
-    if c["conflicts"]:
+    if actions and c["conflicts"]:
         parts.append("%d to choose because Carta's value changed" % c["conflicts"])
     if c["same_as_carta"]:
         parts.append("%d now match Carta" % c["same_as_carta"])
-    if c["stale_ticks"]:
+    if actions and c["stale_ticks"]:
         parts.append("%d tick%s not carried" % (c["stale_ticks"], "" if c["stale_ticks"] == 1 else "s"))
     if c["ignored"]:
         parts.append("%d unknown or unreadable entr%s ignored" % (c["ignored"], "y" if c["ignored"] == 1 else "ies"))
     if c["unmatched_funds"]:
         parts.append("%d fund%s in the file not in this build" % (c["unmatched_funds"], "" if c["unmatched_funds"] == 1 else "s"))
     text = ", ".join(parts) + "."
-    return text + (" " + LAST_YEAR_BANNER.format(then=block["reporting_date_then"]) if block["last_year"] else "")
+    if not actions and c["conflicts"]:
+        text += " " + EXCEL_CONFLICT_NOTE
+    if not block["last_year"]:
+        return text
+    return text + " " + (LAST_YEAR_BANNER if actions else LAST_YEAR_EXCEL_NOTE).format(then=block["reporting_date_then"])
 
 
 def attach_action_ticks(data: Dict[str, Any]) -> None:
@@ -810,6 +905,22 @@ def marks(data: Dict[str, Any]) -> Dict[Tuple[str, str], Any]:
     """{(fund id, key): Carta's value now} for every answer the build applied, for the Excel notes."""
     block = data.get("saved_answers") or {}
     return {(a["fund_uuid"], a["key"]): a["carta_value"] for a in block.get("applied") or []}
+
+
+def investor_edits(data: Dict[str, Any]) -> Tuple[Dict[str, Tuple[str, Any]], Dict[Tuple[str, str], Tuple[float, Any]]]:
+    """The investor edits the build applied, for the Excel Investor List: ({partner id: (country, Carta's country)},
+    {(partner id, currency code): (LP NAV, Carta's LP NAV)}). The code is empty for a fund with no currency on file."""
+    countries, navs = {}, {}  # type: Dict[str, Tuple[str, Any]], Dict[Tuple[str, str], Tuple[float, Any]]
+    for a in (data.get("saved_answers") or {}).get("applied") or []:
+        if a.get("fund_uuid") != FIRM_EDITS_ID:
+            continue
+        kind, _, rest = str(a["key"]).partition(CURRENCY_KEY_SEPARATOR)
+        if kind == LP_COUNTRY:
+            countries[rest] = (a["value"], a["carta_value"])
+        elif kind == LP_NAV:
+            partner, _, currency = rest.rpartition(CURRENCY_KEY_SEPARATOR)
+            navs[(partner, currency)] = (a["value"], a["carta_value"])
+    return countries, navs
 
 
 def overrides_of(data: Dict[str, Any], fund_uuid: str) -> Dict[str, Any]:
@@ -868,7 +979,7 @@ def reviewed_rows(data: Dict[str, Any]) -> set:
 def done_action_ids(data: Dict[str, Any]) -> set:
     """The ids of the actions the saved answers close: ticked ones, the rows whose answer the user entered or reviewed,
     and the Q11 method row once a same-year file saved a method (last year's pick never confirms this year's). The build's
-    open count leaves them out and the Excel file marks them Done."""
+    open count leaves them out and the guide shows them Done."""
     block = data.get("saved_answers") or {}
     ids = set(block.get("actions_done") or [])
     answered = {(a["fund_uuid"], a["key"]) for a in block.get("applied") or []} | reviewed_rows(data)

@@ -5,6 +5,8 @@ description: ASP.NET Core authentication middleware configuration including Open
 
 # ASP.NET Core Authentication
 
+Docs: [JWT bearer for APIs](https://docs.duendesoftware.com/identityserver/apis/aspnetcore/jwt/) · [OIDC events](https://docs.duendesoftware.com/identityserver/fundamentals/openid-connect-events/) · [Quickstarts](https://docs.duendesoftware.com/identityserver/quickstarts/)
+
 ## When to Use This Skill
 
 Use this skill when:

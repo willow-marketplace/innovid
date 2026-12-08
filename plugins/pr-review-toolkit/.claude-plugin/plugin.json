@@ -2,7 +2,7 @@
   "name": "pr-review-toolkit",
   "version": "1.0.1",
   "description": "Comprehensive PR review agents specializing in comments, tests, error handling, type design, code quality, and code simplification",
-  "updatedAt": "2026-12-06T12:03:23.777Z",
+  "updatedAt": "2026-12-08T12:03:08.477Z",
   "author": {
     "name": "Anthropic",
     "email": "support@anthropic.com"

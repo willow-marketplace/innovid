@@ -84,7 +84,7 @@ Item 5.F.(2) regulatory AUM is gross assets plus unfunded commitments whichever 
 `--crd` (or a prior filing source) says the firm has filed before, so a filing that could not be read still gets the default flagged for the user to verify.
 
 The data file also carries `actions`: the one list of what to enter, verify, check and confirm before filing, which the
-guide's Actions tab and the Excel file's Actions sheet show (`actions.py` holds the rules). When Query 5 is saved its rows
+guide's Actions tab shows (`actions.py` holds the rules). When Query 5 is saved its rows
 are kept as `funds_not_placed`, and each is an action; without it the list has no left-out funds.
 
 The data file also carries `schedule_d_answers`: Schedule D 7.B.(1) Q2, Q3, Q6, Q8, Q10 (when the filing's type differs), Q14, Q15, Q23 and Q26 per fund,
@@ -1401,7 +1401,7 @@ def _parser() -> argparse.ArgumentParser:
                            % ", ".join(own_funds.OVERRIDE_WORDS))
             p.add_argument("--own-fund-lps", help="the user's answer about LP records that are the firm's own funds: %s"
                            % ", ".join(own_funds.OVERRIDE_WORDS))
-            p.add_argument("--answers", metavar="FILE", help="the saved answers file the guide's Save my answers button wrote in an earlier run; "
+            p.add_argument("--answers", metavar="FILE", help="the saved answers file the guide's Update Excel Filing Guide button wrote in an earlier run; "
                            "refused with the reason when it is not this firm's or this date's")
             p.add_argument("--outside-us", help="the user's answer: %s, or fund numbers such as 1,4,7" % ", ".join(_OUTSIDE_US_WORDS))
     return parser

@@ -1,8 +1,8 @@
 {
   "name": "aws-amplify",
-  "version": "1.0.0",
-  "description": "Build full-stack apps with AWS Amplify Gen 2 using guided workflows for authentication, data models, storage, GraphQL APIs, and Lambda functions.",
-  "updatedAt": "2026-11-19T12:01:14.582Z",
+  "version": "2.0.0",
+  "description": "Deploy and host websites and web apps on AWS with AWS Amplify Gen 3: environments, Git and pull request deploys, custom domains, logs, and a managed Postgres backend with sign-in and row level security. Also covers existing Amplify Gen 2 projects.",
+  "updatedAt": "2026-12-08T12:00:14.274Z",
   "author": {
     "name": "Amazon Web Services"
   },
@@ -11,9 +11,13 @@
   "keywords": [
     "aws",
     "amplify",
+    "amplify-gen3",
+    "amplify-gen2",
+    "hosting",
+    "deployment",
     "fullstack",
+    "postgres",
     "authentication",
-    "data",
     "storage",
     "graphql",
     "functions"

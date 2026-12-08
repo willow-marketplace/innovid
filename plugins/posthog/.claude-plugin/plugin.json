@@ -1,8 +1,8 @@
 {
   "name": "posthog",
-  "version": "1.3.14",
+  "version": "1.3.15",
   "description": "Query PostHog analytics, feature flags, experiments, error tracking, and insights, and manage them without leaving Antigravity.",
-  "updatedAt": "2026-12-06T12:03:23.708Z",
+  "updatedAt": "2026-12-08T12:03:10.044Z",
   "author": {
     "url": "https://posthog.com",
     "name": "PostHog"

@@ -2,9 +2,9 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""The Actions list: everything to enter, verify or confirm before filing, in one list both files show.
+"""The Actions list: everything to enter, verify or confirm before filing, in one list the guide's Actions tab shows.
 
-`attach` writes it into the data file as `actions`; the guide's Actions tab and the Excel file's Actions sheet render
+`attach` writes it into the data file as `actions`; the guide's Actions tab renders
 the rows as they are, so the wording lives in the module that owns each source and here only where a sentence has no
 other home. Rows come from, in the order they hold the filing back:
 
@@ -23,11 +23,11 @@ A row that reads the same for two or more funds is one firm-level row naming the
 with its fund count; a fund with no data at all has no per-fund rows but one by-hand row, and the Check row for funds with no data
 asks once whether they belong in the filing.
 
-Every row says whether the filer must fill it (`requirement`, from `required_fields.py`, the one table; `required_tag` is the tag beside the row's item and `is_required` its count flag), and
-the tab opens with a line counting the open rows that are required.
+Every row says whether the filer must fill it (`requirement`, from `required_fields.py`, the one table; `required_tag` is the tag beside the row's item), and
+the tab shows the legend for that tag beside the progress text.
 
 Within a group the rows that name the whole firm (`fund_uuid` is None, the shared rows included) come first, then the per-fund rows
-in the order of the sources above (`_order_key`); both files read the list in that order.
+in the order of the sources above (`_order_key`); the guide reads the list in that order.
 
 Every row is Open when built. The guide marks a row Done when the user ticks it, or answers the row it points at (the
 `answer_id`), or picks the Q11 method (`closes_with`); a Choose row is Done while the user's earlier answer is the one in use, or (for a Schedule D answer) once the user confirms Carta's new value. A row names a fund and a Form ADV item, never an investor.
@@ -55,11 +55,13 @@ GROUP_HELP = {
 }
 STATUS_OPEN, STATUS_DONE = "Open", "Done"
 TITLE = "Actions"
-PROGRESS_TEMPLATE = "{done} of {total} actions done"
+PROGRESS_TEMPLATE = "{done} of {total} actions completed"
 NONE_TEXT = "Nothing to do: no action is open."
+# The button above the tables: its label names what a press does.
+COMPLETED_TOGGLE = {"hide": "Hide completed", "show": "Show completed"}
 WHOLE_FIRM = "Whole firm"
 
-# Where a row's place is; the guide's tab and the Excel file's sheet carry the same words.
+# Where a row's place is; the guide's tab carries these words.
 TAB_FIRM, TAB_FUNDS, TAB_IARD, TAB_PRIOR, TAB_FILING = "firm", "funds", "iard", "prior", "filing"
 WHERE = {TAB_FIRM: "Firm Overview", TAB_FUNDS: "Per-Fund Detail", TAB_IARD: "IARD Checklist (guide)",
          TAB_PRIOR: "Last Year's Filing", TAB_FILING: filing_checks.TITLE}
@@ -164,8 +166,7 @@ def _row(id: str, group: str, fund: Optional[Dict[str, Any]], item: str, text: s
     return {"id": id, "group": group, "group_label": GROUP_LABELS[group], "fund_uuid": (fund or {}).get("fund_uuid"),
             "fund": name or (WHOLE_FIRM if fund is None else "—"), "item": item, "text": text, "where": where,
             "target": target, "answer_id": answer_id, "closes_with": closes_with, "status": STATUS_OPEN,
-            "requirement": requirement, "required_tag": required_fields.tag(requirement),
-            "is_required": required_fields.counts_as_required(requirement)}
+            "requirement": requirement, "required_tag": required_fields.tag(requirement)}
 
 
 def _fund_where(fund: Dict[str, Any]) -> str:
@@ -440,7 +441,8 @@ def _saved(data: Dict[str, Any]) -> Dict[str, List[Dict[str, Any]]]:
         fund = funds.get(c["fund_uuid"])
         text = CHOOSE_TEXT.format(label=c["label"], conflict=saved_answers.CONFLICT_TEXT.format(earlier=c["text"], now=c["carta_text"]))
         out[GROUP_CHOOSE].append(_row("choose|%s|%s" % (c["fund_uuid"], c["key"]), GROUP_CHOOSE, fund, c["label"], text,
-                                      _fund_where(fund), _target(TAB_FUNDS, c["fund_uuid"]), c["key"], "saved_choice",
+                                      _fund_where(fund) if fund else WHERE[TAB_FIRM],
+                                      _target(TAB_FUNDS, c["fund_uuid"]) if fund else _target(TAB_FIRM), c["key"], "saved_choice",
                                       requirement=required_fields.of("choose")))
     for uuid in block.get("carried") or []:
         n = sum(1 for a in block.get("applied") or [] if a["fund_uuid"] == uuid)
@@ -470,8 +472,7 @@ def build(data: Dict[str, Any]) -> Dict[str, Any]:
             "progress": PROGRESS_TEMPLATE, "none_text": NONE_TEXT,
             "groups": [{"key": g, "label": label, "help": GROUP_HELP.get(g, ""), "count": counts[g]} for g, label in GROUPS],
             "where": WHERE, "total": len(items), "items": items,
-            # The guide fills the count line from the rows still open as the user ticks; the Excel file prints it as built.
-            "required_template": required_fields.COUNT_LINE_TEMPLATE,
+            "legend": required_fields.LEGEND, "toggle_completed": COMPLETED_TOGGLE,
             # The guide words a Q2 row again from this template when the user changes the fund's yes or no.
             "enter_text": ENTER_TEXT}
 
@@ -482,14 +483,14 @@ def attach(data: Dict[str, Any]) -> None:
 
 
 def ensure(data: Dict[str, Any]) -> None:
-    """Both generators call this: a data file written before the list existed gets it from its own contents."""
+    """The guide generator calls this: a data file written before the list existed gets it from its own contents."""
     if not isinstance(data.get("actions"), dict):
         attach(data)
 
 
 def summary(block: Dict[str, Any], done: Iterable[str] = ()) -> str:
     """The one line the build prints and SKILL.md's closing message quotes: how many actions are open, by group. `done`
-    names the actions a saved answers file closes, which are not open (the guide and the Excel file show them Done)."""
+    names the actions a saved answers file closes, which are not open (the guide shows them Done)."""
     closed = set(done)
     counts = {g["key"]: g["count"] - sum(1 for i in block["items"] if i["group"] == g["key"] and i["id"] in closed)
               for g in block["groups"]}

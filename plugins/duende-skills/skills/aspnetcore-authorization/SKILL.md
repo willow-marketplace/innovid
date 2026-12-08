@@ -5,6 +5,8 @@ description: ASP.NET Core authorization patterns including policy-based authoriz
 
 # ASP.NET Core Authorization
 
+Docs: [Authorization in ASP.NET Core APIs](https://docs.duendesoftware.com/identityserver/apis/aspnetcore/authorization/)
+
 ## When to Use This Skill
 
 Use this skill when:

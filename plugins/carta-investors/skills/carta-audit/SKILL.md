@@ -4,7 +4,7 @@ description: "Open an audit engagement on a Carta fund: pick the fund and audit 
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.95.1</carta-plugin>
+<carta-plugin>carta-investors:7.97.3</carta-plugin>
 
 # Start an audit
 

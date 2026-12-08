@@ -2,11 +2,12 @@
   "name": "twilio-developer-kit",
   "version": "1.0.0",
   "description": "Complete set of Twilio skills. Covers Setup, Planner, Product, and Guardrail skills across SMS, Voice, WhatsApp, AI agents, Conversation Orchestrator, and 30+ products.",
-  "updatedAt": "2026-12-06T12:03:47.335Z",
+  "updatedAt": "2026-12-08T12:03:38.605Z",
   "author": {
     "name": "Twilio"
   },
   "homepage": "https://www.twilio.com",
+  "skills": "./skills/",
   "mcpServers": {
     "twilio-docs": {
       "url": "https://mcp.twilio.com/docs",

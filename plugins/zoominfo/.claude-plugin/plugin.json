@@ -2,7 +2,7 @@
   "name": "zoominfo",
   "version": "1.1.0",
   "description": "Connect AI agents to ZoomInfo's verified GTM context graph: 100M companies, 300M professional contacts, buyer intent signals, and real-time scoops. Build prospect lists, enrich records, deep research key organizations, find decision-makers, and prioritize accounts by intent. The B2B sales intelligence layer for Claude and any MCP-compatible agent.",
-  "updatedAt": "2026-12-06T12:04:06.503Z",
+  "updatedAt": "2026-12-08T12:03:57.086Z",
   "author": {
     "url": "https://www.zoominfo.com",
     "name": "ZoomInfo",

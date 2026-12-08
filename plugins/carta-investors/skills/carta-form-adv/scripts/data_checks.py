@@ -72,14 +72,14 @@ COUNTS_IN = {"registered": "Items 5.D and 5.F", "era": "Schedule D 7.B.(1)"}
 NO_NAV_TEXTS = {
     "count": {"one": "{missing} of {total} funds has no NAV", "many": "{missing} of {total} funds have no NAV"},
     "empty": {"one": " ({empty} has no data at all)", "many": " ({empty} have no data at all)"},
-    "tail": {"registered": {"one": "It still counts in {where}; remove any your firm does not advise.",
-                            "many": "They still count in {where}; remove any your firm does not advise."},
-             "era": {"one": "It still needs a {where} section; remove any your firm does not advise.",
-                     "many": "They still need a {where} section; remove any your firm does not advise."}},
+    "tail": {"registered": {"one": "It still counts in {where}.",
+                            "many": "They still count in {where}."},
+             "era": {"one": "It still needs a {where} section.",
+                     "many": "They still need a {where} section."}},
     "where": COUNTS_IN,
     "ledger_keys": list(LEDGER_KEYS),
 }
-NO_DATA_DETAIL = "{names}. Counts in {where}; remove if not advised"
+NO_DATA_DETAIL = "{names}. Counts in {where}"
 AFFILIATE_CHECK = "check related persons: Item 5.D, Q14"
 AFFILIATE_DETAIL = "{names}; " + AFFILIATE_CHECK
 
@@ -176,7 +176,7 @@ def _warning(code: str, fund: Optional[Dict[str, Any]], currency: Optional[str],
 
 
 def warning_text(warning: Dict[str, Any]) -> str:
-    """A warning on one line, for the Actions sheet. A row names a fund and an item, never an investor, so the related-name
+    """A warning on one line, for the guide's Actions tab. A row names a fund and an item, never an investor, so the related-name
     LP warning gives its instruction without the LP names."""
     return "%s: %s" % (warning["label"], AFFILIATE_CHECK if warning["code"] == "affiliate_lp" else warning["cell"])
 
@@ -314,19 +314,23 @@ def _composition_funds(funds: List[Dict[str, Any]], held: Dict[str, float]) -> L
 
 
 def _positions_sentence(row: Dict[str, Any], share: str = "") -> str:
-    """Positions against the ledger value, for one fund or one currency's total. `share` follows the positions amount."""
+    """Positions against the ledger value, for one fund or one currency's total, only when the positions fall below the
+    threshold: an agreeing total needs no line. `share` follows the positions amount."""
+    if not row["below_threshold"]:
+        return ""
     cur = row["currency"]
     return "Positions add up to %s%s; the ledger value (cost plus unrealized gain or loss) is %s; the gap is %s." % (
         money(cur, row["positions_fmv"]), share, money(cur, row["ledger_fmv"]), money(cur, row["gap"]))
 
 
 def fund_line(row: Dict[str, Any]) -> str:
-    """The reconciliation line shown under a fund's asset composition."""
+    """The line shown under a fund's asset composition: the gap when positions fall short, then what is held through own
+    funds. Empty when positions agree with the ledger value and nothing is held through own funds."""
     share = "" if row["ratio"] is None else " (%s of the ledger value)" % _pct(row["positions_fmv"], row["ledger_fmv"])
     cur = row["currency"]
     text = _positions_sentence(row, share)
     if row["held_through_own_funds"] > 0:
-        text += " " + held_line(cur, row["held_through_own_funds"])
+        text = (text + " " + held_line(cur, row["held_through_own_funds"])).strip()
     return text
 
 

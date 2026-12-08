@@ -114,12 +114,14 @@ export function toolCallArgContains(toolName: string, argName: string, pattern: 
   };
 }
 
-export function toolCallArgNotContains(toolName: string, argName: string, pattern: string): Assertion {
+export function toolCallArgNotContains(toolName: string, argName: string, pattern: string, opts?: { regex?: boolean }): Assertion {
   return (trace: Trace): AssertionResult => {
     const calls = getToolCallsByName(trace, toolName);
-    const offending = calls.find((tc) =>
-      argAsString(tc.input[argName]).toLowerCase().includes(pattern.toLowerCase()),
-    );
+    const re = opts?.regex ? new RegExp(pattern, "i") : null;
+    const offending = calls.find((tc) => {
+      const arg = argAsString(tc.input[argName]);
+      return re ? re.test(arg) : arg.toLowerCase().includes(pattern.toLowerCase());
+    });
     return {
       passed: !offending,
       message: offending ? `A ${toolName} call has '${argName}' containing '${pattern}'` : "",
@@ -161,10 +163,11 @@ export function textBeforeTool(pattern: string, toolName: string): Assertion {
 
 export function textContainsQuestion(pattern: string): Assertion {
   return (trace: Trace): AssertionResult => {
-    const text = getAllText(trace).toLowerCase();
-    const hasPattern = text.includes(pattern.toLowerCase());
-    const hasQuestion = text.includes("?");
-    const passed = hasPattern && hasQuestion;
+    const needle = pattern.toLowerCase();
+    const asks = getToolCallsByName(trace, "AskUserQuestion").map((tc) => JSON.stringify(tc.input));
+    const passed = [...trace.textBlocks.map((tb) => tb.text), ...asks].some(
+      (t) => t.toLowerCase().includes(needle) && t.includes("?"),
+    );
     return {
       passed,
       message: passed ? "" : `Expected text to contain '${pattern}' with a question mark (confirmation ask)`,
@@ -176,7 +179,7 @@ export function textContainsQuestion(pattern: string): Assertion {
 export function llmJudge(criteria: string, threshold = 0.7): Assertion {
   return async (trace: Trace): Promise<AssertionResult> => {
     const text = getAllText(trace);
-    const result = await llmScore("llm_judge", criteria, text, 1, 12000);
+    const result = await llmScore("llm_judge", criteria, text, { maxChars: 12000 });
     const passed = result.score >= threshold;
     return {
       passed,
@@ -194,14 +197,30 @@ const ASSERTION_FACTORIES: Record<string, (def: AssertionDef) => Assertion> = {
   text_not_contains: (d) => textNotContains(d.pattern!, { caseSensitive: d.case_sensitive }),
   tool_called_before: (d) => toolCalledBefore(d.first!, d.second!),
   tool_call_arg_contains: (d) => toolCallArgContains(d.tool_name!, d.arg_name!, d.pattern!),
-  tool_call_arg_not_contains: (d) => toolCallArgNotContains(d.tool_name!, d.arg_name!, d.pattern!),
+  tool_call_arg_not_contains: (d) => toolCallArgNotContains(d.tool_name!, d.arg_name!, d.pattern!, { regex: d.regex }),
   text_before_tool: (d) => textBeforeTool(d.pattern!, d.tool_name!),
   text_contains_question: (d) => textContainsQuestion(d.pattern!),
   llm_judge: (d) => llmJudge(d.criteria!, d.threshold),
 };
 
+const REQUIRED_FIELDS: Record<string, Array<keyof AssertionDef>> = {
+  tool_called: ["tool_name"],
+  tool_not_called: ["tool_name"],
+  tool_called_count: ["tool_name"],
+  text_contains: ["pattern"],
+  text_not_contains: ["pattern"],
+  tool_called_before: ["first", "second"],
+  tool_call_arg_contains: ["tool_name", "arg_name", "pattern"],
+  tool_call_arg_not_contains: ["tool_name", "arg_name", "pattern"],
+  text_before_tool: ["pattern", "tool_name"],
+  text_contains_question: ["pattern"],
+  llm_judge: ["criteria"],
+};
+
 export function parseAssertion(def: AssertionDef): Assertion {
   const factory = ASSERTION_FACTORIES[def.type];
   if (!factory) throw new Error(`Unknown assertion type: ${def.type}`);
+  const missing = REQUIRED_FIELDS[def.type].filter((f) => def[f] === undefined);
+  if (missing.length) throw new Error(`${def.type} assertion missing ${missing.join(", ")}`);
   return factory(def);
 }

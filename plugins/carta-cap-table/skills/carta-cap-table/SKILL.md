@@ -4,7 +4,7 @@ description: "Answer quick questions about one company's cap table. Holds Carta'
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.127.12</carta-plugin>
+<carta-plugin>carta-cap-table:6.128.11</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 

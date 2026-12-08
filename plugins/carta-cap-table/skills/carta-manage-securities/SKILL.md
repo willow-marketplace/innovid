@@ -4,7 +4,7 @@ description: "Edit, cancel, transfer or buy back (repurchase) an issued security
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.127.12</carta-plugin>
+<carta-plugin>carta-cap-table:6.128.11</carta-plugin>
 
 # Manage securities
 

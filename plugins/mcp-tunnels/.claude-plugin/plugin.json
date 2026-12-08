@@ -2,7 +2,7 @@
   "name": "mcp-tunnels",
   "version": "1.0.0",
   "description": "Connect Claude to a private MCP server through an Anthropic MCP tunnel. Drives the Docker Compose quickstart end to end: certificates, proxy config, cloudflared, and a verifiable sample server.",
-  "updatedAt": "2026-11-19T12:02:39.175Z",
+  "updatedAt": "2026-12-08T12:00:55.657Z",
   "author": {
     "name": "Anthropic",
     "email": "support@anthropic.com"

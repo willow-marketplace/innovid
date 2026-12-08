@@ -2,7 +2,7 @@
   "name": "remember",
   "version": "1.0.0",
   "description": "Continuous memory for Claude Code. Extracts, summarizes, and compresses conversations into tiered daily logs. Claude remembers what you did yesterday.",
-  "updatedAt": "2026-12-06T12:03:35.526Z",
+  "updatedAt": "2026-12-08T12:03:19.361Z",
   "author": {
     "name": "Digital Process Tools"
   },

@@ -2,7 +2,7 @@
   "name": "playground",
   "version": "1.0.0",
   "description": "Creates interactive HTML playgrounds — self-contained single-file explorers with visual controls, live preview, and prompt output with copy button",
-  "updatedAt": "2026-11-19T12:02:53.207Z",
+  "updatedAt": "2026-12-08T12:01:21.664Z",
   "author": {
     "name": "Anthropic",
     "email": "support@anthropic.com"

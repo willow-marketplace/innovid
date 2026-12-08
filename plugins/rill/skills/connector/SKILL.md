@@ -1100,9 +1100,12 @@ allOf:
               api_version: "2023-05-15"
               base_url: https://api.openai.com/v1
               driver: openai
+              effort: low
               max_output_tokens: 8192
-              model: gpt-4o
-              reasoning_effort: medium
+              model: gpt-5.2
+              models:
+                - gpt-5.2
+                - gpt-5-mini
               type: connector
           properties:
             api_key:
@@ -1120,14 +1123,18 @@ allOf:
             driver:
                 description: The driver type, must be set to "openai"
                 type: string
+            effort:
+                $ref: '#/definitions/ai_effort_properties'
             max_output_tokens:
                 description: 'Maximum number of tokens to generate in the completion (default: 8192)'
                 type: number
             model:
-                description: The OpenAI model to use (e.g., 'gpt-4o')
+                description: The default OpenAI model (e.g., 'gpt-5.2')
                 type: string
+            models:
+                $ref: '#/definitions/ai_models_properties'
             reasoning_effort:
-                description: Constrains effort on reasoning for reasoning models (e.g., 'low', 'medium', 'high'). Set this when using a model that reasons by default, since Rill otherwise sends a temperature of 0.1, which reasoning models reject.
+                description: 'Deprecated: use `effort` instead. Constrains effort on reasoning for reasoning models (e.g., ''low'', ''medium'', ''high''). Set an effort when using a model that reasons by default, since Rill otherwise sends a temperature of 0.1, which reasoning models reject.'
                 type: string
           required:
             - api_key
@@ -1137,6 +1144,26 @@ allOf:
             - api_key: '{{ .env.claude_api_key }}'
               driver: claude
               model: claude-opus-4-5
+              type: connector
+            - api_key: '{{ .env.claude_api_key }}'
+              driver: claude
+              effort: medium
+              model: claude-sonnet-5-5
+              models:
+                - efforts:
+                    - low
+                    - medium
+                    - high
+                    - max
+                  id: claude-opus-5-5
+                  name: Claude Opus 5.5
+                - efforts:
+                    - low
+                    - medium
+                    - high
+                  id: claude-sonnet-5-5
+                  name: Claude Sonnet 5.5
+                - claude-haiku-4-5
               type: connector
           properties:
             api_key:
@@ -1148,12 +1175,16 @@ allOf:
             driver:
                 description: The driver type, must be set to "claude"
                 type: string
+            effort:
+                $ref: '#/definitions/ai_effort_properties'
             max_tokens:
-                description: Maximum number of tokens in the response (e.g., 8192)
+                description: Maximum number of tokens in the response, including thinking (default 8192, or 16000 when an effort is set)
                 type: number
             model:
-                description: The Claude model to use (e.g., 'claude-opus-4-5')
+                description: The default Claude model (e.g., 'claude-sonnet-5-5')
                 type: string
+            models:
+                $ref: '#/definitions/ai_models_properties'
             prompt_caching:
                 description: Cache the tools, system prompt, and conversation between requests (default false). Cache reads cost a fraction of the input price, which typically lowers cost for AI chat, but cache writes cost more than the input price.
                 type: boolean
@@ -1176,6 +1207,8 @@ allOf:
             driver:
                 description: The driver type, must be set to "gemini"
                 type: string
+            effort:
+                $ref: '#/definitions/ai_effort_properties'
             include_thoughts:
                 description: Whether to include thinking/reasoning in the response
                 type: boolean
@@ -1183,13 +1216,15 @@ allOf:
                 description: Maximum number of tokens in the response (e.g., 8192)
                 type: number
             model:
-                description: The Gemini model to use (e.g., 'gemini-2.5-pro-preview-05-06')
+                description: The default Gemini model (e.g., 'gemini-3-flash-preview')
                 type: string
+            models:
+                $ref: '#/definitions/ai_models_properties'
             temperature:
                 description: Sampling temperature to use (0.0-2.0). Defaults to the model's default, which Google recommends keeping for Gemini 3 models.
                 type: number
             thinking_level:
-                description: Level of 'thinking' for the model's response (e.g., 'MINIMAL', 'LOW', 'MEDIUM', 'HIGH'). Default is 'LOW'.
+                description: 'Deprecated: use `effort` instead. Level of ''thinking'' for the model''s response (e.g., ''MINIMAL'', ''LOW'', ''MEDIUM'', ''HIGH''). Default is ''LOW''.'
                 type: string
             top_k:
                 description: Top-K sampling parameter
@@ -1243,8 +1278,26 @@ allOf:
                 description: Maximum number of tokens in the response. Defaults to the model's maximum.
                 type: number
             model:
-                description: The Bedrock model ID, inference profile ID, or ARN to use (e.g., 'us.anthropic.claude-sonnet-4-5-20250929-v1:0'). The model must support tool use and structured outputs in the Bedrock Converse API.
+                description: The default Bedrock model ID, inference profile ID, or ARN (e.g., 'us.anthropic.claude-sonnet-4-5-20250929-v1:0'). The model must support tool use and structured outputs in the Bedrock Converse API. Required unless `models` is set.
                 type: string
+            models:
+                description: Model IDs, inference profile IDs, or ARNs people can choose from in AI chat. Each entry is an ID, or an object with an `id` and an optional display `name`. Bedrock connectors don't support an effort setting yet. If set, `model` must be one of them; if `model` is not set, the first one is the default.
+                items:
+                    oneOf:
+                        - description: The model ID.
+                          type: string
+                        - additionalProperties: false
+                          properties:
+                            id:
+                                description: The model ID.
+                                type: string
+                            name:
+                                description: Name shown in AI chat.
+                                type: string
+                          required:
+                            - id
+                          type: object
+                type: array
             region:
                 description: Optional AWS region to call Bedrock in (e.g., us-east-1). Defaults to 'us-east-1' if not specified. When using a long-term API key, this must be the region the key was generated in.
                 type: string
@@ -1253,7 +1306,6 @@ allOf:
                 type: number
           required:
             - driver
-            - model
           title: Bedrock
           type: object
         - examples:
@@ -1778,6 +1830,53 @@ allOf:
           title: Slack
           type: object
         - examples:
+            - driver: smtp
+              from: reports@acme.com
+              from_name: Acme Analytics
+              host: smtp.sendgrid.net
+              password: '{{ .env.acme_smtp_password }}'
+              port: 587
+              type: connector
+              username: apikey
+          properties:
+            driver:
+                const: smtp
+                description: Refers to the driver type and must be driver `smtp`
+                type: string
+            from:
+                description: Email address that emails are sent from
+                type: string
+            from_name:
+                description: Name that emails are sent from, such as your company's name
+                type: string
+            host:
+                description: Host name of the SMTP server
+                type: string
+            password:
+                description: Password or API key to log in to the SMTP server with. Reference it from `.env`, for example `"{{ .env.acme_smtp_password }}"`.
+                type: string
+            port:
+                default: 587
+                description: Port of the SMTP server. Port 587 uses STARTTLS and port 465 uses TLS.
+                type: integer
+            tls_mode:
+                description: How the connection is encrypted. Defaults to `tls` on port 465 and `starttls` otherwise; `none` is only allowed for local test servers such as Mailpit in Rill Developer.
+                enum:
+                    - starttls
+                    - tls
+                    - none
+                type: string
+            username:
+                description: Username to log in to the SMTP server with
+                type: string
+          required:
+            - driver
+            - host
+            - from
+            - from_name
+          title: SMTP
+          type: object
+        - examples:
             - account: my_account_identifier
               database: my_db
               driver: snowflake
@@ -1892,6 +1991,7 @@ description: |
     - [**Gemini**](#gemini) - Gemini connector for chat with your own API key
     - [**Bedrock**](#bedrock) - Amazon Bedrock connector for chat with models in your own AWS account
     - [**Slack**](#slack) - Slack data
+    - [**SMTP**](#smtp) - Send report and alert emails through your own SMTP server
 
     ### _Other_
     - [**HTTPS**](#https) - Public files via HTTP/HTTPS

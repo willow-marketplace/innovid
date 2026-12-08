@@ -4,7 +4,7 @@ description: "See and change who can use a company's Carta account: list its use
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.127.12</carta-plugin>
+<carta-plugin>carta-cap-table:6.128.11</carta-plugin>
 
 # Company users and roles
 

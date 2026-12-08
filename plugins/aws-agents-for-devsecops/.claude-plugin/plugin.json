@@ -2,7 +2,7 @@
   "name": "aws-agents-for-devsecops",
   "version": "1.2.1",
   "description": "Investigate incidents, review code and execute UAT for release readiness, scan code for vulnerabilities, and run penetration tests with AWS DevOps Agent and AWS Security Agent.",
-  "updatedAt": "2026-12-06T12:04:03.722Z",
+  "updatedAt": "2026-12-08T12:03:53.459Z",
   "author": {
     "name": "Amazon Web Services"
   },

@@ -9,7 +9,9 @@ This is the core `configure_otel()` function to generate for every project, rega
 4. Use DELTA temporality for metrics (required by DataRobot)
 5. Set the `Resource` `service.name` to `DATAROBOT_ENTITY_ID` — DataRobot files a trace under the entity named by `service.name` (parsed as `<entity_type>-<entity_id>`), so a default/app service name silently drops the trace from the UI even though the upload returns 200/202
 
-The `DATAROBOT_ENTITY_ID` at runtime is the Use Case entity (`experiment_container-<use_case_id>`) by default, a deployment entity (`deployment-<id>`) if a shell deployment was used instead, or a **workload** entity (`workload-<workload_id>`) when the agent runs as a DataRobot Workload (the platform injects `WORKLOAD_ID`, so use `workload-${WORKLOAD_ID}`).
+The `DATAROBOT_ENTITY_ID` at runtime is the Use Case entity (`experiment_container-<use_case_id>`) by default, or a deployment entity (`deployment-<id>`) if a shell deployment was used instead.
+
+**Don't use this template on a DataRobot Workload.** The platform injects the `OTEL_EXPORTER_OTLP_*` variables, so rules 1, 3, 4 and 5 don't apply there: load the `datarobot-workload-api` skill and follow its instructions for instrumenting an app.
 
 ## Template
 
@@ -33,7 +35,7 @@ from opentelemetry._logs import set_logger_provider
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
 from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+from opentelemetry.sdk._logs import LoggerProvider
 from opentelemetry.sdk._logs.export import SimpleLogRecordProcessor
 from opentelemetry.sdk.metrics import (
     Counter,
@@ -48,6 +50,11 @@ from opentelemetry.sdk.metrics.export import (
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+
+try:
+    from opentelemetry.sdk._logs import LoggingHandler  # SDK 1.45 and earlier
+except ImportError:  # SDK 1.46+ moved it to opentelemetry-instrumentation-logging
+    from opentelemetry.instrumentation.logging.handler import LoggingHandler
 
 
 def _build_dr_headers():
@@ -96,9 +103,8 @@ def configure_otel():
         return
     # DataRobot files each trace under the entity named by the span's
     # service.name, parsed as "<entity_type>-<entity_id>". It MUST equal
-    # DATAROBOT_ENTITY_ID (e.g. "experiment_container-<id>", "deployment-<id>",
-    # or "workload-<id>") -- otherwise spans upload fine (200/202) but never
-    # appear in the UI. The entity header alone is not enough; the tracing UI
+    # DATAROBOT_ENTITY_ID (e.g. "experiment_container-<id>" or "deployment-<id>")
+    # -- otherwise spans upload fine (200/202) but never appear in the UI. The entity header alone is not enough; the tracing UI
     # filters on service.name.
     entity_id = os.environ.get("DATAROBOT_ENTITY_ID", "")
     resource = Resource.create({"service.name": entity_id} if entity_id else {})

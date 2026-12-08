@@ -173,6 +173,9 @@ allOf:
         display_name:
             description: The display name of the project, shown in the upper-left corner of the UI
             type: string
+        email_connector:
+            description: Specifies the SMTP connector that sends the project's report and alert emails, so they come from your own domain. Defaults to Rill's sender if not set. See [SMTP connector](/developers/build/connectors/services/smtp).
+            type: string
         features:
             description: Optional feature flags. Can be specified as a map of feature names to booleans.
             type: object
@@ -205,6 +208,16 @@ allOf:
         3. [Project-wide defaults](#project-wide-defaults) for a specific property and resource type
         :::
       properties:
+        alerts:
+            description: |
+                Defines project-wide default settings for alerts. Unless overridden, individual alerts will inherit these defaults.
+                Use `notify.template` to set the [notification template](notification-templates.md) of every alert that doesn't name one, including alerts created in Rill Cloud.
+                When it's set, the alert dialog no longer offers Rill's standard design.
+            examples:
+                - alerts:
+                    notify:
+                        template: acme_internal
+            type: object
         canvases:
             description: Defines project-wide default settings for canvases. Unless overridden, individual canvases will inherit these defaults.
             examples:
@@ -239,6 +252,16 @@ allOf:
             type: object
         models:
             description: Defines project-wide default settings for models. Unless overridden, individual models will inherit these defaults.
+            type: object
+        reports:
+            description: |
+                Defines project-wide default settings for reports. Unless overridden, individual reports will inherit these defaults.
+                Use `notify.template` to set the [notification template](notification-templates.md) of every report that doesn't name one, including reports created in Rill Cloud.
+                When it's set, the report dialog no longer offers Rill's standard design.
+            examples:
+                - reports:
+                    notify:
+                        template: acme
             type: object
       title: Project-wide defaults
       type: object

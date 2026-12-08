@@ -2,7 +2,7 @@
   "name": "terraform",
   "version": "1.0.0",
   "description": "The Terraform MCP Server provides seamless integration with Terraform ecosystem, enabling advanced automation and interaction capabilities for Infrastructure as Code (IaC) development.",
-  "updatedAt": "2026-12-06T12:03:42.354Z",
+  "updatedAt": "2026-12-08T12:03:31.052Z",
   "author": {
     "name": "HashiCorp"
   },

@@ -9,7 +9,7 @@ their columns to the run's § 2, gives the block step a note or warrant set need
 
 | | `convertible_note` | `rsa` | `warrant` | `rsu` | `sar` | `cbu` |
 |---|---|---|---|---|---|---|
-| Account gate | one note block per set, from `note_block_terms`: the one the files or prompt name, else the one block of the note type the files name when the files give no other terms, with an *I assumed* line, else, before the first save, one `AskUserQuestion`: the block whose note type and terms the files give, recommended, with `detail` naming the document, each other block, and with none that fits `Create <name> (<terms>)` from the files, recommended; on `Create`, or with no block at all, [§ No block yet](#no-block-yet). Its `id` is `note_block_id` on the first save | stop when `option_plans` is empty: the company needs an [equity plan](<article>) in Carta | each row's block, from `warrant_blocks`, saved as its `prefix`: the one the files or prompt name, else the one block of the share class the files name when the files give no other price, with an *I assumed* line, else an open input, the block whose share class and price the files give recommended, `detail` naming the document. With no such block, before the first save, ask an admin in one `AskUserQuestion`: `Create <name> (<class>, <price>)` from the files, recommended, each other block, and `Add it in Carta myself`; on `Create`, [§ No block yet](#no-block-yet); on `Add it in Carta myself`, save nothing and stop until they say it is added | stop when `option_plans` has no live plan or `document_sets` is empty. The plan the files or prompt name, else the newest live plan with room left (`is_expired` false, `available_quantity` above 0, the highest `id`), with an *I assumed* line; its `id` is `equity_plan_id` on the first save | the RSU gate | none: the plan is optional. A dilutive row (`from_plan` true) takes the `id` of a plan in `option_plans` as `option_plan` or, with no plan, of a share class in `certificate_share_classes` as `share_class`, never both; a phantom row (`from_plan` false) takes neither. Never send `equity_plan_id` |
+| Account gate | one note block per set, from `note_block_terms`: the one the files or prompt name, else the one block of the note type the files name when the files give no other terms, with the *I assumed* line `- Block <name> — the only block the files fit`, else, before the first save, one `AskUserQuestion`: the block whose note type and terms the files give, recommended, with `detail` naming the document, each other block, and with none that fits `Create <name> (<terms>)` from the files, recommended; on `Create`, or with no block at all, [§ No block yet](#no-block-yet). Its `id` is `note_block_id` on the first save | stop when `option_plans` is empty: the company needs an [equity plan](<article>), and the stop ends with the plan page, as [mutate-recovery.md § Missing setup](mutate-recovery.md#missing-setup-the-page-that-adds-it) says | each row's block, from `warrant_blocks`, saved as its `prefix`: the one the files or prompt name, else the one block of the share class the files name when the files give no other price, with the *I assumed* line `- Block <name> — the only block the files fit`, else an open input, the block whose share class and price the files give recommended, `detail` naming the document. With no such block, before the first save, ask an admin in one `AskUserQuestion`: `Create <name> (<class>, <price>)` from the files, recommended, each other block, and `Add it in Carta myself`; on `Create`, [§ No block yet](#no-block-yet); on `Add it in Carta myself`, save nothing and stop until they say it is added | stop when `option_plans` has no live plan (end it with the plan page, as [mutate-recovery.md § Missing setup](mutate-recovery.md#missing-setup-the-page-that-adds-it) says) or `document_sets` is empty. The plan the files or prompt name, else the newest live plan with room left (`is_expired` false, `available_quantity` above 0, the highest `id`), with an *I assumed* line; its `id` is `equity_plan_id` on the first save | the RSU gate | none: the plan is optional. A dilutive row (`from_plan` true) takes the `id` of a plan in `option_plans` as `option_plan` or, with no plan, of a share class in `certificate_share_classes` as `share_class`, never both; a phantom row (`from_plan` false) takes neither. Never send `equity_plan_id` |
 | `company_setup` picks | note block | plan, legend, vesting template, acceleration, document set | warrant block, legend, vesting template | plan, vesting template, acceleration, document set | plan, vesting template, acceleration, document set | plan, share class, vesting template, acceleration |
 | Summary adds | the note block, the total principal per currency | price per share and where it comes from, plan room left | each block and its share class, shares added to fully diluted | the plan and its pool room left | the plan, the base price and the pool room left, and what a SAR is, in [engine.md § Voice & defaults](engine.md#voice--defaults)'s sentence | the base value or threshold, and the plan room left for dilutive rows |
 | `set_label` | `Convertibles #<draft_set_id>` | `RSAs #<draft_set_id>` | `Warrants #<draft_set_id>` | `RSUs #<draft_set_id>` | `SARs #<draft_set_id>` (`UARs #<draft_set_id>` at an LLC) | `CBUs #<draft_set_id>` |
@@ -47,8 +47,8 @@ the chat too; its next step is the issue result's `rule_701_disclosure`, as
 
 A signed RSU award agreement approves the grant as
 [option-grant-fields.md § Board approval resolution](option-grant-fields.md#board-approval-resolution)
-says; for an RSU, send `board_approval_date` and `issue_date` also when `field_spec` does not
-list them.
+says; for an RSU, send `needs_board_approval` false, `board_approval_date` and `issue_date` also
+when `field_spec` does not list them.
 
 An RSU, SAR or CBU row's expiration date (save key `grant_expiration_date`) that no file or the
 prompt gives comes from its plan, as Carta's Drafts pages fill it: the RSU, SAR, CBU row result of
@@ -56,7 +56,8 @@ prompt gives comes from its plan, as Carta's Drafts pages fill it: the RSU, SAR,
 from the set's plan, or from a dilutive CBU row's `option_plan`. Its source is
 `{kind: "company_setup", basis: "plan"}`, or `default_used` with `basis` `plan` when the set is
 built from documents, and its *I assumed* line is `- Expiration date <date> — the <plan name>
-term`. A row waiting for the board (no `issue_date`), a phantom CBU (no plan), or a plan with
+term`. A row waiting for the board (`needs_board_approval` true; an RSU row keeps its
+`issue_date`), a phantom CBU (no plan), or a plan with
 no `expiration_years` gets no date: the field is a `needs_input` cell only when `field_spec`
 requires it.
 
@@ -65,12 +66,14 @@ start or vesting commencement date a file or the prompt gives, else its `issue_d
 (MM/DD/YYYY), as an option grant does. A start date from the `issue_date` has the source `company_setup` (`default_used` when the set
 is built from documents) with `label` `The grant date`, and its *I assumed* line is `- Vesting
 start date <date> — the grant date. Change it if vesting starts on another date.` A row waiting
-for the board gets no start date from this rule.
+for the board (`needs_board_approval` true) gets no `vesting_start_date` from this rule, also an
+RSU row that has an `issue_date`.
 
 A SAR's base price is its `exercise_price`, and its grant date is its `issue_date`: both are
 required. The base price is the one the files or the prompt give, else the
 `issuance_defaults.latest_409a` price, which the summary names with its date. An old 409A, or
-one with a financing after it, gets the warning of [engine.md § 409A checks](engine.md#409a-checks). The company is an LLC when `issuance_init`'s `knowns_seed.is_llc` or
+one with a financing after it, gets the warning of [engine.md § 409A checks](engine.md#409a-checks).
+Else, for a base price that the files or the prompt give, say nothing about a 409A. The company is an LLC when `issuance_init`'s `knowns_seed.is_llc` or
 `draft_set_init.isLLC`, or the `cap_table:get:draft_set_companion` read's `is_llc`, is true.
 There Carta calls SARs UARs: say UARs, and use the LLC `set_label` and Issue button.
 

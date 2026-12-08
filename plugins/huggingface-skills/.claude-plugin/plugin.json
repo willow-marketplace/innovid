@@ -1,8 +1,8 @@
 {
   "name": "huggingface-skills",
-  "version": "1.0.42",
+  "version": "1.0.43",
   "description": "Core Hugging Face Hub operations through the hf CLI, including skill installation, repo management, jobs, datasets, models, Spaces, and discovery.",
-  "updatedAt": "2026-12-06T12:02:45.122Z",
+  "updatedAt": "2026-12-08T12:02:44.998Z",
   "author": {
     "name": "Hugging Face"
   },

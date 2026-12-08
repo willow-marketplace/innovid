@@ -1,6 +1,6 @@
 {
   "name": "datarobot-skills",
-  "version": "1.30.0",
+  "version": "1.34.0",
   "description": "DataRobot Skills for AI/ML workflows including model training, deployment, predictions, feature engineering, monitoring, data preparation, and Workload API management",
   "author": "DataRobot",
   "skills": [
@@ -78,6 +78,11 @@
       "name": "datarobot-gap-analysis",
       "description": "Score any agent repository (DataRobot-built or not) against a 41-factor enterprise-readiness framework across seven risk pillars and four evaluation layers, then patch or guide the fixing of every gap found",
       "path": "skills/datarobot-gap-analysis/SKILL.md"
+    },
+    {
+      "name": "datarobot-agent-harden",
+      "description": "Harden an implemented agent before production: run swarm simulation and gap analysis in one pass, apply the approved fixes from both on one branch, and return one readiness verdict with links to both reports",
+      "path": "skills/datarobot-agent-harden/SKILL.md"
     },
     {
       "name": "datarobot-connectivity-datastore-sql",

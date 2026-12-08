@@ -72,7 +72,7 @@ The incidents behind these rules are in
 ## Voice & defaults
 
 <!-- No [PATTERN carta-writing-style] block: the rules below are what this skill's
-     user-facing text actually needs (Carta's date, no raw ids, jargon explained
+     user-facing text needs (Carta's date, no raw ids, jargon explained
      on first use), and the shared pattern does not cover them. -->
 
 - **Today is Carta's date, never the session clock.** Every issue date or board approval date
@@ -308,9 +308,10 @@ come back at [Phase 0.5](#phase-05--configure-the-issuance).
 exercise-price field — it is the failure this whole phase exists to prevent, and it is not a
 fallback when the parser is unavailable.
 
-Carta's own import template has sheets for out-of-scope types, so an uploaded workbook
-routinely contains rows the import doesn't read. This phase skips them with the parser's
-`reason` and reports the count. Never reshape an RSU row into an option grant to make it fit.
+A sheet can hold rows of several types, and a draft set holds one. The parser reads one type at
+a time, skips the other rows with its `reason` and counts them by type; the import sub-skill's
+Step 2 issues each type as its own set. Never reshape an RSU row into an option grant to make it
+fit.
 
 ---
 
@@ -375,7 +376,7 @@ standalone command, except `valuations_409a`, which is `{count, current_409a, hi
   `is_409a_required` (true only for option grants, RSUs and SARs), `latest_409a` (`price`
   `{amount, currency}`, `effective_date`, `is_stale`: expired or over 12 months old,
   `has_financing_after`: a priced round, SAFE or note after it; null when there is none or the
-  user cannot see it) and `default_vesting_template`. Read each key only when it is present:
+  user cannot see it), `default_vesting_template` and `setup_urls`. Read each key only when it is present:
   an older Carta sends none. [§ 409A checks](#409a-checks) reads it.
 
 Every section is fetched server-side in parallel, so `stakeholder_names` and
@@ -387,7 +388,7 @@ command. **The command name is not always the section name:**
 
 | Failed section | Fallback command | Wire name |
 |---|---|---|
-| `valuations_409a` | `cap_table:list:valuations` with `type: "409a"` | `cap_table__list__valuations` |
+| `valuations_409a` | `cap_table:list:valuations` with `type: "409a"`, only when `international_valuations` came back | `cap_table__list__valuations` |
 | `international_valuations` | `cap_table:list:valuations` without `type` | `cap_table__list__valuations` |
 | `acceleration_templates` | `cap_table:list:acceleration_templates` | `cap_table__list__acceleration_templates` |
 | `option_plans` | `cap_table:list:equity_plans` | `cap_table__list__equity_plans` |
@@ -437,7 +438,7 @@ skipped entirely for `certificate`.
 | `piu` | `document_sets` | **Soft** — a PIU needs one only when the issuer's own properties demand it, and no MCP command exposes those. Ask no document set when the list is empty and say the one-liner below; `validate_drafts` decides ([SKILL.md hard rule 4](../SKILL.md#hard-rules)) |
 | `certificate` | — | skipped |
 
-Hard stop, before saving anything:
+Hard stop, before saving anything (no unit class: see [Missing setup](mutate-recovery.md#missing-setup-the-page-that-adds-it)):
 
 > *"Your corporation doesn't have any option-grant document templates set up yet. Create one in the Carta app, then come back."*
 > *"Your corporation doesn't have any unit classes set up yet. Create one in the Carta app, then come back."*
@@ -490,7 +491,7 @@ The keys:
 | `option_plan.none_selectable` | `hard_stop` | No plan this grant could issue from — every one expired, or none with shares available: for a live plan, offer [the pool increase](mutate-recovery.md#fix-it-in-this-chat) |
 | `grant_expiration.before_issue_date` | `hard_stop` | The plan-derived expiry lands before the issue date, so the server rejects the grant |
 | `grant_expiration.unchecked_no_issue_date` | `informational` | No `issue_date` was passed, so the server did not run the check above; carries each plan's derived expiry instead. Compare each expiry with `knowns_seed.today_iso`: an expiry before it is the `before_issue_date` hard stop |
-| `valuation.no_active_fmv` | `needs_decision` | No live valuation to price from. A company whose resolved jurisdiction is `US` with no EMI, CSOP or share-price signal gets the 409A offer in [mutate-recovery.md § Fix it in this chat](mutate-recovery.md#fix-it-in-this-chat). Every other company gets no offer: give the link to `BASE_URL/corporations/<CORP_ID>/valuations/international/`, where an admin adds the valuation |
+| `valuation.no_active_fmv` | `needs_decision` | No live valuation to price from. A [US company](#option-grant-resolve-the-fmv-and-the-jurisdiction) gets the 409A offer in [mutate-recovery.md § Fix it in this chat](mutate-recovery.md#fix-it-in-this-chat). Every other company gets no offer: give the link to `BASE_URL/corporations/<CORP_ID>/valuations/international/`, where an admin adds the valuation |
 | `valuation.multiple_active_same_class` | `needs_decision` | An HMRC report's AMV and UMV are both live — the admin picks; leave the exercise price unanswered until they do |
 | `jurisdiction.unresolved_conflict` | `needs_decision` | Competing signals and **deliberately no verdict** |
 
@@ -507,8 +508,8 @@ mutate, so a corporation with no plan this grant could issue from cannot issue a
 nothing downstream says so. The account-setup gate reads `document_sets` and passes, the admin
 answers every field, and the run dies at `save_drafts` after that.
 `option_plan.none_selectable` is the mechanism: it catches expired plans **and** plans with no
-available shares. For an expired plan, stop with its message, naming the plan and its date so
-the admin knows what to fix:
+available shares. For no plan or an expired plan (named, with its date), stop with its message and
+end it as [Missing setup](mutate-recovery.md#missing-setup-the-page-that-adds-it) says:
 
 > *"\<Company\>'s only [equity plan](<article>), \<name\>, expired on \<MM/DD/YYYY\>. Carta can't issue an
 > option grant without a live plan — adopt a new one or extend that one in the Carta app, then
@@ -516,7 +517,7 @@ the admin knows what to fix:
 
 **If `blockers` is absent** — the bootstrap extras failed, or `include_bootstrap` was omitted —
 run that one check by hand before the first save: count the `option_plans` rows whose `is_expired` is
-**false**, and stop on zero with the same message. The expiry also caps
+**false**, and stop on zero the same way. The expiry also caps
 `grant_expiration_date` ([option-grant-fields.md](option-grant-fields.md#option-grant-row)), so
 a plan that expired years ago produces an expiry before the issue date too.
 
@@ -540,7 +541,8 @@ C-corp** — not the draft-set views, not the validators — so this check exist
 ### 409A checks
 
 When `issuance_defaults.is_409a_required` is true, check the 409A once per set, before the
-first save, and say it in one line of *What I drafted*:
+first save, and say it in one line of *What I drafted*. For an option grant or a SAR, it is the
+price line, with the warning below in place of its "from the [409A](<article>) of <date>":
 
 - **Option grant or SAR**: `latest_409a.has_financing_after` true → *"A new financing came after
   your [409A](<article>) of <effective_date>. A grant priced from this 409A can cause tax penalties. Update
@@ -551,11 +553,11 @@ first save, and say it in one line of *What I drafted*:
   [§ Option grant: resolve the FMV](#option-grant-resolve-the-fmv-and-the-jurisdiction) step 4.
 - **RSU**: an RSU has no price, so only a 409A on its grant date matters, never its age. An
   expired 409A counts as no 409A: `latest_409a` is not null, and the save's check gives *"There is
-  no fair market value on file for share class …"* on the issue date. Say *"Your
+  no fair market value on file for share class …"* on the issue date. Say, word for word, *"Your
   [409A](<article>) of <effective_date> expired."* and make the 409A offer for it, not an item.
-  `latest_409a` null → *"I can't find a [409A](<article>) in Carta for <grant date>. An RSU needs
+  `latest_409a` null → word for word *"I can't find a [409A](<article>) in Carta for <grant date>. An RSU needs
   one on its grant date."*,
-  and ask whether the company has one. Only when the user says it has none, make the 409A offer
+  and ask in that line whether the company has one. Only when the user says it has none, make the 409A offer
   [mutate-recovery.md § Fix it in this chat](mutate-recovery.md#fix-it-in-this-chat) gives: a
   null can also mean the user may not see valuations.
 
@@ -567,6 +569,9 @@ With no `issuance_defaults`, or `is_409a_required` false, say none of these.
 no FMV to resolve and no `so_type` jurisdiction to gate.
 
 Both are batch-level: every row in one draft set shares them. Resolve once.
+
+A **US company** has the resolved jurisdiction `US`, `company_profile` `country`
+`USA` or none, and no EMI, CSOP or share-price signal.
 
 **The FMV is not "the 409A".** A company outside the US prices grants from an EMI, CSOP or
 share-price valuation and may have no 409A at all — reading only `valuations_409a` is what left
@@ -590,8 +595,7 @@ Read `international_valuations.active` — already filtered to live valuations s
    **AMV** (actual market value, discounted for restrictions) and a **UMV** (unrestricted market
    value); nothing in the payload says which a grant is priced from, and the difference changes
    the holder's tax position. Put both to the admin as one item and use their answer.
-4. **`active` is empty but `history` isn't** → the valuation expired. A company whose resolved
-   jurisdiction is `US` with no EMI, CSOP or share-price signal: say *"Your [409A](<article>)
+4. **`active` is empty but `history` isn't** → the valuation expired. A US company: say *"Your [409A](<article>)
    expired on <expiration_date>."*, ask no price (a grant needs a 409A on its grant date), and make the
    409A offer in [mutate-recovery.md § Fix it in this chat](mutate-recovery.md#fix-it-in-this-chat).
    Any other company: say when cover ended, and ask for the price.
@@ -671,7 +675,8 @@ against the `issuance_init` payload's `stakeholders` section, which carries `ful
 **Precedence for the two fields the files or prompt can also supply:** a non-empty
 `relationship` stamps `issue_date_relationship`, and `stakeholder_kind` (defaulting to
 `INDIVIDUAL`, or `ORGANIZATION` for an entity as
-[companion-surface.md § 5](companion-surface.md#5-build-the-draft-set) step 1 says) stamps itself — but **only when the lookup found no match**. For an existing
+[companion-surface.md § 5](companion-surface.md#5-build-the-draft-set) step 1 says and for a new
+holder of a preferred class as [certificate-fields.md](certificate-fields.md) says) stamps itself — but **only when the lookup found no match**. For an existing
 stakeholder the cap-table record always wins.
 
 Dropping any of `email`, `issue_date_relationship`, `stakeholder_kind`, or `stakeholder_id`

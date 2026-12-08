@@ -15,16 +15,16 @@ Hendrix is Spotify's internal model gateway — no Anthropic credits needed.
 You must be on the Spotify network (VPN) to reach it.
 
 ```bash
-npm ci
+pnpm install
 
 export HENDRIX_API_KEY=<your-hendrix-key>
 export BRAINTRUST_API_KEY=<braintrust-api-key>   # braintrust.spotifyinternal.com → Settings → API Keys
 
-# All four skills, results uploaded to Braintrust
-npm run eval:hendrix
+# Migration + onboarding single-turn evals, results uploaded to Braintrust
+pnpm run eval:hendrix
 
 # Local-only (no Braintrust upload) — for quick iteration
-npm run eval:hendrix:local
+pnpm run eval:hendrix:local
 ```
 
 The scripts point the Anthropic SDK at Hendrix via `ANTHROPIC_BASE_URL`
@@ -38,10 +38,10 @@ export ANTHROPIC_API_KEY=<anthropic-api-key>     # needs credit balance
 export BRAINTRUST_API_KEY=<braintrust-api-key>
 export BRAINTRUST_API_URL=https://braintrust.spotifyinternal.com
 
-npm run eval                 # all four skills
-npm run eval:optimizely      # one skill
-npm run eval:optimizely:local            # Optimizely single-turn, Hendrix, no upload
-npm run eval:multi-turn:optimizely:local # Optimizely multi-turn, Hendrix, no upload
+pnpm run eval                 # migration + onboarding single-turn evals
+pnpm run eval:optimizely      # one skill
+pnpm run eval:optimizely:local            # Optimizely single-turn, Hendrix, no upload
+pnpm run eval:multi-turn:optimizely:local # Optimizely multi-turn, Hendrix, no upload
 ```
 
 `EVAL_MODEL` overrides the model for both the task and the LLM judge
@@ -66,9 +66,23 @@ deterministic scorers parse those. The footer defines only what the labels
 mean — deciding which label applies must come from the skill's own
 Migration Scope Policy, so the eval genuinely tests the skill.
 
+Every package script calls `evals/run.sh <anthropic|hendrix|local> <suite>...`;
+run it directly for any other combination (e.g.
+`evals/run.sh local multi-turn/migrate-eppo instrument-events`).
+
+## Layout
+
+- `lib/single-turn.ts` / `multi-turn/define.ts` — the two eval shapes; each
+  `*.eval.ts` file only names its skill, cases, prompt and scorers.
+- `lib/scorers/` — single-turn scorers, all taking `{ output, expected, metadata }`.
+- `multi-turn/driver.ts` — the conversation loop plus everything scripted
+  per scenario (`ask_answers`, `bash_responses`, `tool_responses`);
+  `multi-turn/harnesses/` hold each skill family's mocked tools and defaults.
+
 ## Test cases
 
-One YAML per case under `cases/<skill>/`:
+One YAML per case under `cases/<dir>/` (every single-turn eval, including
+`instrument-events` and `explore-metric`):
 
 ```yaml
 name: na-promo-set-membership
@@ -132,7 +146,7 @@ expected:
 
 ### Multi-turn (`multi-turn/onboard-confidence.eval.ts`, cases in `cases/multi-turn/onboard/`)
 
-Scripted conversations against a mock harness (`multi-turn/onboard-tools.ts`):
+Scripted conversations against a mock harness (`multi-turn/harnesses/onboard.ts`):
 
 - **Bash** is regex-routed to canned outputs (auth script → mock JWT,
   availability checks, account creation, telemetry endpoints, gcloud/bq).
@@ -155,18 +169,17 @@ assertions, including the new `tool_call_arg_not_contains`) plus a
 conversation-level `NoInternalLeak` LLM judge over all user-visible text.
 
 ```bash
-npm run eval:onboard:local              # single-turn, Hendrix, no upload
-npm run eval:multi-turn:onboard:local   # multi-turn, Hendrix, no upload
-npm run eval:onboard                    # single-turn → Braintrust (onboard-single-turn-v1)
-npm run eval:multi-turn:onboard         # multi-turn → Braintrust (onboard-multi-turn-v1)
+pnpm run eval:onboard:local              # single-turn, Hendrix, no upload
+pnpm run eval:multi-turn:onboard:local   # multi-turn, Hendrix, no upload
+pnpm run eval:onboard                    # single-turn → Braintrust (onboard-single-turn-v1)
+pnpm run eval:multi-turn:onboard         # multi-turn → Braintrust (onboard-multi-turn-v1)
 ```
 
 ## CI
 
 PR runs are **disabled** (each full run costs real tokens). The workflow
 (`.github/workflows/eval.yml`) runs on push to `main` (paths-filtered) and
-via manual dispatch, using the `ANTHROPIC_API_KEY`/`HENDRIX_API_KEY` and
-`BRAINTRUST_API_KEY` repo secrets. Note: GitHub-hosted runners cannot reach
+via manual dispatch, using the `ANTHROPIC_API_KEY` and `BRAINTRUST_API_KEY` repo secrets. Note: GitHub-hosted runners cannot reach
 Hendrix (internal-only), so CI needs a funded Anthropic key.
 
 Quality gate: every scorer on every skill must be ≥ 90%.
