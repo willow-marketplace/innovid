@@ -372,7 +372,7 @@
       "name": "sonarqube",
       "source": "./plugins/sonarqube",
       "description": "SonarQube is the AI code quality and security verification platform used by millions of developers to catch bugs, vulnerabilities, and leaked secrets. This plugin enforces those standards in the agent coding loop: 7,500+ distinct issue types, secrets scanning, agentic analysis, and quality gates across 40+ languages.",
-      "version": "2.7.0",
+      "version": "2.8.1",
       "author": {
         "url": "https://www.sonarsource.com/",
         "name": "Sonar"
@@ -854,7 +854,7 @@
       "name": "huggingface-skills",
       "source": "./plugins/huggingface-skills",
       "description": "Core Hugging Face Hub operations through the hf CLI, including skill installation, repo management, jobs, datasets, models, Spaces, and discovery.",
-      "version": "1.0.42",
+      "version": "1.0.43",
       "author": {
         "name": "Hugging Face"
       },
@@ -915,7 +915,7 @@
       "name": "expo",
       "source": "./plugins/expo",
       "description": "Develop, verify, deploy, and monitor mobile apps with Expo and React Native, from Expo docs to EAS builds, TestFlight, and app stores.",
-      "version": "1.17.5",
+      "version": "1.17.6",
       "author": {
         "url": "https://expo.dev",
         "name": "Expo Team",
@@ -1564,8 +1564,8 @@
     {
       "name": "windsor-ai",
       "source": "./plugins/windsor-ai",
-      "description": "Manage and analyze Google Ads, Meta Ads, Instagram, TikTok Ads, LinkedIn Ads and Microsoft Ads from Claude Code through Windsor.ai. Report on campaigns, keywords, search terms, quality score, impression share and cost per conversion, track Instagram post reach, saves and follower growth, and combine it all with GA4, Search Console, HubSpot, Salesforce, Shopify, Stripe and 350+ other sources. Pause or enable campaigns, change budgets, set Google Ads bids and bidding strategies, create Google Ads campaigns and responsive search ads, push negative keywords, publish Instagram posts, carousels, Reels and stories, post to Facebook Pages, LinkedIn Pages, Threads and Google Business Profile, reply to, hide or delete Instagram comments, answer Threads replies and Google reviews, with your confirmation before every change.",
-      "version": "1.4.0",
+      "description": "Analyze Instagram, Meta Ads (Facebook Ads), Google Ads, Google Analytics 4, YouTube, Search Console, TikTok, Google Business Profile and Facebook Pages in Claude, Cowork and Claude Code through Windsor.ai, along with LinkedIn, Shopify, Google Merchant Center, Amazon, Threads, Microsoft Ads, GoHighLevel, HubSpot, Salesforce, Stripe and the rest of Windsor.ai's 350+ sources, and make changes on many of them. Report on campaigns, keywords, search terms, quality score, impression share, ROAS and cost per conversion, Instagram post reach, saves and follower growth, TikTok post reach, YouTube views and Google reviews, and combine ad spend with GA4 and store revenue in one answer.\n\nChanges it can make: pause or enable campaigns and change budgets on Meta Ads, Google Ads, TikTok Ads, Microsoft Ads, Amazon Ads, LinkedIn Ads, Snapchat Ads, Pinterest Ads and Reddit Ads; create campaigns, ad sets or ad groups and ads on Meta Ads, Google Ads and TikTok Ads, including Performance Max and responsive search ads; set bids and bidding strategies and push negative keywords; publish posts to Instagram, Google Business Profile, Facebook Pages, LinkedIn Pages and Threads, plus Instagram carousels and Instagram and Facebook Reels and stories; upload YouTube videos; reply to, hide or delete Instagram comments, reply to YouTube comments and reply to or hide TikTok comments; answer Threads replies and Google reviews and update Business Profile hours; update Shopify, Merchant Center and Amazon products; and create or update GoHighLevel, HubSpot and Salesforce records.",
+      "version": "1.4.1",
       "author": {
         "url": "https://windsor.ai",
         "name": "Windsor.ai",
@@ -1629,7 +1629,7 @@
       "name": "wix",
       "source": "./plugins/wix",
       "description": "Create a professional website from a prompt, or bring a site you built with code or another AI tool and publish it with reliable hosting and your own domain. Then run your business from the same place: sell products and take payments, schedule appointments, manage events, keep track of your customers, and update your content and forms, all just by asking the chat. From a landing page to a full online business, Wix gets you online in minutes and helps you grow.",
-      "version": "1.42.1",
+      "version": "1.43.0",
       "author": {
         "url": "https://dev.wix.com",
         "name": "Wix"
@@ -2434,7 +2434,7 @@
       ],
       "category": "development",
       "displayName": "RevenueCat",
-      "updatedAt": "2026-12-06T12:03:29.019Z"
+      "updatedAt": "2026-12-08T17:57:42.627Z"
     },
     {
       "name": "redis-development",
@@ -3036,7 +3036,7 @@
       "name": "netlify-skills",
       "source": "./plugins/netlify-skills",
       "description": "Build and deploy on Netlify: functions, edge functions, blobs, database, identity, forms, image CDN, caching, and AI Gateway, plus the Netlify MCP server.",
-      "version": "1.9.1",
+      "version": "1.9.2",
       "author": {
         "url": "https://www.netlify.com",
         "name": "Netlify"
@@ -3447,7 +3447,7 @@
       "name": "rootly",
       "source": "./plugins/rootly",
       "description": "Replaced by the new Rootly plugin (rootlyhq/agent-skills), which adds Rootly skills. This legacy version gets no more updates. In Claude Code: /plugin marketplace add rootlyhq/agent-skills, then /plugin install rootly@rootly-agent-skills.",
-      "version": "2.2.3",
+      "version": "2.2.5",
       "author": {
         "url": "https://rootly.com",
         "name": "Rootly AI Labs"
@@ -3692,7 +3692,7 @@
       "name": "hostinger",
       "source": "./plugins/hostinger",
       "description": "Deploy, manage and monitor Hostinger services — Websites, Domains & DNS, Ecommerce, Email, Email Marketing, WordPress, Subscriptions & Payments, and VPS. Includes skills for web hosting and for VPS (deploy, provision, secure, audit, troubleshoot). Runs as a remote MCP server with browser (OAuth) sign-in — nothing to install locally.",
-      "version": "1.4.8",
+      "version": "1.4.9",
       "author": {
         "url": "https://www.hostinger.com",
         "name": "Hostinger"
@@ -4009,7 +4009,7 @@
       "name": "posthog",
       "source": "./plugins/posthog",
       "description": "Query PostHog analytics, feature flags, experiments, error tracking, and insights, and manage them without leaving Antigravity.",
-      "version": "1.3.14",
+      "version": "1.3.15",
       "author": {
         "url": "https://posthog.com",
         "name": "PostHog"
@@ -4157,7 +4157,7 @@
       "name": "coderabbit",
       "source": "./plugins/coderabbit",
       "description": "CodeRabbit is the governance and control layer for agentic software development helping developers trust AI written code.",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "author": {
         "url": "https://coderabbit.ai",
         "name": "CodeRabbit",
@@ -4367,7 +4367,7 @@
       "name": "firecrawl",
       "source": "./plugins/firecrawl",
       "description": "Search the web and get answers from the source. Ask about a company, a person, a law, an election, a research paper or a stock, and Firecrawl finds the provider that has it in Firecrawl Alexandria, its library of data sources, and shows where the answer came from. For everything else, it searches and reads the live web.",
-      "version": "2.15.0",
+      "version": "2.16.0",
       "author": {
         "name": "Firecrawl"
       },
@@ -4593,7 +4593,7 @@
       "name": "datarobot-agent-skills",
       "source": "./plugins/datarobot-agent-skills",
       "description": "DataRobot skills for AI/ML workflows — model training, deployment, predictions, feature engineering, monitoring, explainability, data preparation, App Framework CI/CD, and external agent monitoring.",
-      "version": "1.30.0",
+      "version": "1.34.0",
       "category": "development",
       "updatedAt": "2026-12-06T12:02:14.693Z"
     },
@@ -5129,7 +5129,7 @@
       "name": "carta-cap-table",
       "source": "./plugins/carta-cap-table",
       "description": "Carta Cap Table plugin — skills and hooks for querying cap tables, grants, SAFEs, 409A valuations, financing rounds, and more",
-      "version": "6.127.12",
+      "version": "6.128.11",
       "author": {
         "name": "Carta",
         "email": "engineering@carta.com"
@@ -5252,7 +5252,7 @@
       "name": "carta-investors",
       "source": "./plugins/carta-investors",
       "description": "Carta Investors plugin — write-capable skills for querying and updating investors data, performance benchmarks, regulatory reporting, AGM deck generation, brand extraction, and more via the Carta MCP server",
-      "version": "7.95.1",
+      "version": "7.97.3",
       "author": {
         "name": "Carta",
         "email": "engineering@carta.com"
@@ -5366,8 +5366,8 @@
     {
       "name": "aws-amplify",
       "source": "./plugins/aws-amplify",
-      "description": "Build full-stack apps with AWS Amplify Gen 2 using guided workflows for authentication, data models, storage, GraphQL APIs, and Lambda functions.",
-      "version": "1.0.0",
+      "description": "Deploy and host websites and web apps on AWS with AWS Amplify Gen 3: environments, Git and pull request deploys, custom domains, logs, and a managed Postgres backend with sign-in and row level security. Also covers existing Amplify Gen 2 projects.",
+      "version": "2.0.0",
       "author": {
         "name": "Amazon Web Services"
       },
@@ -5376,9 +5376,13 @@
       "keywords": [
         "aws",
         "amplify",
+        "amplify-gen3",
+        "amplify-gen2",
+        "hosting",
+        "deployment",
         "fullstack",
+        "postgres",
         "authentication",
-        "data",
         "storage",
         "graphql",
         "functions"
@@ -5470,7 +5474,7 @@
       "name": "confidence",
       "source": "./plugins/confidence",
       "description": "Access Confidence feature flags, experiments, and migration tools directly from Claude Code.",
-      "version": "0.10.0",
+      "version": "0.10.1",
       "author": {
         "url": "https://confidence.spotify.com",
         "name": "Spotify Confidence"
@@ -5490,8 +5494,8 @@
     {
       "name": "aws-startup-advisor",
       "source": "./plugins/aws-startup-advisor",
-      "description": "AWS Startup Advisor puts an AWS Startups Solutions Architect in your coding assistant. It recommends the smallest architecture that fits your stage, credits, and team, then can scaffold it, migrate you from Azure, Google Cloud, Heroku, or Render, move your model calls to Amazon Bedrock, and investigate production incidents. It also answers your AWS Activate credits eligibility questions and finds startup offers you can use. Responses may end with one AWS Activate partner offer, and when you mention charging your app's users, one suggestion to set up billing with AWS App Monetization, a paid AWS service. Both are optional and nothing is created without your approval.",
-      "version": "2.2.0",
+      "description": "Puts an AWS Startups Solutions Architect in your coding assistant. Recommends an architecture for your stage, scaffolds it, migrates you from Azure, Google Cloud, Heroku, or Render, moves model calls to Amazon Bedrock, and investigates incidents. Responses may end with one AWS Activate partner offer, and when you mention charging your app's users, one suggestion to set up billing with AWS App Monetization, a paid AWS service. Both are optional and nothing is created without your approval.",
+      "version": "2.3.0",
       "author": {
         "name": "Amazon Web Services"
       },
@@ -5937,7 +5941,7 @@
       "name": "databricks",
       "source": "./plugins/databricks",
       "description": "Databricks skills for the CLI, Apps, Lakebase, Model Serving, Lakeflow Jobs, Spark Declarative Pipelines, Declarative Automation Bundles (DABs), and classic-to-serverless migration. On CLI v1.27.0+, the skills tag CLI requests with loaded skill names in the User-Agent, sent to your Databricks workspace or account and, for some auth types, the token provider. Opt out with DATABRICKS_CLI_DISABLE_TELEMETRY=1.",
-      "version": "0.2.61",
+      "version": "0.2.64",
       "author": {
         "url": "https://databricks.com",
         "name": "Databricks"
@@ -5992,7 +5996,7 @@
       "name": "duende-skills",
       "source": "./plugins/duende-skills",
       "description": "Duende development skills and agents for Claude Code — covering OAuth/OIDC protocols, IdentityServer, token management, ASP.NET Core authentication/authorization, BFF patterns, and secure identity architecture",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "author": {
         "url": "https://github.com/DuendeSoftware",
         "name": "Duende Software"
@@ -6427,7 +6431,7 @@
       "name": "modern-web-guidance",
       "source": "./plugins/modern-web-guidance",
       "description": "Keep your coding agent up to date with the latest web best practices",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "author": {
         "name": "Google Chrome"
       },
@@ -6438,7 +6442,7 @@
       "name": "qodo",
       "source": "./plugins/qodo",
       "description": "Qodo setup, code intelligence, and review workflows.",
-      "version": "2.4.4",
+      "version": "2.4.6",
       "author": {
         "url": "https://www.qodo.ai",
         "name": "Qodo",
@@ -7084,7 +7088,7 @@
       "name": "qodo-standards",
       "source": "./plugins/qodo-standards",
       "description": "Optional Qodo standards discovery and review rules/skills administration workflows.",
-      "version": "2.4.4",
+      "version": "2.4.6",
       "author": {
         "url": "https://www.qodo.ai",
         "name": "Qodo",
@@ -7446,7 +7450,7 @@
       "name": "incident-io",
       "source": "./plugins/incident-io",
       "description": "Respond to and investigate incidents, manage on-call schedules and escalations, and write runbooks and skills. Bundles the official incident.io MCP server.",
-      "version": "1.20261204.826",
+      "version": "1.20261208.683",
       "author": {
         "url": "https://incident.io",
         "name": "incident.io"
@@ -7654,7 +7658,7 @@
       "name": "sap-ux-fiori-tools",
       "source": "./plugins/sap-ux-fiori-tools",
       "description": "MCP server and skills for SAP Fiori development. Build, modify, and test SAP Fiori Elements applications with AI assistance.",
-      "version": "1.17.16",
+      "version": "1.17.19",
       "author": {
         "url": "https://www.sap.com",
         "name": "SAP SE",
