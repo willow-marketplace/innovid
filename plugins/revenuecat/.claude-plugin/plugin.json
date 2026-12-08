@@ -2,7 +2,7 @@
   "name": "revenuecat",
   "version": "2.6.1",
   "description": "Set up RevenueCat, integrate it, and access data.",
-  "updatedAt": "2026-12-06T12:03:29.443Z",
+  "updatedAt": "2026-12-08T17:57:43.600Z",
   "author": {
     "url": "https://www.revenuecat.com",
     "name": "RevenueCat",
@@ -18,5 +18,6 @@
     "iap",
     "mcp"
   ],
-  "displayName": "RevenueCat"
+  "displayName": "RevenueCat",
+  "skills": "./skills/"
 }
