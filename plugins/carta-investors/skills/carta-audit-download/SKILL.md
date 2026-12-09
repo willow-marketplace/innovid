@@ -4,7 +4,7 @@ description: Pull a fund's audit documents — every audit area, or just the are
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.97.3</carta-plugin>
+<carta-plugin>carta-investors:7.98.12</carta-plugin>
 
 # Download audit documents
 

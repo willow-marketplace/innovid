@@ -161,7 +161,7 @@
       },
       "category": "productivity",
       "displayName": "Atlassian MCP",
-      "updatedAt": "2026-12-08T12:01:14.986Z"
+      "updatedAt": "2026-12-09T00:05:25.185Z"
     },
     {
       "name": "teamcity-cli",
@@ -203,7 +203,7 @@
         }
       },
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:19.194Z"
+      "updatedAt": "2026-12-09T00:06:56.755Z"
     },
     {
       "name": "php-lsp",
@@ -226,7 +226,7 @@
         }
       },
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:18.976Z"
+      "updatedAt": "2026-12-09T00:06:20.674Z"
     },
     {
       "name": "clangd-lsp",
@@ -281,7 +281,7 @@
         }
       },
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:44.057Z"
+      "updatedAt": "2026-12-09T00:06:33.553Z"
     },
     {
       "name": "lua-lsp",
@@ -455,7 +455,7 @@
       ],
       "category": "Developer Tools",
       "displayName": "Postman",
-      "updatedAt": "2026-12-08T12:03:53.459Z"
+      "updatedAt": "2026-12-09T00:06:43.389Z"
     },
     {
       "name": "notion",
@@ -469,7 +469,7 @@
       "homepage": "https://github.com/makenotion/claude-code-notion-plugin",
       "repository": "https://github.com/makenotion/claude-code-notion-plugin",
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:03:05.413Z"
+      "updatedAt": "2026-12-09T00:05:07.014Z"
     },
     {
       "name": "mongodb",
@@ -561,7 +561,7 @@
       },
       "homepage": "https://github.com/anthropics/claude-plugins-public/tree/main/plugins/ralph-loop",
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:12.508Z"
+      "updatedAt": "2026-12-09T00:06:49.973Z"
     },
     {
       "name": "playwright",
@@ -597,7 +597,7 @@
         "email": "support@anthropic.com"
       },
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:03:08.477Z"
+      "updatedAt": "2026-12-09T00:04:42.196Z"
     },
     {
       "name": "claude-md-management",
@@ -633,7 +633,7 @@
         "email": "support@anthropic.com"
       },
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:50.100Z"
+      "updatedAt": "2026-12-09T00:06:22.082Z"
     },
     {
       "name": "skill-creator",
@@ -646,7 +646,7 @@
       },
       "homepage": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/skill-creator",
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:59.600Z"
+      "updatedAt": "2026-12-09T00:05:24.928Z"
     },
     {
       "name": "monday-crm",
@@ -680,7 +680,7 @@
       ],
       "category": "productivity",
       "displayName": "monday CRM",
-      "updatedAt": "2026-12-08T12:02:56.500Z"
+      "updatedAt": "2026-12-09T00:07:52.985Z"
     },
     {
       "name": "sentry-cli",
@@ -767,7 +767,7 @@
         "office"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:51.837Z"
+      "updatedAt": "2026-12-09T00:07:46.590Z"
     },
     {
       "name": "jfrog",
@@ -796,7 +796,7 @@
       ],
       "category": "security",
       "displayName": "JFrog",
-      "updatedAt": "2026-12-08T12:02:48.409Z"
+      "updatedAt": "2026-12-09T00:07:00.807Z"
     },
     {
       "name": "miro",
@@ -870,7 +870,7 @@
         "llm"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:44.998Z"
+      "updatedAt": "2026-12-09T00:06:52.915Z"
     },
     {
       "name": "hyperframes",
@@ -915,7 +915,7 @@
       "name": "expo",
       "source": "./plugins/expo",
       "description": "Develop, verify, deploy, and monitor mobile apps with Expo and React Native, from Expo docs to EAS builds, TestFlight, and app stores.",
-      "version": "1.17.6",
+      "version": "1.17.8",
       "author": {
         "url": "https://expo.dev",
         "name": "Expo Team",
@@ -944,7 +944,7 @@
       ],
       "category": "development",
       "displayName": "Expo",
-      "updatedAt": "2026-12-08T12:02:10.189Z"
+      "updatedAt": "2026-12-09T00:06:40.588Z"
     },
     {
       "name": "cloudinary",
@@ -989,7 +989,7 @@
       ],
       "category": "Design",
       "displayName": "Figma",
-      "updatedAt": "2026-12-08T12:02:14.384Z"
+      "updatedAt": "2026-12-09T00:06:44.453Z"
     },
     {
       "name": "cloudflare",
@@ -1017,7 +1017,7 @@
       ],
       "category": "deployment",
       "displayName": "Cloudflare",
-      "updatedAt": "2026-12-08T12:01:54.664Z"
+      "updatedAt": "2026-12-09T00:06:23.566Z"
     },
     {
       "name": "clickhouse",
@@ -1038,13 +1038,13 @@
         "analytics"
       ],
       "category": "database",
-      "updatedAt": "2026-12-08T12:03:15.343Z"
+      "updatedAt": "2026-12-09T00:07:07.328Z"
     },
     {
       "name": "adobe-for-creativity",
       "source": "./plugins/adobe-for-creativity",
       "description": "Brings together Adobe Creative Cloud tools for images, vectors, design, and video. Edit multiple assets at once, adapt for different platforms, and complete multi-step creative workflows for polished results.",
-      "version": "3.4.0",
+      "version": "3.5.0",
       "author": {
         "name": "Adobe"
       },
@@ -1056,7 +1056,7 @@
         "design"
       ],
       "category": "design",
-      "updatedAt": "2026-12-08T12:00:05.858Z"
+      "updatedAt": "2026-12-09T00:03:39.144Z"
     },
     {
       "name": "chrome-devtools-mcp",
@@ -1127,7 +1127,7 @@
         "collaboration"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:01:31.031Z"
+      "updatedAt": "2026-12-09T00:05:54.988Z"
     },
     {
       "name": "auth0",
@@ -1270,7 +1270,7 @@
       },
       "homepage": "https://developer.atlassian.com/platform/forge/",
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:17.372Z"
+      "updatedAt": "2026-12-09T00:06:45.225Z"
     },
     {
       "name": "grafana-cloud-mcp",
@@ -1294,7 +1294,7 @@
       ],
       "category": "monitoring",
       "displayName": "Grafana Cloud",
-      "updatedAt": "2026-12-08T12:02:29.140Z"
+      "updatedAt": "2026-12-09T00:06:49.461Z"
     },
     {
       "name": "ui5",
@@ -1364,7 +1364,7 @@
       ],
       "category": "deployment",
       "displayName": "Vercel",
-      "updatedAt": "2026-12-08T12:03:58.513Z"
+      "updatedAt": "2026-12-09T00:05:25.089Z"
     },
     {
       "name": "valtown",
@@ -1559,7 +1559,7 @@
         "mcp"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:03:57.086Z"
+      "updatedAt": "2026-12-09T00:05:25.541Z"
     },
     {
       "name": "windsor-ai",
@@ -1623,7 +1623,7 @@
       ],
       "category": "productivity",
       "displayName": "Windsor.ai Ads and Marketing Data",
-      "updatedAt": "2026-12-08T12:03:57.102Z"
+      "updatedAt": "2026-12-09T00:06:43.389Z"
     },
     {
       "name": "wix",
@@ -1841,7 +1841,7 @@
         "reporting"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:03:58.537Z"
+      "updatedAt": "2026-12-09T00:06:52.486Z"
     },
     {
       "name": "tavily",
@@ -2015,7 +2015,7 @@
       "tags": [
         "community-managed"
       ],
-      "updatedAt": "2026-12-08T12:01:19.338Z"
+      "updatedAt": "2026-12-09T00:05:33.877Z"
     },
     {
       "name": "swift-lsp",
@@ -2035,7 +2035,7 @@
         }
       },
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:11.553Z"
+      "updatedAt": "2026-12-09T00:06:53.081Z"
     },
     {
       "name": "zyte-web-data",
@@ -2048,7 +2048,7 @@
       "homepage": "https://github.com/zytedata/claude-skills",
       "repository": "https://github.com/zytedata/claude-skills",
       "category": "automation",
-      "updatedAt": "2026-12-08T12:03:57.921Z"
+      "updatedAt": "2026-12-09T00:05:56.224Z"
     },
     {
       "name": "telegram",
@@ -2062,7 +2062,7 @@
         "mcp"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:03:58.537Z"
+      "updatedAt": "2026-12-09T00:06:52.486Z"
     },
     {
       "name": "vanta-mcp-plugin",
@@ -2136,7 +2136,7 @@
         "data-ingestion"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:45.148Z"
+      "updatedAt": "2026-12-09T00:06:53.723Z"
     },
     {
       "name": "langfuse-observability",
@@ -2149,7 +2149,7 @@
       "homepage": "https://langfuse.com/integrations/other/claude-code",
       "repository": "https://github.com/langfuse/Claude-Observability-Plugin",
       "category": "monitoring",
-      "updatedAt": "2026-12-08T12:02:46.654Z"
+      "updatedAt": "2026-12-09T00:06:59.706Z"
     },
     {
       "name": "grafana-assistant",
@@ -2212,7 +2212,7 @@
         "mcp"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:02:52.884Z"
+      "updatedAt": "2026-12-09T00:07:22.601Z"
     },
     {
       "name": "learn-with-coursera",
@@ -2334,7 +2334,7 @@
         "workflow"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:51.384Z"
+      "updatedAt": "2026-12-09T00:07:40.006Z"
     },
     {
       "name": "playground",
@@ -2410,7 +2410,7 @@
       },
       "homepage": "https://github.com/anthropics/claude-plugins-public/tree/main/plugins/pr-review-toolkit",
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:03:08.477Z"
+      "updatedAt": "2026-12-09T00:05:02.434Z"
     },
     {
       "name": "rc",
@@ -2475,7 +2475,7 @@
         "persistence",
         "session"
       ],
-      "updatedAt": "2026-12-08T12:03:19.361Z"
+      "updatedAt": "2026-12-09T00:05:09.293Z"
     },
     {
       "name": "semgrep",
@@ -2523,7 +2523,7 @@
         "scanning",
         "vulnerability"
       ],
-      "updatedAt": "2026-12-08T12:03:15.343Z"
+      "updatedAt": "2026-12-09T00:07:07.328Z"
     },
     {
       "name": "pixeltable",
@@ -2586,7 +2586,7 @@
         "crm"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:02:43.316Z"
+      "updatedAt": "2026-12-09T00:06:52.231Z"
     },
     {
       "name": "greptile",
@@ -2618,7 +2618,7 @@
       },
       "homepage": "https://github.com/anthropics/claude-plugins-public/tree/main/plugins/hookify",
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:03:12.508Z"
+      "updatedAt": "2026-12-09T00:06:50.020Z"
     },
     {
       "name": "jdtls-lsp",
@@ -2665,7 +2665,7 @@
       "homepage": "https://cloud.google.com/dataplex",
       "repository": "https://github.com/GoogleCloudPlatform/knowledge-catalog-plugin",
       "category": "database",
-      "updatedAt": "2026-12-08T12:02:46.152Z"
+      "updatedAt": "2026-12-09T00:06:58.345Z"
     },
     {
       "name": "legalzoom",
@@ -2692,7 +2692,7 @@
       },
       "homepage": "https://github.com/anthropics/claude-plugins-public/tree/main/plugins/learning-output-style",
       "category": "learning",
-      "updatedAt": "2026-12-08T12:02:45.885Z"
+      "updatedAt": "2026-12-09T00:06:59.092Z"
     },
     {
       "name": "linear",
@@ -2758,7 +2758,7 @@
       "homepage": "https://cloud.google.com/looker",
       "repository": "https://github.com/GoogleCloudPlatform/looker-plugin",
       "category": "database",
-      "updatedAt": "2026-12-08T12:02:49.161Z"
+      "updatedAt": "2026-12-09T00:07:18.903Z"
     },
     {
       "name": "mcp-apps",
@@ -2778,7 +2778,7 @@
         "interactive"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:50.622Z"
+      "updatedAt": "2026-12-09T00:07:36.899Z"
     },
     {
       "name": "lovable",
@@ -2804,7 +2804,7 @@
       ],
       "category": "development",
       "displayName": "Lovable",
-      "updatedAt": "2026-12-08T12:02:50.300Z"
+      "updatedAt": "2026-12-09T00:07:19.963Z"
     },
     {
       "name": "lumen",
@@ -2826,7 +2826,7 @@
         "rag"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:03.328Z"
+      "updatedAt": "2026-12-09T00:07:27.894Z"
     },
     {
       "name": "mintlify",
@@ -2835,7 +2835,7 @@
       "version": "1.0.0",
       "homepage": "https://www.mintlify.com/",
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:52.280Z"
+      "updatedAt": "2026-12-09T00:07:47.210Z"
     },
     {
       "name": "neon",
@@ -2857,7 +2857,7 @@
         "mcp"
       ],
       "category": "database",
-      "updatedAt": "2026-12-08T12:01:02.461Z"
+      "updatedAt": "2026-12-09T00:05:55.057Z"
     },
     {
       "name": "netsuite-suitecloud",
@@ -2912,7 +2912,7 @@
       ],
       "category": "development",
       "displayName": "Mercado Pago",
-      "updatedAt": "2026-12-08T12:02:51.210Z"
+      "updatedAt": "2026-12-09T00:07:39.531Z"
     },
     {
       "name": "migration-to-aws",
@@ -2987,7 +2987,7 @@
         "arm-template"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:05.454Z"
+      "updatedAt": "2026-12-09T00:07:56.799Z"
     },
     {
       "name": "oracledb",
@@ -3030,7 +3030,7 @@
         "hybrid search"
       ],
       "category": "database",
-      "updatedAt": "2026-12-08T12:03:07.800Z"
+      "updatedAt": "2026-12-09T00:06:18.715Z"
     },
     {
       "name": "netlify-skills",
@@ -3087,7 +3087,7 @@
         "company-research",
         "business-intelligence"
       ],
-      "updatedAt": "2026-12-08T12:03:56.074Z"
+      "updatedAt": "2026-12-09T00:05:07.014Z"
     },
     {
       "name": "plugin-dev",
@@ -3382,7 +3382,7 @@
         }
       },
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:30.009Z"
+      "updatedAt": "2026-12-09T00:06:25.330Z"
     },
     {
       "name": "qt-development-skills",
@@ -3464,7 +3464,7 @@
         "rootly"
       ],
       "category": "monitoring",
-      "updatedAt": "2026-12-08T12:03:15.426Z"
+      "updatedAt": "2026-12-09T00:07:07.328Z"
     },
     {
       "name": "oracle-ai-data-platform-workbench-databricks-migrator",
@@ -3542,7 +3542,7 @@
         }
       },
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:44.998Z"
+      "updatedAt": "2026-12-09T00:06:33.819Z"
     },
     {
       "name": "prisma",
@@ -3645,7 +3645,7 @@
         "mcp"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:17.965Z"
+      "updatedAt": "2026-12-09T00:08:42.284Z"
     },
     {
       "name": "circleback",
@@ -3686,7 +3686,7 @@
         "42crunch"
       ],
       "category": "security",
-      "updatedAt": "2026-12-08T12:01:08.013Z"
+      "updatedAt": "2026-12-09T00:05:14.533Z"
     },
     {
       "name": "hostinger",
@@ -3701,7 +3701,7 @@
       "repository": "https://github.com/hostinger/claude-plugin",
       "category": "deployment",
       "displayName": "Hostinger",
-      "updatedAt": "2026-12-08T12:02:43.919Z"
+      "updatedAt": "2026-12-09T00:06:52.361Z"
     },
     {
       "name": "dropbox",
@@ -3762,7 +3762,7 @@
       ],
       "category": "monitoring",
       "displayName": "Grafana (self-hosted)",
-      "updatedAt": "2026-12-08T12:02:29.198Z"
+      "updatedAt": "2026-12-09T00:06:49.537Z"
     },
     {
       "name": "imessage",
@@ -3776,7 +3776,7 @@
         "mcp"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:03:58.537Z"
+      "updatedAt": "2026-12-09T00:06:52.496Z"
     },
     {
       "name": "intercom",
@@ -3801,7 +3801,7 @@
       ],
       "category": "productivity",
       "displayName": "Intercom",
-      "updatedAt": "2026-12-08T12:02:46.385Z"
+      "updatedAt": "2026-12-09T00:06:54.637Z"
     },
     {
       "name": "quarkus-agent",
@@ -3835,7 +3835,7 @@
       },
       "homepage": "https://github.com/pydantic/skills/tree/main/plugins/logfire",
       "category": "monitoring",
-      "updatedAt": "2026-12-08T12:02:53.182Z"
+      "updatedAt": "2026-12-09T00:07:09.846Z"
     },
     {
       "name": "logrocket",
@@ -3877,7 +3877,7 @@
         "gis"
       ],
       "category": "location",
-      "updatedAt": "2026-12-08T12:02:55.471Z"
+      "updatedAt": "2026-12-09T00:07:33.233Z"
     },
     {
       "name": "rill",
@@ -3925,7 +3925,7 @@
       },
       "homepage": "https://github.com/PagerDuty/claude-code-plugins",
       "category": "monitoring",
-      "updatedAt": "2026-12-08T12:03:05.677Z"
+      "updatedAt": "2026-12-09T00:03:56.085Z"
     },
     {
       "name": "sap-hana-cli",
@@ -4053,7 +4053,7 @@
       ],
       "category": "productivity",
       "displayName": "Apollo.io",
-      "updatedAt": "2026-12-08T12:02:49.429Z"
+      "updatedAt": "2026-12-09T00:06:51.199Z"
     },
     {
       "name": "datadog",
@@ -4072,7 +4072,7 @@
         "productivity"
       ],
       "category": "monitoring",
-      "updatedAt": "2026-12-08T12:02:02.059Z"
+      "updatedAt": "2026-12-09T00:06:30.529Z"
     },
     {
       "name": "dataproc",
@@ -4086,7 +4086,7 @@
       "homepage": "https://cloud.google.com/products/managed-service-for-apache-spark",
       "repository": "https://github.com/GoogleCloudPlatform/dataproc-plugin",
       "category": "database",
-      "updatedAt": "2026-12-08T12:02:02.959Z"
+      "updatedAt": "2026-12-09T00:06:32.707Z"
     },
     {
       "name": "railway",
@@ -4174,7 +4174,7 @@
       ],
       "category": "productivity",
       "displayName": "CodeRabbit",
-      "updatedAt": "2026-12-08T12:03:53.459Z"
+      "updatedAt": "2026-12-09T00:06:43.389Z"
     },
     {
       "name": "fullstory",
@@ -4196,7 +4196,7 @@
       ],
       "category": "monitoring",
       "displayName": "Fullstory",
-      "updatedAt": "2026-12-08T12:02:17.190Z"
+      "updatedAt": "2026-12-09T00:06:46.367Z"
     },
     {
       "name": "canva",
@@ -4221,7 +4221,7 @@
         "marketing"
       ],
       "category": "design",
-      "updatedAt": "2026-12-08T12:01:34.955Z"
+      "updatedAt": "2026-12-09T00:06:07.940Z"
     },
     {
       "name": "firestore-native",
@@ -4235,7 +4235,7 @@
       "homepage": "https://cloud.google.com/firestore",
       "repository": "https://github.com/GoogleCloudPlatform/firestore-native-plugin",
       "category": "database",
-      "updatedAt": "2026-12-08T12:02:14.674Z"
+      "updatedAt": "2026-12-09T00:06:43.364Z"
     },
     {
       "name": "duckdb-skills",
@@ -4268,7 +4268,7 @@
         "attach-db"
       ],
       "category": "database",
-      "updatedAt": "2026-12-08T12:03:07.726Z"
+      "updatedAt": "2026-12-09T00:06:37.188Z"
     },
     {
       "name": "cds-mcp",
@@ -4287,7 +4287,7 @@
         "mcp"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:39.635Z"
+      "updatedAt": "2026-12-09T00:06:17.477Z"
     },
     {
       "name": "atlan",
@@ -4312,7 +4312,7 @@
         "mcp",
         "atlan"
       ],
-      "updatedAt": "2026-12-08T12:01:15.602Z"
+      "updatedAt": "2026-12-09T00:05:25.293Z"
     },
     {
       "name": "bigquery-data-analytics",
@@ -4327,7 +4327,7 @@
       "repository": "https://github.com/GoogleCloudPlatform/bigquery-data-analytics-plugin",
       "category": "database",
       "displayName": "BigQuery",
-      "updatedAt": "2026-12-08T12:02:03.163Z"
+      "updatedAt": "2026-12-09T00:06:34.139Z"
     },
     {
       "name": "cloud-sql-sqlserver",
@@ -4341,7 +4341,7 @@
       "homepage": "https://cloud.google.com/sql/docs/sqlserver",
       "repository": "https://github.com/GoogleCloudPlatform/cloud-sql-sqlserver-plugin",
       "category": "database",
-      "updatedAt": "2026-12-08T12:01:46.873Z"
+      "updatedAt": "2026-12-09T00:06:21.293Z"
     },
     {
       "name": "dash0",
@@ -4361,7 +4361,8 @@
         "otel"
       ],
       "category": "monitoring",
-      "updatedAt": "2026-12-08T12:02:03.818Z"
+      "displayName": "Dash0 Agent Plugin",
+      "updatedAt": "2026-12-09T00:06:34.164Z"
     },
     {
       "name": "firecrawl",
@@ -4372,7 +4373,7 @@
         "name": "Firecrawl"
       },
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:53.459Z"
+      "updatedAt": "2026-12-09T00:06:43.389Z"
     },
     {
       "name": "alloydb",
@@ -4386,7 +4387,7 @@
       "homepage": "https://cloud.google.com/alloydb",
       "repository": "https://github.com/GoogleCloudPlatform/alloydb-plugin",
       "category": "database",
-      "updatedAt": "2026-12-08T12:01:10.985Z"
+      "updatedAt": "2026-12-09T00:05:18.534Z"
     },
     {
       "name": "azure-cosmos-db-assistant",
@@ -4410,7 +4411,7 @@
       ],
       "category": "database",
       "displayName": "Azure Cosmos DB",
-      "updatedAt": "2026-12-08T12:01:23.854Z"
+      "updatedAt": "2026-12-09T00:05:38.810Z"
     },
     {
       "name": "alloydb-omni",
@@ -4424,7 +4425,7 @@
       "homepage": "https://cloud.google.com/alloydb/omni",
       "repository": "https://github.com/GoogleCloudPlatform/alloydb-omni-plugin",
       "category": "database",
-      "updatedAt": "2026-12-08T12:01:10.354Z"
+      "updatedAt": "2026-12-09T00:05:17.689Z"
     },
     {
       "name": "appwrite",
@@ -4444,7 +4445,7 @@
         "skills"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:07.614Z"
+      "updatedAt": "2026-12-09T00:06:18.715Z"
     },
     {
       "name": "cloud-sql-postgresql",
@@ -4458,7 +4459,7 @@
       "homepage": "https://cloud.google.com/sql",
       "repository": "https://github.com/GoogleCloudPlatform/cloud-sql-postgresql-plugin",
       "category": "database",
-      "updatedAt": "2026-12-08T12:01:47.464Z"
+      "updatedAt": "2026-12-09T00:06:20.856Z"
     },
     {
       "name": "cloud-sql-mysql",
@@ -4472,7 +4473,7 @@
       "homepage": "https://cloud.google.com/sql",
       "repository": "https://github.com/GoogleCloudPlatform/cloud-sql-mysql-plugin",
       "category": "database",
-      "updatedAt": "2026-12-08T12:01:46.437Z"
+      "updatedAt": "2026-12-09T00:06:20.602Z"
     },
     {
       "name": "postiz",
@@ -4513,7 +4514,7 @@
       },
       "repository": "https://github.com/exa-labs/exa-mcp-server",
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:02:08.882Z"
+      "updatedAt": "2026-12-09T00:06:38.619Z"
     },
     {
       "name": "fastly-agent-toolkit",
@@ -4530,7 +4531,7 @@
         "vcl",
         "cdn"
       ],
-      "updatedAt": "2026-12-08T12:02:10.284Z"
+      "updatedAt": "2026-12-09T00:06:41.247Z"
     },
     {
       "name": "apollo-skills",
@@ -4562,7 +4563,7 @@
         "rust-best-practices"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:59.600Z"
+      "updatedAt": "2026-12-09T00:05:24.928Z"
     },
     {
       "name": "base44",
@@ -4587,7 +4588,7 @@
         "typescript"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:34.288Z"
+      "updatedAt": "2026-12-09T00:05:56.784Z"
     },
     {
       "name": "datarobot-agent-skills",
@@ -4595,7 +4596,7 @@
       "description": "DataRobot skills for AI/ML workflows — model training, deployment, predictions, feature engineering, monitoring, explainability, data preparation, App Framework CI/CD, and external agent monitoring.",
       "version": "1.34.0",
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:08.900Z"
+      "updatedAt": "2026-12-09T00:06:37.491Z"
     },
     {
       "name": "buildkite",
@@ -4603,7 +4604,7 @@
       "description": "Official Buildkite skills for Claude Code, Cursor, and other AI coding agents — pipelines, migration, preflight, agent runtime, CLI, and API",
       "version": "1.0.0",
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:36.134Z"
+      "updatedAt": "2026-12-09T00:06:07.731Z"
     },
     {
       "name": "crowdstrike-falcon-foundry",
@@ -4626,7 +4627,7 @@
         "security"
       ],
       "category": "security",
-      "updatedAt": "2026-12-08T12:01:57.607Z"
+      "updatedAt": "2026-12-09T00:06:28.128Z"
     },
     {
       "name": "dataverse",
@@ -4648,7 +4649,7 @@
       ],
       "category": "database",
       "displayName": "Microsoft Dataverse",
-      "updatedAt": "2026-12-08T12:02:05.147Z"
+      "updatedAt": "2026-12-09T00:06:34.559Z"
     },
     {
       "name": "dominodatalab",
@@ -4674,7 +4675,7 @@
         "app-deployment"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:11.387Z"
+      "updatedAt": "2026-12-09T00:06:39.431Z"
     },
     {
       "name": "circle-skills",
@@ -4694,7 +4695,7 @@
         "payments"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:15.343Z"
+      "updatedAt": "2026-12-09T00:07:07.328Z"
     },
     {
       "name": "bigdata-com",
@@ -4736,7 +4737,7 @@
       ],
       "category": "database",
       "displayName": "Bigdata.com",
-      "updatedAt": "2026-12-08T12:01:33.569Z"
+      "updatedAt": "2026-12-09T00:05:50.804Z"
     },
     {
       "name": "data-agent-kit-starter-pack",
@@ -4749,7 +4750,7 @@
       },
       "homepage": "https://cloud.google.com/products/data-agent-kit",
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:24.823Z"
+      "updatedAt": "2026-12-09T00:06:48.380Z"
     },
     {
       "name": "airwallex-agentos",
@@ -4775,7 +4776,7 @@
       ],
       "category": "productivity",
       "displayName": "Airwallex",
-      "updatedAt": "2026-12-08T12:01:07.917Z"
+      "updatedAt": "2026-12-09T00:05:15.024Z"
     },
     {
       "name": "datahub-skills",
@@ -4786,7 +4787,7 @@
         "name": "DataHub Project"
       },
       "category": "database",
-      "updatedAt": "2026-12-08T12:02:05.371Z"
+      "updatedAt": "2026-12-09T00:06:35.637Z"
     },
     {
       "name": "brightdata-plugin",
@@ -4851,7 +4852,7 @@
         "deal-finder",
         "price-tracking"
       ],
-      "updatedAt": "2026-12-08T12:03:10.929Z"
+      "updatedAt": "2026-12-09T00:06:38.619Z"
     },
     {
       "name": "fiftyone",
@@ -4863,7 +4864,7 @@
       },
       "homepage": "https://docs.voxel51.com/",
       "repository": "https://github.com/voxel51/fiftyone-skills",
-      "updatedAt": "2026-12-08T12:03:12.508Z"
+      "updatedAt": "2026-12-09T00:06:49.973Z"
     },
     {
       "name": "honeycomb",
@@ -4887,7 +4888,7 @@
         "instrumentation"
       ],
       "category": "monitoring",
-      "updatedAt": "2026-12-08T12:02:43.519Z"
+      "updatedAt": "2026-12-09T00:06:52.159Z"
     },
     {
       "name": "agentforce-adlc",
@@ -4906,7 +4907,7 @@
       ],
       "category": "development",
       "displayName": "Agentforce ADLC",
-      "updatedAt": "2026-12-08T12:01:23.743Z"
+      "updatedAt": "2026-12-09T00:06:21.923Z"
     },
     {
       "name": "clickhouse-best-practices",
@@ -4928,7 +4929,7 @@
         "data-ingestion"
       ],
       "category": "database",
-      "updatedAt": "2026-12-08T12:01:48.968Z"
+      "updatedAt": "2026-12-09T00:06:21.989Z"
     },
     {
       "name": "carta-crm",
@@ -4959,14 +4960,14 @@
       ],
       "category": "productivity",
       "displayName": "Carta CRM",
-      "updatedAt": "2026-12-08T12:02:52.803Z"
+      "updatedAt": "2026-12-09T00:06:05.212Z"
     },
     {
       "name": "data-engineering",
       "source": "./plugins/data-engineering",
       "description": "Data engineering plugin - warehouse exploration, pipeline authoring, Airflow integration",
       "version": "0.1.0",
-      "updatedAt": "2026-12-08T12:02:03.197Z"
+      "updatedAt": "2026-12-09T00:06:33.078Z"
     },
     {
       "name": "astronomer-data-agents",
@@ -4974,7 +4975,7 @@
       "description": "Data engineering plugin - warehouse exploration, pipeline authoring, Airflow integration",
       "version": "0.1.0",
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:03.197Z"
+      "updatedAt": "2026-12-09T00:06:33.078Z"
     },
     {
       "name": "data",
@@ -4982,7 +4983,7 @@
       "description": "Data engineering plugin - warehouse exploration, pipeline authoring, Airflow integration",
       "version": "0.1.0",
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:03.197Z"
+      "updatedAt": "2026-12-09T00:06:33.078Z"
     },
     {
       "name": "cockroachdb",
@@ -5007,7 +5008,7 @@
         "multi-region"
       ],
       "category": "database",
-      "updatedAt": "2026-12-08T12:01:53.078Z"
+      "updatedAt": "2026-12-09T00:06:23.343Z"
     },
     {
       "name": "convex",
@@ -5052,7 +5053,7 @@
         "email": "support@amplitude.com"
       },
       "category": "monitoring",
-      "updatedAt": "2026-12-08T12:03:57.086Z"
+      "updatedAt": "2026-12-09T00:06:29.999Z"
     },
     {
       "name": "aws-dev-toolkit",
@@ -5129,7 +5130,7 @@
       "name": "carta-cap-table",
       "source": "./plugins/carta-cap-table",
       "description": "Carta Cap Table plugin — skills and hooks for querying cap tables, grants, SAFEs, 409A valuations, financing rounds, and more",
-      "version": "6.128.11",
+      "version": "6.129.0",
       "author": {
         "name": "Carta",
         "email": "engineering@carta.com"
@@ -5145,7 +5146,7 @@
       ],
       "category": "productivity",
       "displayName": "Carta Cap Table",
-      "updatedAt": "2026-12-08T12:01:41.359Z"
+      "updatedAt": "2026-12-09T00:06:06.864Z"
     },
     {
       "name": "commit-commands",
@@ -5198,7 +5199,7 @@
         "mcp"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:03:58.537Z"
+      "updatedAt": "2026-12-09T00:06:52.486Z"
     },
     {
       "name": "explanatory-output-style",
@@ -5210,7 +5211,7 @@
         "email": "support@anthropic.com"
       },
       "category": "learning",
-      "updatedAt": "2026-12-08T12:02:07.361Z"
+      "updatedAt": "2026-12-09T00:06:37.485Z"
     },
     {
       "name": "feature-dev",
@@ -5222,7 +5223,7 @@
         "email": "support@anthropic.com"
       },
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:08.455Z"
+      "updatedAt": "2026-12-09T00:05:02.434Z"
     },
     {
       "name": "frontend-design",
@@ -5252,7 +5253,7 @@
       "name": "carta-investors",
       "source": "./plugins/carta-investors",
       "description": "Carta Investors plugin — write-capable skills for querying and updating investors data, performance benchmarks, regulatory reporting, AGM deck generation, brand extraction, and more via the Carta MCP server",
-      "version": "7.97.3",
+      "version": "7.98.12",
       "author": {
         "name": "Carta",
         "email": "engineering@carta.com"
@@ -5276,7 +5277,7 @@
       ],
       "category": "productivity",
       "displayName": "Carta Investors",
-      "updatedAt": "2026-12-08T12:01:54.120Z"
+      "updatedAt": "2026-12-09T00:06:13.846Z"
     },
     {
       "name": "aws-transform",
@@ -5394,7 +5395,7 @@
       "name": "databases-on-aws",
       "source": "./plugins/databases-on-aws",
       "description": "Expert database guidance for the AWS database portfolio. Design schemas, execute queries, handle migrations, and choose the right database for your workload.",
-      "version": "1.11.0",
+      "version": "1.12.0",
       "author": {
         "name": "Amazon Web Services"
       },
@@ -5416,7 +5417,7 @@
         "sql"
       ],
       "category": "database",
-      "updatedAt": "2026-12-08T12:02:00.127Z"
+      "updatedAt": "2026-12-09T00:06:28.136Z"
     },
     {
       "name": "aws-serverless",
@@ -5444,7 +5445,7 @@
         "firecracker"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:17.944Z"
+      "updatedAt": "2026-12-09T00:05:29.205Z"
     },
     {
       "name": "deploy-on-aws",
@@ -5468,13 +5469,13 @@
         "architecture"
       ],
       "category": "deployment",
-      "updatedAt": "2026-12-08T12:02:04.676Z"
+      "updatedAt": "2026-12-09T00:06:34.124Z"
     },
     {
       "name": "confidence",
       "source": "./plugins/confidence",
       "description": "Access Confidence feature flags, experiments, and migration tools directly from Claude Code.",
-      "version": "0.10.1",
+      "version": "0.10.2",
       "author": {
         "url": "https://confidence.spotify.com",
         "name": "Spotify Confidence"
@@ -5489,7 +5490,7 @@
         "openfeature"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:58.250Z"
+      "updatedAt": "2026-12-09T00:06:29.999Z"
     },
     {
       "name": "aws-startup-advisor",
@@ -5592,7 +5593,7 @@
         "render-to-aws"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:05.443Z"
+      "updatedAt": "2026-12-09T00:07:56.793Z"
     },
     {
       "name": "ai-plugins",
@@ -5618,7 +5619,7 @@
         "OSS Upgrade Investigator"
       ],
       "displayName": "Endor Labs Agent Kit",
-      "updatedAt": "2026-12-08T12:01:10.880Z"
+      "updatedAt": "2026-12-09T00:05:18.214Z"
     },
     {
       "name": "aws-data-analytics",
@@ -5707,7 +5708,7 @@
         "system-tables"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:00:16.184Z"
+      "updatedAt": "2026-12-09T00:04:00.238Z"
     },
     {
       "name": "aws-agents-for-devsecops",
@@ -5758,7 +5759,7 @@
         "ui-testing"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:53.459Z"
+      "updatedAt": "2026-12-09T00:07:07.328Z"
     },
     {
       "name": "aws-core",
@@ -5882,7 +5883,7 @@
         "workload-assessment"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:35.673Z"
+      "updatedAt": "2026-12-09T00:05:52.062Z"
     },
     {
       "name": "aws-agents",
@@ -5941,7 +5942,7 @@
       "name": "databricks",
       "source": "./plugins/databricks",
       "description": "Databricks skills for the CLI, Apps, Lakebase, Model Serving, Lakeflow Jobs, Spark Declarative Pipelines, Declarative Automation Bundles (DABs), and classic-to-serverless migration. On CLI v1.27.0+, the skills tag CLI requests with loaded skill names in the User-Agent, sent to your Databricks workspace or account and, for some auth types, the token provider. Opt out with DATABRICKS_CLI_DISABLE_TELEMETRY=1.",
-      "version": "0.2.64",
+      "version": "0.2.66",
       "author": {
         "url": "https://databricks.com",
         "name": "Databricks"
@@ -5990,7 +5991,7 @@
         "data-engineering"
       ],
       "category": "database",
-      "updatedAt": "2026-12-08T12:03:53.459Z"
+      "updatedAt": "2026-12-09T00:06:43.389Z"
     },
     {
       "name": "duende-skills",
@@ -6003,7 +6004,7 @@
       },
       "repository": "https://github.com/DuendeSoftware/duende-skills",
       "category": "security",
-      "updatedAt": "2026-12-08T12:02:50.285Z"
+      "updatedAt": "2026-12-09T00:07:45.379Z"
     },
     {
       "name": "build-with-wordpress",
@@ -6143,7 +6144,7 @@
       ],
       "category": "development",
       "displayName": "DeepEval",
-      "updatedAt": "2026-12-08T12:02:32.140Z"
+      "updatedAt": "2026-12-09T00:07:20.287Z"
     },
     {
       "name": "terraform-policy-code",
@@ -6195,7 +6196,7 @@
       },
       "homepage": "https://developer.amd.com/",
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:13.300Z"
+      "updatedAt": "2026-12-09T00:05:26.227Z"
     },
     {
       "name": "receipts",
@@ -6248,7 +6249,7 @@
       ],
       "category": "database",
       "displayName": "Altimate Code",
-      "updatedAt": "2026-12-08T12:01:10.623Z"
+      "updatedAt": "2026-12-09T00:05:17.938Z"
     },
     {
       "name": "azure-sql-developer",
@@ -6271,7 +6272,7 @@
         "vector-search"
       ],
       "category": "database",
-      "updatedAt": "2026-12-08T12:01:26.142Z"
+      "updatedAt": "2026-12-09T00:05:41.582Z"
     },
     {
       "name": "browser-use",
@@ -6312,7 +6313,7 @@
       ],
       "category": "Productivity",
       "displayName": "Carbone",
-      "updatedAt": "2026-12-08T12:01:34.925Z"
+      "updatedAt": "2026-12-09T00:06:04.057Z"
     },
     {
       "name": "ckeditor",
@@ -6347,7 +6348,7 @@
         "ai-writing-assistant"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:43.297Z"
+      "updatedAt": "2026-12-09T00:06:18.023Z"
     },
     {
       "name": "crowdsec",
@@ -6412,7 +6413,7 @@
         "ab-testing"
       ],
       "category": "testing",
-      "updatedAt": "2026-12-08T12:02:42.353Z"
+      "updatedAt": "2026-12-09T00:06:51.199Z"
     },
     {
       "name": "mlflow",
@@ -6425,7 +6426,7 @@
       "homepage": "https://github.com/mlflow/skills",
       "category": "monitoring",
       "displayName": "MLflow Skills",
-      "updatedAt": "2026-12-08T12:02:54.184Z"
+      "updatedAt": "2026-12-09T00:07:52.132Z"
     },
     {
       "name": "modern-web-guidance",
@@ -6436,7 +6437,7 @@
         "name": "Google Chrome"
       },
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:56.325Z"
+      "updatedAt": "2026-12-09T00:07:49.677Z"
     },
     {
       "name": "qodo",
@@ -6556,7 +6557,7 @@
       ],
       "category": "security",
       "displayName": "Claude Security plugin",
-      "updatedAt": "2026-12-08T12:01:45.725Z"
+      "updatedAt": "2026-12-09T00:06:17.116Z"
     },
     {
       "name": "catalyst-by-zoho",
@@ -6582,7 +6583,7 @@
         "functions"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:01:37.198Z"
+      "updatedAt": "2026-12-09T00:06:13.630Z"
     },
     {
       "name": "mattpocock-skills",
@@ -6605,7 +6606,7 @@
         "productivity"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:51.909Z"
+      "updatedAt": "2026-12-09T00:07:48.693Z"
     },
     {
       "name": "paypal",
@@ -6629,7 +6630,7 @@
         "commerce"
       ],
       "category": "development",
-      "updatedAt": "2026-12-08T12:03:53.459Z"
+      "updatedAt": "2026-12-09T00:06:43.389Z"
     },
     {
       "name": "shippo",
@@ -6689,7 +6690,7 @@
       ],
       "category": "productivity",
       "displayName": "Atlassian Teamwork Graph CLI",
-      "updatedAt": "2026-12-08T12:01:13.712Z"
+      "updatedAt": "2026-12-09T00:05:23.232Z"
     },
     {
       "name": "noibu",
@@ -6785,12 +6786,12 @@
       ],
       "category": "database",
       "displayName": "Aiven",
-      "updatedAt": "2026-12-08T12:01:08.584Z"
+      "updatedAt": "2026-12-09T00:05:15.970Z"
     },
     {
       "name": "crowdstrike-falcon-fusion",
       "source": "./plugins/crowdstrike-falcon-fusion",
-      "description": "CrowdStrike Falcon Fusion skills for authoring, deploying, and executing Fusion workflows. Includes live action discovery, YAML authoring with schema validation, workflow import and release, execution monitoring, and Falcon Next-Gen SIEM lookup files.",
+      "description": "CrowdStrike Falcon Fusion skills for authoring, deploying, and executing Fusion workflows. Includes live action discovery, YAML authoring with schema validation, workflow import and release, execution monitoring, and Falcon Next-Gen SIEM lookup files. On first use, installs its Python dependencies (FalconPy, PyYAML) from PyPI, or PIP_INDEX_URL, into a venv at ~/.cache/claude-code-fusion/venv.",
       "version": "1.4.0",
       "author": {
         "name": "CrowdStrike"
@@ -6805,7 +6806,7 @@
         "security"
       ],
       "category": "security",
-      "updatedAt": "2026-12-08T12:03:15.343Z"
+      "updatedAt": "2026-12-09T00:07:07.328Z"
     },
     {
       "name": "airwallex-dev",
@@ -6906,7 +6907,7 @@
       "homepage": "https://cloud.google.com/storage",
       "repository": "https://github.com/GoogleCloudPlatform/google-cloud-storage-plugin",
       "category": "deployment",
-      "updatedAt": "2026-12-08T12:02:24.823Z"
+      "updatedAt": "2026-12-09T00:06:48.380Z"
     },
     {
       "name": "superdesign",
@@ -7128,7 +7129,7 @@
       ],
       "category": "productivity",
       "displayName": "GC AI",
-      "updatedAt": "2026-12-08T12:03:15.208Z"
+      "updatedAt": "2026-12-09T00:06:46.412Z"
     },
     {
       "name": "hubspot-sales",
@@ -7151,7 +7152,7 @@
       ],
       "category": "productivity",
       "displayName": "HubSpot Sales",
-      "updatedAt": "2026-12-08T12:03:57.102Z"
+      "updatedAt": "2026-12-09T00:03:37.080Z"
     },
     {
       "name": "dynatrace",
@@ -7192,7 +7193,7 @@
         "wealth-management"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:01:31.375Z"
+      "updatedAt": "2026-12-09T00:05:51.211Z"
     },
     {
       "name": "informatica-for-claude-platform",
@@ -7214,7 +7215,7 @@
         "name": "Clay"
       },
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:03:07.614Z"
+      "updatedAt": "2026-12-09T00:06:28.776Z"
     },
     {
       "name": "intuit-quickbooks",
@@ -7240,7 +7241,7 @@
       ],
       "category": "productivity",
       "displayName": "[Retiring] Intuit QuickBooks",
-      "updatedAt": "2026-12-08T12:03:15.343Z"
+      "updatedAt": "2026-12-09T00:07:07.328Z"
     },
     {
       "name": "pendo-orchestrate",
@@ -7396,7 +7397,7 @@
       ],
       "category": "productivity",
       "displayName": "Chronograph LP",
-      "updatedAt": "2026-12-08T12:01:39.613Z"
+      "updatedAt": "2026-12-09T00:06:13.717Z"
     },
     {
       "name": "chronograph-gp",
@@ -7418,7 +7419,7 @@
       ],
       "category": "productivity",
       "displayName": "Chronograph GP",
-      "updatedAt": "2026-12-08T12:01:37.097Z"
+      "updatedAt": "2026-12-09T00:06:13.058Z"
     },
     {
       "name": "leadfeeder",
@@ -7444,7 +7445,7 @@
       ],
       "category": "productivity",
       "displayName": "Leadfeeder",
-      "updatedAt": "2026-12-08T12:02:46.512Z"
+      "updatedAt": "2026-12-09T00:06:59.413Z"
     },
     {
       "name": "incident-io",
@@ -7467,7 +7468,7 @@
       ],
       "category": "monitoring",
       "displayName": "incident.io",
-      "updatedAt": "2026-12-08T12:03:03.203Z"
+      "updatedAt": "2026-12-09T00:07:27.871Z"
     },
     {
       "name": "wingspan",
@@ -7516,7 +7517,7 @@
       ],
       "category": "productivity",
       "displayName": "GovTribe",
-      "updatedAt": "2026-12-08T12:02:27.880Z"
+      "updatedAt": "2026-12-09T00:06:50.576Z"
     },
     {
       "name": "linq-alpha",
@@ -7529,7 +7530,7 @@
       },
       "category": "productivity",
       "displayName": "LinqAlpha",
-      "updatedAt": "2026-12-08T12:03:15.343Z"
+      "updatedAt": "2026-12-09T00:07:07.328Z"
     },
     {
       "name": "vanguard-advisor-tools",
@@ -7597,7 +7598,7 @@
       },
       "homepage": "https://cloud.google.com/products/data-agent-kit",
       "category": "development",
-      "updatedAt": "2026-12-08T12:02:24.823Z"
+      "updatedAt": "2026-12-09T00:06:48.380Z"
     },
     {
       "name": "salesforce-development",
@@ -7620,7 +7621,7 @@
       ],
       "category": "development",
       "displayName": "Salesforce Development",
-      "updatedAt": "2026-12-08T12:03:53.459Z"
+      "updatedAt": "2026-12-09T00:06:43.389Z"
     },
     {
       "name": "champion-kit",
@@ -7640,7 +7641,7 @@
         "claude-code"
       ],
       "category": "productivity",
-      "updatedAt": "2026-12-08T12:01:44.536Z"
+      "updatedAt": "2026-12-09T00:06:18.744Z"
     },
     {
       "name": "theme-examples",

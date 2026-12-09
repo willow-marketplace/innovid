@@ -2,7 +2,7 @@
   "name": "atlassian",
   "version": "1.0.0",
   "description": "Connect to Atlassian products including Jira and Confluence. Search and create issues, access documentation, manage sprints, and integrate your development workflow with Atlassian's collaboration tools.",
-  "updatedAt": "2026-12-08T12:01:14.986Z",
+  "updatedAt": "2026-12-09T00:05:25.185Z",
   "author": {
     "name": "Atlassian"
   },

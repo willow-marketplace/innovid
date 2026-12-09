@@ -34,9 +34,9 @@ holds a value before review, and a `None` or empty is a skill bug.
     "currency":                <autofill per so_type>,            # always
     "needs_board_approval":    <bool>,                            # always — true=pending, false=approved
     "board_approval_date":     <user, YYYY-MM-DD>,                # omit when needs_board_approval=true
-    "issue_date":              <file/user, else knowns_seed.today_iso, YYYY-MM-DD>,  # always — OMIT when needs_board_approval is true
+    "issue_date":              <file/user, else board_approval_date, else knowns_seed.today_iso, YYYY-MM-DD>,  # always — OMIT when needs_board_approval is true
     "vesting_template":        <template.id | null>,              # always — null only after explicit "No vesting"
-    "vesting_start_date":      <the file's start or commencement date, else issue_date, as MM/DD/YYYY>,  # non-milestone template (CharField)
+    "vesting_start_date":      <the start date this holder's documents give, else issue_date, as MM/DD/YYYY>,  # non-milestone template (CharField) — § Vesting start date
     # A pending grant has no issue date: the server refuses one before the board approves.
     "grant_expiration_date":   <plan term from issue_date, capped at the plan's own expiration, as MM/DD/YYYY>,  # always — silent default; CharField (MM/DD/YYYY only)
     "exemption":               <autofill per so_type, or omit>, # US — omit; server defaults to Rule 701
@@ -84,13 +84,11 @@ render it without recomputing it.
 ### Document-set resolution
 
 A fallback, like every [shared resolution helper](engine.md#shared-resolution-helpers) — it
-runs only when the collection surface didn't already resolve the field, never pre-emptively,
-on either adapter. The zero-templates stop already ran in Phase 0.5's [account-setup
+runs only when the collection surface didn't already resolve the field, on either adapter. The
+zero-templates stop already ran in Phase 0.5's [account-setup
 gate](engine.md#account-setup-gate-option-grant-and-piu), so by now the list holds at least
 one entry: **don't re-check the count here, and don't re-issue `cap_table:get:document_sets`
-for data the gate already holds.** Reading some *other* section's zero as this one's is the
-incident behind that gate ([incidents.md § Reading server data
-wrong](incidents.md#reading-server-data-wrong)).
+for data the gate already holds.**
 
 Use the `document_sets` list the gate validated — init's section, or the gate's fallback fetch
 when init named the section in `errors`. One → default silently, stamp `document_set_id`, tag
@@ -104,6 +102,9 @@ fields](#review-only-fields-option-grant--never-sent-to-the-mutate)).
 ### Board approval resolution
 
 A board approval date the files or prompt give: `needs_board_approval = false` and that date.
+Each row's date comes from the consent that lists its holder, never from another consent in the
+files. When two consents give one holder different dates, the cell is a `documents_disagree`
+item, its source with `alternatives`.
 
 **A signed agreement's grant date is a board approval date the files give.** With no board
 consent for the grant and no other board approval date in the files or prompt, a signed option
@@ -121,10 +122,10 @@ and no `board_approval_date`. An option row also drops `issue_date`; an RSU row 
 With none: save the rows pending board approval, and ask nothing before the save:
 `needs_board_approval = true`, and **omit `board_approval_date` from the row entirely** (an
 empty string errors; a date contradicts pending). Never save a grant as approved with no
-document or user word for it. *I assumed* has its [board approval
-line](companion-surface.md#i-assumed-lines), and *What I drafted* says the grants wait for board approval in
+document or user word for it. *What I drafted* says the grants wait for board approval in
 Carta, and offers once to draft a board consent for them. When `field_spec` requires
-`board_approval_date` also on a pending row, the date is a `needs_input` cell in the card.
+`board_approval_date` for a pending row, the date is a `needs_input` cell in the card; else
+*I assumed* has its [board approval line](companion-surface.md#i-assumed-lines).
 
 When the user then gives the date, save the rows again with `needs_board_approval = false`, that
 date as `board_approval_date` with an `added_by_you` source, the `issue_date` of
@@ -144,9 +145,12 @@ the prompt gives as a `needs_input` cell in the card.
 ### Vesting start date
 
 On a schedule that is not milestone-based, `vesting_start_date` is the vesting start or vesting
-commencement date the files or the prompt give. Else it is the row's `issue_date`, with its
-[*I assumed* line](companion-surface.md#i-assumed-lines). A row waiting for the board gets no
-start date from this rule.
+commencement date the holder's documents or the prompt give, also through a clause that names
+another document ("vesting begins on the recipient's start date", "the effective date of the
+advisor agreement"): the date that document gives for this holder. An offer letter's start date
+is the vesting start when a consent or the letter says vesting begins on the start date. Else it
+is the row's `issue_date`, with its [*I assumed* line](companion-surface.md#i-assumed-lines). A
+row waiting for the board gets no start date from this rule.
 
 ### Tax note
 

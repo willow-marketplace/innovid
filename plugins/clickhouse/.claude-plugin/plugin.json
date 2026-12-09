@@ -2,7 +2,7 @@
   "name": "clickhouse",
   "version": "1.0.0",
   "description": "ClickHouse Claude Code plugin: skills (ClickHouse best practices), rules and MCP.",
-  "updatedAt": "2026-12-08T12:03:15.343Z",
+  "updatedAt": "2026-12-09T00:07:07.328Z",
   "author": {
     "name": "ClickHouse",
     "email": "ai@clickhouse.com"

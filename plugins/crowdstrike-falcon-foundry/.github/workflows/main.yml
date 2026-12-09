@@ -41,6 +41,8 @@ jobs:
         run: ./test-agy-plugin-swap.sh
       - name: Run Cursor plugin stash tests
         run: ./test-cursor-plugin-stash.sh
+      - name: Run Codex cache stash tests
+        run: ./test-codex-cache-stash.sh
       - name: Run A/B scoring tests
         run: ./test-skill-scoring.sh
       - name: Run verify-apps tests
@@ -220,7 +222,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238  # v6.2.0
         with:
-          node-version: 26.13.0
+          node-version: 26.14.0
       - name: Run markdownlint
         run: npx markdownlint-cli2 "**/*.md"
       - name: Check relative links resolve
@@ -272,7 +274,7 @@ jobs:
           python-version: "3.14"
       - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238  # v6.2.0
         with:
-          node-version: 26.13.0
+          node-version: 26.14.0
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip

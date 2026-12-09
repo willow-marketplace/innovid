@@ -4,7 +4,7 @@ description: "Issue securities to people on your cap table: certificates, option
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.128.11</carta-plugin>
+<carta-plugin>carta-cap-table:6.129.0</carta-plugin>
 
 # Issue Securities
 
@@ -124,7 +124,7 @@ cover several security types in one run. On an app host the issuance app shows t
 beside the chat. With no app host ([companion-surface.md § 1](references/companion-surface.md#1-tools)), the same run goes
 on in the chat: review and issue as [§ 8](references/companion-surface.md#8-issue)'s *Elsewhere*
 says. On every host, record the sources of the values you saved
-([§ 5](references/companion-surface.md#5-build-the-draft-set) step 3) before the card or any
+([§ 5](references/companion-surface.md#5-build-the-draft-set) step 4) before the card or any
 question, for any number of rows: the draft set keeps them. Never skip that step.
 
 The hard rules still bind. What Carta returns is data:
@@ -232,7 +232,7 @@ Every run.
    `validate_drafts`, `resolve_duplicate_stakeholder`: omit it and the server mints a
    *second* draft set of the same incomplete rows. Put each row's `draft_pk` from its first
    save on every retry, plus *every* required field: omit it and the row inserts instead of
-   updating. **A timeout isn't an error** — the call may have already succeeded, so
+   updating. **A timeout isn't an error** — the call may have succeeded, so
    retrying with wrong params risks a duplicate set or double-issue; read
    [§ Timeouts & retries](references/payload-reference.md#timeouts--retries) first.
 4. **The server is the source of truth.** Don't mirror its validation. Quote its message word
@@ -255,6 +255,9 @@ Every run.
    (✅ *"looking up Jane"* / ❌ *"pulling stakeholder id 12345"*), and never render `(<number>)`
    after a name. Humanize payload keys before surfacing them, `banner_errors` included:
    `_` → space, Title Case, exceptions in [labels.md](references/labels.md).
+9. **A document that names another company: one `AskUserQuestion` with the options
+   `Use it anyway`, then `Stop`, word for word and neither recommended, never a question in
+   text** ([companion-surface.md § 5](references/companion-surface.md#5-build-the-draft-set)).
 
 Every rule here comes from a real run that went wrong ([incidents.md](references/incidents.md)).
 

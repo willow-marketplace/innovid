@@ -1,8 +1,22 @@
 ---
 name: setup
-description: Sign in to Windsor.ai, check what is connected, connect a first account and run a first report
+description: Connect your Firecrawl account and check that the Firecrawl tools respond
 ---
 
-# /setup
+# Firecrawl setup
 
-Follow the windsor-get-started skill: check the sign-in with `get_current_user` (if it fails, tell the user to run `/mcp`, select `windsor-ai`, and sign in), summarise `get_connectors` by area, give a `get_connector_authorization_url` link for the first source they want, and finish with one first report for what is connected.
+This plugin connects to Firecrawl's hosted MCP server. It needs no API key in
+the conversation and no CLI install.
+
+1. Check whether the Firecrawl tools are available in this session. If they are,
+   make one free call, `alexandria_library_search` with the command
+   `ls /library`, to confirm the account connection works.
+2. If the tools are missing or the call reports a connection or authentication
+   error, tell the user to run `/mcp`, select **firecrawl**, and complete the
+   sign-in in the browser, then run `/firecrawl:setup` again.
+3. Never ask the user to paste an API key into the conversation.
+
+When the check passes, say which commands are available: `/firecrawl:search`,
+`/firecrawl:scrape`, `/firecrawl:map`, `/firecrawl:crawl` and
+`/firecrawl:agent`. Plain requests work too; the `firecrawl` skill picks the
+right tool.

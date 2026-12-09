@@ -48,7 +48,7 @@ formulas, which replaces steps 2–3 (fetch the root cap table; don't write it).
 
 Announce _"pulling the cap table"_ then _"pulling the allocations"_ as data is
 gathered; don't narrate individual fetches. Write mechanics and both tab layouts —
-the single-call build, USD currency, column widths, metadata band, and the
+the single-call build, the run's currency, column widths, metadata band, and the
 existing-tab classify → Carta-standard/Adapt decision — live in
 `excel-output.md` §Write mechanics.
 
@@ -171,7 +171,9 @@ The cap table (`SKILL.md` §Step 6a.5) is shown after this bootstrap, before Ste
 ## Step 6b — Loop entities × pages
 
 Bootstrap each entity in `ordered` once, then page its allocations **lean** (per
-the loop below). The root's bootstrap is Step 6a; each non-root gets its own.
+the loop below). The root's bootstrap is Step 6a; each non-root gets its own. **Never skip a
+non-root's bootstrap**, even when `nodes_summary` lists its holders: its breakpoints, proceeds and
+`total_count` come only from it.
 
 **Fetch concurrently** once the root bootstrap (Step 6a) returns and compute is
 done: batch 1 = the root's lean pages + each non-root's bootstrap; batch 2 = the
@@ -214,7 +216,7 @@ exactly once — same shape.
 - `400 invalid_request` (e.g. entity index out of range) → stop and surface the message. Do not retry.
 - `response too large` on a **lean allocation page** → a signal, not truncation (no rows
   lost): halve `page_size` and re-page that entity from page 1, discarding partials;
-  stop at `page_size: 1`; `log()` each drop. **Never drop data to fit** — no group-level
+  stop at `page_size: 1`. **Never drop data to fit** — no group-level
   only, no omitting sub-rows/holders/tiers; shrinking `page_size` is the only answer.
 - `response too large` on the **breakpoints-only bootstrap** (too many tiers) → skip breakpoints:
   run the lean loop from page 1 as usual (`include_breakpoints: false`) — its first page still
@@ -228,13 +230,13 @@ exactly once — same shape.
 `is_multi_entity`:
 
 > Running against **{root display name}** (the top-level entity for this
-> deal) at **$1.00B** on **2025-06-15**, grouped by holder. Per-entity
+> deal) at **{symbol}1.00B** on **Jun 15, 2025**, grouped by holder. Per-entity
 > breakdown below.
 
 With several start entities, name each one with its value, then the total:
 
 > Running **{label 1}** at **{value 1}**, **{label 2}** at **{value 2}**, … (**{total}** in all) on
-> **2025-06-15**, grouped by holder. Per-entity breakdown below.
+> **Jun 15, 2025**, grouped by holder. Per-entity breakdown below.
 
 Values and total from Step 4's `ENTITY_VALUES`, compact currency in Step 3's `currency` (never an assumed `$`). Never name a top recipient, cite %, or call out MOIC/IRR.
 
@@ -297,7 +299,7 @@ breakpoints table only and return to the menu.
 `rendering.niagara_results.md` §Breakpoint drill table first, then:
 
 ```
-call_tool({"name": "<breakpoint_allocations_command with all ':' replaced by '__'>", "arguments": {
+read_tool({"name": "<breakpoint_allocations_command with all ':' replaced by '__'>", "arguments": {
   "owner_kind":       "FIRM",
   "owner_id":         "<org_pk from Step 1>",
   "target_kind":      "<locked from Step 2>",
@@ -401,7 +403,7 @@ done. It adds to each run's output — never replaces it. Tables per `rendering.
    {
      "get_command": "<get_command from Step 3, exactly>",
      "target_name": "<company name from Step 2>",
-     "root_name": "<root.name, else the company name; the first start entity's name when root is null>",
+     "root_name": "<the root display name, SKILL.md §Step 3>",
      "is_multi_entity": <true or false, from Step 3>,
      "waterfall_date": "<WATERFALL_DATE, ISO>",
      "currency": "<currency from Step 3>",
@@ -429,4 +431,5 @@ done. It adds to each run's output — never replaces it. Tables per `rendering.
    ```
 
    Then print the highest run's breakpoint holders per `rendering.niagara_results.md` §Breakpoint
-   drill table. If the script fails, render the tables inline from the runs already held.
+   drill table. Never render the tables by hand unless the script fails; then render them inline from
+   the runs already held.

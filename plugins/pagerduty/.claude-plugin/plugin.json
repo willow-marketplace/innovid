@@ -2,7 +2,7 @@
   "name": "pagerduty",
   "version": "2.0.0",
   "description": "A collection of Claude Code plugins developed by PagerDuty for pre-commit risk assessment, incident investigation, and on-call handoffs. A PagerDuty account admin must install the app once (see README).",
-  "updatedAt": "2026-12-08T12:03:05.677Z",
+  "updatedAt": "2026-12-09T00:03:56.085Z",
   "author": {
     "name": "PagerDuty"
   },

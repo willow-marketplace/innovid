@@ -79,7 +79,7 @@ Each block is `{ values, colTypes, headerRows, merges }`; assemble all of them a
 - `values` — 2-D array: header row(s), data rows, Total. **Every row the same length**
   (the column count) — pad section-label rows with trailing `''` (a ragged array
   throws); span a label via `merges`, not a narrow write.
-- `colTypes[i]` — `currency|qty|qty2|pct|moic|text` per column; drives number format + width.
+- `colTypes[i]` — `currency|qty|qty2|pct|irr|moic|text` per column; drives number format + width.
 - `headerRows` — `1` (allocations, breakpoints) or `2` (cap-table merged header).
 - `merges` — `[r0,c0,r1,c1]` rects (cap-table header spans; the B2 title bar); `[]` otherwise.
 
@@ -110,10 +110,13 @@ Each block is `{ values, colTypes, headerRows, merges }`; assemble all of them a
   whole column range** — Excel broadcasts it, so no N×M grid; pick `fmt` from a
   **lookup map** keyed by `colTypes[i]` (a `{colType: fmt}` object, **not** a
   nested ternary — ternary chains keep mis-parenthesizing). Format strings by type:
-  - Currency cells: USD accounting format
-    `_([$$-en-US]* #,##0.00_);_([$$-en-US]* (#,##0.00);_([$$-en-US]* "-"??_);_(@_)`
-    — never a bare `$` (Excel renders it as the user's locale symbol).
-  - Percent / IRR cells: `0.00"%"` — the API returns these **already ×100**
+  - Currency cells: accounting format in the run's currency (Step 3's `currency`). Any code →
+    `_([$<symbol>-en-US]* #,##0.00_);_([$<symbol>-en-US]* (#,##0.00);_([$<symbol>-en-US]* "-"??_);_(@_)`,
+    where `<symbol>` is the Excel-cell symbol of `SKILL.md` §Formatting rules. USD:
+    `_([$$-en-US]* #,##0.00_);_([$$-en-US]* (#,##0.00);_([$$-en-US]* "-"??_);_(@_)`. No currency →
+    `#,##0.00;(#,##0.00)`, no symbol. Never a bare `$`
+    (Excel renders it as the user's locale symbol).
+  - Percent cells (`pct`): `0.00"%"`; IRR cells (`irr`): `0.0"%"` (one decimal) — the API returns these **already ×100**
     (e.g. `40.98` = 40.98%), so the `%` is a **literal** (quoted); do **not**
     use `0.00%`, which multiplies by 100 again.
   - MOIC cells: `0.00"x"`. Quantity cells: `#,##0` (`qty2`: `#,##0.00`).
@@ -200,7 +203,7 @@ the new numbers into the cells that already hold them, and touch nothing else.**
   engine field is which), never a layout. If a cell/column's meaning is **ambiguous**,
   **ask via `AskUserQuestion`** ("what does column X hold?") — don't guess.
 - **Titles/labels with an embedded number** (e.g. _"Modeled exit proceeds of
-  $150.00M"_) → **swap only the number**, keep the wording → _"…$100.00M"_. Never
+  150.00M"_, in the run's currency) → **swap only the number**, keep the wording → _"…100.00M"_. Never
   rewrite the sentence or replace it with the Carta metadata band.
 - **Structure delta — values change, layout follows:**
   - **Same** rows/tiers/holders as what's there (the common re-run case) → pure value
@@ -258,14 +261,17 @@ A 4-row text band in **column B**, rows 1–4 (row 5 blank):
     per that doc's Excel form (`headerRows: 2` + `merges`).
 
   Same generic `write(block)` helper either way — the block differs only in `headerRows` / `merges`.
+- **Ownership cells.** The `ownership` render doc's Ownership fields are fractions (0–1): write each
+  ×100 (`"0.35691"` → `35.691`), so the `pct` format shows `35.69%`.
 - **Money-list cells.** Every `currency` cell of this tab that comes from a money list
   (`{amount, currency}` entries: Capital contributed, and the convertibles' Principal, Interest,
-  Amount and Cash paid) is written per entry's currency. One entry → the number, with the USD
-  accounting format when its `currency` is `USD`, else `#,##0.00" <currency>"` with the entry's
-  code (`#,##0.00" EUR"`). Several entries → text: each entry formatted in its own currency, joined
+  Amount and Cash paid) is written per entry's currency. One entry → the number, with the column's
+  format when its `currency` is Step 3's `currency`, the USD accounting format when it is `USD`, else
+  `#,##0.00" <currency>"` with the entry's code (`#,##0.00" EUR"`). Several entries → text: each entry formatted in its own currency, joined
   by `; ` (`500,000.00 USD; 250,000.00 EUR`). An empty list → `—`. These cells are the one exception
   to the per-column 1×1 format broadcast: after the column broadcast, set `numberFormat` on each
-  single-entry cell whose `currency` is not `USD` (a 1×1 range per cell).
+  single-entry cell whose `currency` is not Step 3's `currency` — on every single-entry cell when
+  the run has no currency — a 1×1 range per cell.
 - When you write the Cap Table block, **cache `cap_table_end_row = 6 + capTableBlock.values.length`** —
   the convertibles and phantom units blocks (below) and the on-request liquidation-preference
   augmentation position themselves from this cached integer, never a sheet read.
@@ -289,7 +295,7 @@ A 4-row text band in **column B**, rows 1–4 (row 5 blank):
   three quantity columns `qty2`); number formats and widths come from the existing lookup maps.
   Provenance range: `CartaTab__Cap_Table_Phantom`. Empty `rows` → write nothing. Corp-only.
 - **The deeper holder view is chat-only, never written to the workbook by default** — it renders in
-  chat; write it to the sheet only if the user explicitly asks. No light prompt in the sheet.
+  chat; write it to the sheet only if the user explicitly asks.
 
 ## On-request drill-writes — shared rules (liquidation preferences & vesting)
 

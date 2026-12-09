@@ -4,7 +4,7 @@ description: See how much one person or grant has vested today, and when the res
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.128.11</carta-plugin>
+<carta-plugin>carta-cap-table:6.129.0</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 

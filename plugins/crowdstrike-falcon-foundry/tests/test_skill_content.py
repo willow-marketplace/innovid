@@ -109,6 +109,49 @@ class TestNGSIEMQueryRecipe:
 # ── Function I/O schema requirements (functions-development) ────────────────
 
 
+class TestNGSIEMQueryUseCase:
+    """Agents that picked this use case copied FoundryLogScale.execute_dynamic and failed the query eval.
+
+    functions-falcon-api and the published samples query with NGSIEM on search-all.
+    """
+
+    USE_CASE = "use-cases/ngsiem-query-export.md"
+
+    def _python(self):
+        return re.findall(r"```python\n(.*?)```", _read_skill(self.USE_CASE), re.S)
+
+    def test_query_examples_use_ngsiem_on_search_all(self):
+        queries = [block for block in self._python() if "start_search" in block]
+        assert queries, f"{self.USE_CASE}: no NGSIEM start_search example"
+        assert all('repository="search-all"' in block for block in queries)
+
+    @pytest.mark.parametrize("payload_key", ["resources", "body"])
+    def test_start_error_surfaces_the_sdk_message(self, monkeypatch, payload_key):
+        # Imported here so this PR doesn't edit the shared import block.
+        import sys  # pylint: disable=import-outside-toplevel
+        from types import SimpleNamespace  # pylint: disable=import-outside-toplevel
+        from unittest.mock import Mock  # pylint: disable=import-outside-toplevel
+
+        client = Mock()
+        client.start_search.return_value = {
+            "status_code": 403, payload_key: {"errors": [{"message": "Forbidden"}]},
+        }
+        monkeypatch.setitem(sys.modules, "falconpy", SimpleNamespace(NGSIEM=lambda: client))
+        query_example = next(block for block in self._python() if "def query_ngsiem" in block)
+        with pytest.raises(RuntimeError, match=r"start_search failed \(403\).*Forbidden"):
+            exec(query_example, {})
+        client.get_search_status.assert_not_called()
+
+    def test_no_example_queries_with_foundry_logscale(self):
+        for block in self._python():
+            assert "execute_dynamic" not in block, f"{self.USE_CASE}: query with NGSIEM, not FoundryLogScale.execute_dynamic"
+
+    def test_description_names_the_ngsiem_search_api(self):
+        description = re.search(r"^description: (.*)$", _read_skill(self.USE_CASE), re.M)[1]
+        assert "NGSIEM" in description and "FoundryLogScale" not in description
+
+
+
 class TestFunctionSchemaRequirements:
     """Verify function schema guidance covers Jeevan's Problem 3."""
 
@@ -524,6 +567,36 @@ class TestAIAgentsSkill:
         content = _read_skill(self.SKILL)
         assert "**Model settings**" in content
         assert "no preamble" in content
+
+
+class TestJsonOutputPreamble:
+    """A preamble before JSON isn't a long-reply problem, so parsed agents should use text output."""
+
+    SCHEMA = "skills/ai-agents-development/references/manifest-schema.md"
+
+    def _section(self):
+        content = _read_skill(self.SCHEMA)
+        start = content.index("### Output format json")
+        end = content.index("\n### ", start + 1)
+        return content[start:end]
+
+    def test_says_a_preamble_happens_on_short_replies(self):
+        assert re.search(r"reply size isn't the cause", self._section())
+
+    def test_recommends_text_output_whenever_code_parses(self):
+        assert re.search(r"whenever code parses the reply, use `output_format: text`", self._section())
+
+    def test_points_to_the_discarded_reply_in_the_trace(self):
+        section = self._section()
+        assert "`aw_agent.output`" in section
+        assert "`aw_agent_response` span" in section
+
+    def test_skill_links_resolve_to_the_section(self):
+        skill = _read_skill("skills/ai-agents-development/SKILL.md")
+        links = re.findall(r"manifest-schema\.md#(output-format-json[\w-]*)", skill)
+        heading = re.search(r"^### (Output format json.*)$", _read_skill(self.SCHEMA), re.M).group(1)
+        anchor = re.sub(r"[^\w\s-]", "", heading.lower()).replace(" ", "-")
+        assert links and set(links) == {anchor}
 
 
 # ── Agent tool exposure is documented on both sides ──────────────────────────
@@ -1073,6 +1146,46 @@ class TestScopeTableCasesAndRtr:
         assert "`real-time-response-admin:write`" in content
 
 
+class TestFunctionIntegrationResponseShape:
+    """Evals read a function's integration reply from foundry-js's resources wrapper and failed every call.
+
+    The SKILL.md example agents copy is foundry-js, so the function shape must sit next to it.
+    """
+
+    API = "skills/api-integrations/SKILL.md"
+
+    def _calling_section(self):
+        section = re.search(r"^## Calling API Integrations\n(.*?)(?=^## )", _read_skill(self.API), re.M | re.S)
+        assert section, f"{self.API}: missing ## Calling API Integrations"
+        return section[1]
+
+    def test_python_example_reads_the_vendor_body_directly(self):
+        python = re.findall(r"```python\n(.*?)```", self._calling_section(), re.S)
+        assert any('execute_command_proxy' in block and 'response["body"]' in block for block in python), \
+            "the calling section needs a Python example that reads response[\"body\"]"
+        assert not any("resources" in block and "response_body" in block for block in python), \
+            "a Python example must not read the foundry-js resources[0].response_body wrapper"
+
+    def test_python_example_checks_the_status_before_reading_the_body(self):
+        """A comment saying to check isn't code an agent copies; the example must branch on it."""
+        python = [block for block in re.findall(r"```python\n(.*?)```", self._calling_section(), re.S)
+                  if "execute_command_proxy" in block]
+        assert python, "the calling section needs a Python execute_command_proxy example"
+        block = python[0]
+        check = re.search(r'^if response\["status_code"\] >= 400:\n +return ', block, re.M)
+        assert check, "the example must return on response[\"status_code\"] >= 400"
+        assert check.start() < block.index('response["body"]["result"]'), "check the status before reading the body"
+
+    def test_python_example_supplies_the_servicenow_operation_and_path(self):
+        section = self._calling_section()
+        assert 'operation_id="GET__api_now_table_tablename_sys_id"' in section
+        assert 'path={"tableName": "incident", "sys_id": incident_id}' in section
+
+    def test_says_the_resources_wrapper_is_foundry_js_only(self):
+        assert re.search(r"`resources\[0\]\.response_body` wrapper is foundry-js only", self._calling_section())
+
+
+
 class TestFoundryJsExamples:
     """foundry-js examples must match the SDK (0.22.0 dist/*.d.ts and the foundryjs-demo sample)."""
 
@@ -1307,6 +1420,28 @@ class TestRbacWiring:
     def test_rollback_keeps_deploy_written_ids(self):
         for path in (self.SKILL, self.EXAMPLES):
             assert "Do NOT `git checkout manifest.yml`" in _read_skill(path), path
+
+
+class TestValidateWritesIds:
+    """`foundry apps validate` fills in missing IDs, so no skill may call it read-only."""
+
+    SKILL = "skills/development-workflow/SKILL.md"
+    PATTERNS = "skills/development-workflow/references/advanced-patterns.md"
+
+    @staticmethod
+    def _validate_lines(path):
+        return [line for line in _read_skill(path).splitlines() if "foundry apps validate" in line]
+
+    @pytest.mark.parametrize("path", [SKILL, PATTERNS], ids=["skill", "advanced-patterns"])
+    def test_says_validate_writes_ids_into_the_manifest(self, path):
+        lines = [line for line in self._validate_lines(path) if re.search(r"(?:writes|fills in)[^.]*(?:\bIDs?\b|`id`)[^.]*manifest\.yml", line)]
+        assert lines, f"{path}: say on a validate line that validate writes IDs into manifest.yml"
+
+    def test_sample_repo_guidance_reverts_validate_ids(self):
+        line = next(line for line in self._validate_lines(self.PATTERNS) if "without deploying" in line)
+        assert "git checkout manifest.yml" in line
+        assert "app_id:" in line
+
 
 
 class TestReservedNames:

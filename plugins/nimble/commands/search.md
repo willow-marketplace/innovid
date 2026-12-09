@@ -1,19 +1,13 @@
 ---
 name: search
-description: Search the user’s Notion workspace using the Notion MCP server and Notion Workspace Skill.
+description: Search the web with Firecrawl and summarize the results with sources
 ---
 
-Use the Notion Workspace Skill together with the `notionApi` MCP server to search the user's Notion workspace
-for content related to `$ARGUMENTS`.
+# Firecrawl search
 
-Behavior:
+Search for: $ARGUMENTS
 
-- Interpret `$ARGUMENTS` as a natural-language search query (e.g. "Q1 roadmap", "customer feedback", "bugs triage").
-- Prefer fast, high-signal tools such as workspace search or database queries.
-- If multiple results are found, summarize them as a short, scannable list, including:
-  - Page/database title
-  - Type (page, database, task list, etc.)
-  - A one-line description or key fields
-- If no results are found, suggest refinements or alternative queries.
-
-When you answer, **do not** dump raw JSON. Return a human-readable summary with links/identifiers that the user can click in Notion.
+Follow the `firecrawl` skill. Use `firecrawl_search` with the query and any
+constraints the user gave (dates, sites, region). If no query was given, ask for
+one. Read a result with `firecrawl_scrape` only when the answer needs more than
+the excerpt. Cite the source URL for each claim.
