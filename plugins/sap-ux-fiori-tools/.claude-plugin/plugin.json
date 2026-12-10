@@ -1,8 +1,8 @@
 {
   "name": "sap-ux-fiori-tools",
-  "version": "1.17.19",
+  "version": "1.17.21",
   "description": "MCP server and skills for SAP Fiori development. Build, modify, and test SAP Fiori Elements applications with AI assistance.",
-  "updatedAt": "2026-12-08T12:03:36.541Z",
+  "updatedAt": "2026-12-10T09:09:29.286Z",
   "author": {
     "url": "https://www.sap.com",
     "name": "SAP SE",
@@ -24,7 +24,7 @@
       "args": [
         "--yes",
         "--ignore-scripts",
-        "@sap-ux/fiori-mcp-server@1.18.11",
+        "@sap-ux/fiori-mcp-server@1.18.12",
         "fiori-mcp"
       ],
       "type": "stdio",

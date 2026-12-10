@@ -2,7 +2,7 @@
   "name": "dbt",
   "version": "1.6.0",
   "description": "Skills for analytics engineering with dbt — building models, writing tests, querying the semantic layer, troubleshooting jobs, and more.",
-  "updatedAt": "2026-11-19T00:27:28.824Z",
+  "updatedAt": "2026-12-10T09:07:52.091Z",
   "author": {
     "name": "dbt Labs"
   },

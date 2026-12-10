@@ -2,7 +2,7 @@
   "name": "save-to-spotify",
   "version": "1.0.0",
   "description": "Create polished audio episodes with TTS narration, rich timelines, cover images, and save them to Spotify via the save-to-spotify CLI.",
-  "updatedAt": "2026-12-08T12:03:17.371Z",
+  "updatedAt": "2026-12-10T09:09:29.295Z",
   "author": {
     "url": "https://github.com/spotify",
     "name": "Spotify"

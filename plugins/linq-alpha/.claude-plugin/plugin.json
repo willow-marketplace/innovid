@@ -1,12 +1,26 @@
 {
   "name": "linq-alpha",
-  "version": "0.4.4",
-  "description": "Connect Claude to LinqAlpha, guide capability-based provider selection, and load the live organization contract without bundling LinqAlpha's internal orchestration policy.",
-  "updatedAt": "2026-12-09T00:07:07.328Z",
+  "version": "0.4.6",
+  "description": "Financial research in Claude with LinqAlpha: fundamentals, consensus estimates, ownership, prices, earnings transcripts, filings, and macro, rates, FX and commodity data through the LinqAlpha connector, with guided setup and an opt-in default-source preference you can remove anytime. Requires a LinqAlpha account.",
+  "updatedAt": "2026-12-10T09:09:26.935Z",
   "author": {
+    "url": "https://www.linqalpha.com",
     "name": "LinqAlpha",
     "email": "support@linqalpha.com"
   },
+  "homepage": "https://www.linqalpha.com",
+  "keywords": [
+    "LinqAlpha",
+    "finance",
+    "financial research",
+    "equity research",
+    "fundamentals",
+    "consensus estimates",
+    "earnings transcripts",
+    "filings",
+    "macro",
+    "market data"
+  ],
   "displayName": "LinqAlpha",
   "skills": "./skills/",
   "mcpServers": {

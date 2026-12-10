@@ -24,7 +24,7 @@ Useful post fields: `share_id`, `share_published_time`, `share_text`, `share_url
 ## Publishing
 - `create_post` takes commentary (up to 3,000 characters), a link, or both. A link is shared as an article card and needs `link_title`, because LinkedIn does not fetch the page title; `link_description` is optional.
 - `create_image_post` takes a public https image URL, or an `image_urn` from `upload_image`, plus optional commentary.
-- `upload_image` takes one local image file (JPEG, PNG or GIF) through `upload_files` and publishes nothing.
+- `upload_image` takes one local image file (JPEG, PNG or GIF) through `upload_files` and publishes nothing. No upload widget appears in an IDE, so run the `curl` command that `upload_files` returns with the user's file path, then use the returned `image_urn`.
 - If write actions are not enabled for the account, send the user to https://onboard.windsor.ai/app/settings/account.
 
 ## Reference real data

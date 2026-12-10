@@ -1,16 +1,16 @@
 ---
 name: carta-manage-securities
-description: "Edit, cancel, transfer or buy back (repurchase) an issued security, with a preview first. Covers fixing, correcting, amending, cancelling, partly cancelling, uncancelling or undoing the termination of a certificate, option grant, SAFE, note, RSU, RSA, SAR, CBU, PIU or warrant; transferring shares, an RSA, a PIU, a warrant or a note; buying back shares; recording an option or warrant exercise; changing the post-termination exercise periods of option grants, RSUs, SARs or CBUs; approving or rejecting exercise requests; completing a linked PIU's pending request; and entering an RSA's payment details. Also shows one security, or a list of one type, in an app. For a departure (stop vesting, cancel unvested equity), use carta-terminate-stakeholder. A grant whose holder is already terminated in Carta can get a new exercise period here. Not for a holder who exercises their own options: here an admin records an exercise on a named security. For a one-line fact about a holder's grants, use carta-cap-table."
+description: Edit, cancel, transfer or buy back (repurchase) an issued security, previewed first. Covers fixing, correcting, amending, cancelling, partly cancelling, uncancelling or undoing the termination of a certificate, option grant, SAFE, note, RSU, RSA, SAR, CBU, PIU or warrant; transferring shares, an RSA, a PIU, a warrant or a note; buying back shares; recording an option or warrant exercise; changing the post-termination exercise periods of option grants, RSUs, SARs or CBUs; opening, changing or canceling an exercise window (Option Exercise Off); approving or rejecting exercise requests; completing a linked PIU's pending request; entering an RSA's payment details; and canceling a pending exercise. Also shows securities in an app. For a departure (stop vesting, cancel unvested equity), use carta-terminate-stakeholder. Not for a holder who exercises their own options (admins record one here). For a one-line fact about a holder's grants, use carta-cap-table.
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.129.0</carta-plugin>
+<carta-plugin>carta-cap-table:6.131.1</carta-plugin>
 
 # Manage securities
 
 Edit, cancel, partly cancel, uncancel, transfer or buy back an issued security, undo its termination, record an
-option or warrant exercise, change post-termination exercise periods, approve or reject an exercise request, or
-enter an RSA's payment details.
+option or warrant exercise, change post-termination exercise periods, open, change or cancel an exercise window,
+approve or reject an exercise request, enter an RSA's payment details, or cancel a pending exercise.
 Carta checks each change in a
 **preview** and saves it as a plan; nothing changes until the user approves and you apply it. To
 issue new equity, use `carta-issuance`. This skill is not for a departure: when someone left and
@@ -37,19 +37,26 @@ of the tool next to `name` and `arguments`, never in `arguments`. `<surface>` is
 | Transfer shares, an RSA or a PIU | `cap_table__compute__transfer_security_preview` |
 | Transfer a warrant or a convertible note | `cap_table__compute__transfer_other_security_preview` |
 | Buy back shares, an RSA or a PIU | `cap_table__compute__repurchase_security_preview` |
-| Record an option exercise | `cap_table__compute__record_exercise_preview` |
+| Record a cash or net option exercise | `cap_table__compute__record_exercise_preview` |
+| Enter a 409A valuation that a net exercise needs (US company) | `cap_table__compute__add_409a_valuation_preview` |
 | Exercise a warrant | `cap_table__compute__exercise_warrant_preview` |
 | Change post-termination exercise periods | `cap_table__compute__change_exercise_window_preview` |
+| Open an exercise window | `cap_table__compute__add_option_exercise_window_preview` |
+| Change an exercise window | `cap_table__compute__edit_option_exercise_window_preview` |
+| Cancel an exercise window | `cap_table__compute__cancel_option_exercise_window_preview` |
 | Approve an exercise request | `cap_table__compute__approve_exercise_request_preview` |
 | Reject an exercise request | `cap_table__compute__reject_exercise_request_preview` |
 | Complete a pending repurchase request | `cap_table__compute__complete_repurchase_request_preview` |
 | Complete a pending termination request | `cap_table__compute__complete_termination_request_preview` |
 | Enter an RSA's payment details | `cap_table__compute__record_rsa_payment_preview` |
+| Cancel a pending exercise of a grant, RSU or CBU | `cap_table__compute__cancel_pending_exercise_preview` |
 
-The inputs of the transfer, buyback, exercise, exercise request and RSA payment previews are in
+The inputs of the transfer, buyback, exercise, exercise request, RSA payment and pending exercise cancel previews are in
 [references/transfer-buyback-exercise.md](references/transfer-buyback-exercise.md). Read it also
 for a forfeiture, before you answer: a forfeiture is a buyback or a cancel, and you ask which one
 in one `AskUserQuestion`. The inputs of the exercise period change are in [references/exercise-periods.md](references/exercise-periods.md).
+An exercise window is not a post-termination exercise period: read
+[references/exercise-windows.md](references/exercise-windows.md) to tell them apart and for the window inputs.
 A cancel, buyback or request of a PIU linked to a PIU at another company follows [§ Linked PIUs](#linked-pius).
 
 Run only the actions in this table. An edit can add signed files to one security, as
@@ -63,8 +70,9 @@ the Carta web app, and offer the fields the bootstrap marks `eligible`. Then sto
 `security_type` is one of `certificate`, `option_grant`, `convertible_note`, `rsu`, `rsa`, `sar`,
 `cbu`, `piu` or `warrant`. The action narrows it: a transfer or buyback of shares is
 `certificate`, `rsa` or `piu`, a warrant or note transfer is `warrant` or `convertible_note`, a
-recorded exercise is `option_grant`, a warrant exercise is `warrant`, an RSA payment is `rsa`, and an
-exercise period change is `option_grant`, `rsu`, `sar` or `cbu`. Offer only those types for that action. Take it from the
+recorded exercise is `option_grant`, a warrant exercise is `warrant`, an RSA payment is `rsa`, an
+exercise period change is `option_grant`, `rsu`, `sar` or `cbu`, and a cancel of a pending exercise is
+`option_grant`, `rsu` or `cbu`. Offer only those types for that action. Take it from the
 user's words first: "RSU" or "restricted stock unit" is
 `rsu`, "RSA" or "restricted stock award" is `rsa`, "SAR", "UAR" or "stock appreciation right" is
 `sar`, "CBU", "cash bonus unit" or "phantom equity" is `cbu`, "PIU", "profits interest" or
@@ -90,8 +98,8 @@ common or preferred units), `piu`, `cbu` and `rsu`. Send only the type the user 
 
 ## Gates
 
-**Required inputs**: the security (label, id or holder) or the exercise request, and the
-action. Carta finds the company, and when to ask for it, as [§ Calls](#calls) says. Each
+**Required inputs**: the security (label, id or holder), the exercise request or the exercise
+window, and the action. Carta finds the company, and when to ask for it, as [§ Calls](#calls) says. Each
 action's own inputs are in [§ Flow](#flow) step 3. Ask only for what is missing. With no
 security named, show the table of the type, as [§ Show securities](#show-securities) says.
 
@@ -99,7 +107,7 @@ security named, show the table of the type, as [§ Show securities](#show-securi
 the arithmetic named here. For an edit, you choose only the `reason` and write the note from the user's words, and you show both.
 For a buyback priced per share, you work out `cost` as
 [transfer-buyback-exercise.md § Buy back](references/transfer-buyback-exercise.md#buy-back-shares-an-rsa-or-a-piu)
-says. For a new last day to exercise, you count the window in days as
+says. For a new last day to exercise, you count the exercise period in days as
 [exercise-periods.md § Last day to exercise](references/exercise-periods.md#last-day-to-exercise)
 says. You pick no other value.
 
@@ -114,7 +122,10 @@ says. You pick no other value.
 3. **The server decides.** Offer only actions, securities and fields the bootstrap marks as
    available, selectable or eligible. For anything else, quote its `why_not.message`. A
    `single_security_only` field still changes, one security per change
-   ([change-flow.md § Several securities](references/change-flow.md#several-securities)).
+   ([change-flow.md § Several securities](references/change-flow.md#several-securities)). An action
+   whose section makes no bootstrap, such as the exercise requests and the 409A preview of
+   [transfer-buyback-exercise.md § Record an option exercise](references/transfer-buyback-exercise.md#record-an-option-exercise),
+   follows the rules of its section instead.
 4. **Quote Carta's messages word for word**: blockers, failed checks and errors.
 5. **Follow the result.** When a result has `next_step` or `how_to_reply`, do what it says.
    Render the Change page app only as
@@ -160,6 +171,7 @@ and `arguments`.
 | Exercise requests | `read_tool` | `cap_table__list__company_exercise_requests` |
 | Pending repurchase requests | `read_tool` | `cap_table__list__pending_repurchase_requests` |
 | Pending termination requests | `read_tool` | `cap_table__list__pending_termination_requests` |
+| Exercise windows | `read_tool` | `cap_table__list__option_exercise_windows` |
 | Preview | `read_tool` | the preview in [§ Actions](#actions) |
 | Change page app | `view_remote_panel` | `cap_table:view:change_page` |
 | Securities table app | `view_remote_panel` | `cap_table:view:securities` |
@@ -169,7 +181,7 @@ and `arguments`.
 
 The company: follow `${CLAUDE_PLUGIN_ROOT}/references/find-the-company.md` (the plugin's own
 `references/`, not this skill's; read it by that path, do not search for it). The first read
-(the bootstrap, the exercise requests, the pending requests or a securities read) sends the id or name the user gave
+(the bootstrap, the exercise requests, the pending requests, the windows or a securities read) sends the id or name the user gave
 as `company`, or no `company`. Each later read, preview and apply sends that read's
 `meta.company.id`; the approval question names `meta.company.name`, or the company `label` the
 user picked when that name is empty. With neither, call `list_accounts` once and take the `name`
@@ -238,7 +250,8 @@ OpCo PIU). A security read gives the link in `linked_security`, or null.
   it stays as it is, or a request waits for an admin of the other company (when the user cannot
   change that company). Show that sentence of the `summary` word for word with the preview, also
   under a cancel's table, and name the other company in the approval. Never make a second preview
-  for the linked PIU. A reverse cancel and an undo termination reverse the linked PIU too.
+  for the linked PIU. When it stays as it is, never offer to edit, cancel or buy back the linked
+  PIU by hand to match. A reverse cancel and an undo termination reverse the linked PIU too.
 - **Complete a pending request.** At the company that holds the linked PIU, read
   `cap_table__list__pending_repurchase_requests` or `cap_table__list__pending_termination_requests`.
   Show each row (its PIU, quantity, date and, for a buyback, cost), then make one preview per
@@ -254,6 +267,8 @@ OpCo PIU). A security read gives the link in `linked_security`, or null.
      ([transfer-buyback-exercise.md § Exercise requests](references/transfer-buyback-exercise.md#exercise-requests)).
    - **A pending repurchase or termination request:** read the requests instead
      ([§ Linked PIUs](#linked-pius)).
+   - **An exercise window:** read the windows instead
+     ([exercise-windows.md](references/exercise-windows.md)).
    - **No security and no holder named:** show the table first as
      [§ Show securities](#show-securities) says.
    - **A security or a holder named:** call the bootstrap once per change and type (twice only for the label retry in [§ Actions](#actions)), after any earlier apply, with
@@ -282,9 +297,11 @@ OpCo PIU). A security read gives the link in `linked_security`, or null.
    ([§ Actions](#actions)), never in this round. When the request has several changes, start the first question with the split
    sentence in [§ Several changes](#several-changes). Edits of several securities with one reason
    are one change, also when the types are different. Do not say the split sentence for them. Send dates as `YYYY-MM-DD`. Turn a relative date ("last Friday") into a date from
-   the bootstrap's `today`, and show it. Every preview takes
+   the bootstrap's `today`, and show it; an exercise window takes dates only as
+   [exercise-windows.md § Inputs](references/exercise-windows.md#inputs) says. Every preview takes
    `company`. The modify, cancel, partial cancel, reverse cancel, undo termination,
-   `transfer_other_security_preview` and `change_exercise_window_preview` previews also take
+   `transfer_other_security_preview`, `change_exercise_window_preview` and
+   `cancel_pending_exercise_preview` previews also take
    `security_type`, the same as the
    bootstrap that found the security. The other previews refuse it. A preview with `changes` sends
    `security_type` in each item instead.
@@ -306,9 +323,12 @@ OpCo PIU). A security read gives the link in `linked_security`, or null.
    - **Reverse cancel:** `security` and `reason`. `notes` is required when the reason is
      `Other - describe below`.
    - **Undo termination:** `security` only.
-   - **Transfer, buy back, record an option or warrant exercise, an exercise request, or an RSA
-     payment:** see [references/transfer-buyback-exercise.md](references/transfer-buyback-exercise.md).
+   - **Transfer, buy back, record an option or warrant exercise, an exercise request, an RSA
+     payment, or a pending exercise to cancel:** see
+     [references/transfer-buyback-exercise.md](references/transfer-buyback-exercise.md).
    - **Change exercise periods:** see [references/exercise-periods.md](references/exercise-periods.md).
+   - **Open, change or cancel an exercise window:** see
+     [references/exercise-windows.md](references/exercise-windows.md).
 4. **Preview.** Every change goes through the preview in [§ Actions](#actions), never
    `cap_table__mutate__modify_issuable`, which keeps no Change page. Send the bootstrap's
    `thread_id` only to `modify_securities_preview`. Every other preview sends no `thread_id` on
@@ -384,6 +404,7 @@ Quote Carta's `message` word for word in each case ([Hard rule 4](#hard-rules)).
 | `too_large` on `security` | Split the securities into parts of the size Carta's `message` names, one change per part ([change-flow.md § Several securities](references/change-flow.md#several-securities) step 4). |
 | `too_large`: "The response is larger than the token budget" | Read again with fewer securities or fewer `fields`. |
 | `throttled` | Say Carta is busy. Wait, then call again once. If it fails again, stop. |
+| `cap_table_updating` on apply | Say Carta is processing this record. Wait a minute, then call the apply tool again once with the same `plan_id` and `summary`. If it fails again, stop. |
 | `internal_error` on apply | Call the apply tool again once with the same `plan_id` and `summary`: a plan applies only once, and a second call returns the stored result. If it fails again, say Carta has a temporary problem and the change may or may not have been applied. Read the securities before any new preview. |
 | `internal_error` on a read or preview | Follow the error's `fix`. If it has no `fix`, call again once. If it fails again, say Carta has a temporary problem. Stop. |
 | `plan_stale`: "The cap table changed after the preview." | Say a security changed in Carta after the preview. Preview again on the same `thread_id`, then ask for approval of the new preview as [§ Flow](#flow) step 7 says. |
@@ -398,9 +419,11 @@ several types, each with its own values, in one preview with `changes`, up to
 `limits.max_securities` securities
 ([change-flow.md § Several securities](references/change-flow.md#several-securities)). Cancels,
 partial cancels, reverse cancels, undone terminations, transfers, buybacks, RSA payments and option
-and warrant exercises take one security each, and an approval or a rejection one exercise request. An exercise
+and warrant exercises take one security each, and an approval, a rejection or a cancel of a pending
+exercise one exercise request. An exercise
 period change takes grants of one type, up to the cap in
-[exercise-periods.md § Inputs](references/exercise-periods.md#inputs). Different
+[exercise-periods.md § Inputs](references/exercise-periods.md#inputs). An exercise window change
+takes one window. Different
 reasons are separate changes. Run each change as its own pass through steps 1 to 8, and say the
 split first, with the type of each security: *"These are two changes, an edit of certificate CS-1
 and a cancel of option grant ES-12. I'll apply them one at a time, starting with CS-1."* Put this
@@ -422,8 +445,10 @@ End the run with one short message and nothing after it:
 - One bullet per security that changed: label, field, before → after. For a transfer, buyback
   or exercise: label, what happened and the quantity, for example `CS-12 · 100 shares
   transferred to the Smith Family Trust`. For an exercise period change: label, termination
-  reason, before → after, for example `ES-12 · Voluntary termination 3 months → 12 months`. For an exercise request: the holder, the grant label
-  and approved or rejected. For an RSA payment: label and the payment date, for example
+  reason, before → after, for example `ES-12 · Voluntary termination 3 months → 12 months`. For an
+  exercise window: its name and dates, before → after, or canceled, for example `Q4 2026 exercise
+  window · 10/01/2026–12/31/2026 → 10/01/2026–01/31/2027`. For an exercise request: the holder, the grant label
+  and approved, rejected or canceled. For an RSA payment: label and the payment date, for example
   `RSA-3 · payment recorded on 03/02/2026`.
 - One bullet per change that was not applied.
 - One line only for something that cannot be undone or is still running, such as an email to a

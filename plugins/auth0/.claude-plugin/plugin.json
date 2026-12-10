@@ -1,8 +1,8 @@
 {
   "name": "auth0",
-  "version": "2.9.2",
+  "version": "2.10.0",
   "description": "Add Auth0 authentication to any app: login, MFA, SSO, Organizations, RBAC, custom domains, and branding. Debug auth errors and migrate from other providers.",
-  "updatedAt": "2026-12-08T12:00:14.410Z",
+  "updatedAt": "2026-12-10T09:08:05.597Z",
   "author": {
     "url": "https://auth0.com",
     "name": "Auth0",
@@ -29,5 +29,11 @@
     "quickstart"
   ],
   "displayName": "Auth0",
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "mcpServers": {
+    "auth0-management": {
+      "url": "https://mcp.auth0.com/mcp/management",
+      "type": "streamable-http"
+    }
+  }
 }

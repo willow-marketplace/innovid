@@ -2,7 +2,7 @@
   "name": "hookify",
   "version": "1.0.0",
   "description": "Easily create hooks to prevent unwanted behaviors by analyzing conversation patterns",
-  "updatedAt": "2026-12-09T00:06:50.020Z",
+  "updatedAt": "2026-12-10T09:09:22.195Z",
   "author": {
     "name": "Anthropic",
     "email": "support@anthropic.com"

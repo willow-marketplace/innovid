@@ -43,7 +43,7 @@ cp .env.example .env.local
 
 ### Prisma ORM projects
 
-If the repo has `prisma/schema.prisma`, provision Prisma Postgres with these steps instead of the preferred path below:
+If the repo has `prisma.config.ts` or `prisma/schema.prisma`, provision Prisma Postgres with these steps instead of the preferred path below:
 
 ```bash
 vercel integration guide prisma

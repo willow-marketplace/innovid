@@ -6,7 +6,7 @@ Manage and analyze Google Ads, Meta Ads, Instagram, TikTok Ads, LinkedIn Ads and
 
 - **Report on ad accounts:** campaigns, ad groups, keywords, search terms, quality score, impression share, spend, conversions and cost per conversion, across one platform or several at once
 - **Report on organic social:** reach, views, engagement, follower growth and Reels watch time across Instagram, Facebook Pages, LinkedIn Pages, Threads, TikTok, YouTube and Google Business Profile
-- **Make changes after you confirm:** pause or enable campaigns, change budgets, set Google Ads bids and bidding strategies, create Google Ads campaigns and responsive search ads, push negative keywords, publish Instagram posts, carousels, Reels and stories, post to Facebook Pages, LinkedIn Pages, Threads and Google Business Profile, reply to, hide or delete Instagram comments, answer Threads replies and Google reviews, and update Google Business Profile hours and listing details
+- **Make changes after you confirm:** pause or enable campaigns, change budgets, set Google Ads bids and bidding strategies, create Google Ads Search and Performance Max campaigns and responsive search ads, push negative keywords, build Meta Ads campaigns, ad sets, ads and lead forms, update Google Merchant Center products, publish Instagram posts, carousels, Reels and stories, post to Facebook Pages (including videos and Reels), LinkedIn Pages, Threads and Google Business Profile, reply to, hide or delete Instagram comments, answer Threads replies and Google reviews, reply to and moderate YouTube comments and update video details, and update Google Business Profile hours and listing details
 - **Combine sources:** ad spend next to GA4 sessions, CRM deals or Shopify orders
 - **Use the data in code:** seed dashboards, generate fixtures and TypeScript types, build data pipelines
 
@@ -77,7 +77,7 @@ Claude loads these automatically when a request matches, or you can call them by
 
 - **Marketing Analyst** handles multi-step performance work for one business or client across ads, organic, analytics and revenue: diagnosing a drop, finding what drives results, weekly reviews with recommended changes.
 - **Portfolio Analyst** runs the same review across many accounts at once — every client of an agency, or every brand, site, location or market of one business — and returns one row per entity with flags and proposed changes. Read-only.
-- **Attribution Analyst** joins ad spend to analytics, CRM, store and accounting records to show which channels produce leads, customers and revenue, and reports how much of the data actually matched. Read-only.
+- **Blended Revenue Analyst** joins ad spend to analytics, CRM, store and accounting records to show which channels produce leads, customers and revenue, and reports how much of the data actually matched. Read-only.
 - **Social Media Analyst** handles multi-step organic social work: which formats and topics drive reach, why reach dropped, weekly social reviews, or the same review across every client or brand. Read-only; it proposes posts and replies for you to confirm.
 - **Business Data Analyst** handles developer work: cross-platform data pulls, ETL pipelines and dashboard data integration.
 

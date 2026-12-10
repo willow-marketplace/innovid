@@ -4,7 +4,7 @@ description: "Issue securities to people on your cap table: certificates, option
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.129.0</carta-plugin>
+<carta-plugin>carta-cap-table:6.131.1</carta-plugin>
 
 # Issue Securities
 
@@ -255,9 +255,9 @@ Every run.
    (✅ *"looking up Jane"* / ❌ *"pulling stakeholder id 12345"*), and never render `(<number>)`
    after a name. Humanize payload keys before surfacing them, `banner_errors` included:
    `_` → space, Title Case, exceptions in [labels.md](references/labels.md).
-9. **A document that names another company: one `AskUserQuestion` with the options
-   `Use it anyway`, then `Stop`, word for word and neither recommended, never a question in
-   text** ([companion-surface.md § 5](references/companion-surface.md#5-build-the-draft-set)).
+9. **A document that names another company: one `AskUserQuestion` with two options, go on
+   at this company or stop, neither recommended, never a question in text, and save nothing
+   before the answer** ([companion-surface.md § 5](references/companion-surface.md#5-build-the-draft-set)).
 
 Every rule here comes from a real run that went wrong ([incidents.md](references/incidents.md)).
 

@@ -6,7 +6,7 @@ description: |-
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.98.12</carta-plugin>
+<carta-plugin>carta-investors:7.102.3</carta-plugin>
 
 [PATTERN carta-writing-style v0.0.2]
 [PATTERN etiquette v0.0.6]

@@ -1,10 +1,10 @@
 ---
 name: carta-valuation-history
-description: "See a company's 409A and other valuations, and when the current one expires. Covers valuation history and current fair market value (FMV): 409A, EMI, CSOP or share price. Use for questions about valuations, FMV, exercise prices, or expiry. Not for cross-portfolio comparisons — prefer a portfolio-benchmarks skill."
+description: "See a company's 409A and other valuations, and when the current one expires. Covers valuation history and current fair market value (FMV): 409A, EMI, CSOP or share price, and where to order or review a 409A. Use for questions about valuations, FMV, exercise prices, expiry, ordering a 409A or reviewing a draft. Not for cross-portfolio comparisons — prefer a portfolio-benchmarks skill."
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.129.0</carta-plugin>
+<carta-plugin>carta-cap-table:6.131.1</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 
@@ -26,6 +26,7 @@ of the tool next to `name` and `arguments`, never in `arguments`. `<surface>` is
 - "Show me the FMV history" / "Has the FMV changed recently?"
 - "When does the valuation expire?" / "Is the valuation still valid?"
 - "What's the exercise price for common stock?"
+- "I want to order a 409A" / "Is my 409A in progress?" / "Review and accept the draft 409A"
 
 ## Prerequisites
 
@@ -71,6 +72,32 @@ If more than one row is active, they are all current — an AMV/UMV pair, or sev
 - No `expiration_date` — say it does not expire on a fixed date rather than inferring one.
 
 Then present the results as in Presentation.
+
+## Ordering, status and reviewing a 409A
+
+These asks are about a 409A the company orders from Carta, not about the valuations already on
+file. Ordering and reviewing happen on two pages in Carta; this skill reads and links, and never
+orders, accepts, previews or saves.
+
+Read the company's open requests first:
+
+```
+read_tool({"name": "cap_table__list__valuation_requests", "arguments": {"corporation_id": corporation_id}})
+```
+
+`results` has one row per open request (ordered or in progress) with its `status`. An empty list
+means no open request. Take the Carta address from the scheme and host of the read's
+`meta.web_url`; with none, call `get_current_user` and use its `base_url`. Never hardcode a host. The
+company id is `corporation_id` from the read (or `meta.company.id`), never typed from memory.
+
+| The user | Do |
+|---|---|
+| Wants to order a 409A | If a request is open, say so with its status and link only the dashboard, where the open request is resolved first. Give no order form link while any request is open, even an old or stalled one, and not as a "for later" link. If none is open, link the order form `<base>/corporations/<corporation_id>/409A/request/` and say a company editor is needed to place the order. |
+| Asks where a 409A stands | Give each open request's `status` as the read returned it, or say none is open, and link the dashboard `<base>/corporations/<corporation_id>/409A/`. Never guess a status. |
+| Has a delivered draft to review or accept | Link the dashboard: "Review 409A report" and the accept step are there. Say the review and acceptance happen in Carta. |
+
+A company without a 409A subscription is sent to the subscribe page when it opens the dashboard:
+say so when the read or the user shows it has none.
 
 ## Gates
 

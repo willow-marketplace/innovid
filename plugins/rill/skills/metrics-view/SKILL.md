@@ -224,13 +224,28 @@ explore:
 - `{regex: "^total_.*"}` to inherit fields whose names match a regex
 
 **Rules that will cause parse errors if violated:**
-- Do NOT set `dimensions:` or `measures:` in a derived metrics view. It can only select from the parent's fields, never define new ones. If a new dimension or measure is needed, add it to the parent metrics view first, then select it in the derived view.
+- A derived metrics view never defines new dimensions or measures. If a new dimension or measure is needed, add it to the parent metrics view first, then select it in the derived view.
+- `dimensions:` and `measures:` in a derived metrics view only override the presentation of selected parent fields (see below). Each entry needs `name:` and must not set `column`, `expression`, `type`, `window`, `per`, `requires` or any other key that defines the field.
 - Do NOT set `model:`, `table:`, `connector:`, `database:`, `database_schema:` or `cache:`. These are always inherited from the parent.
 - `parent_dimensions:` and `parent_measures:` are only valid when `parent:` is set.
 - `smallest_time_grain:`, if set, must be equal to or coarser than the parent's (e.g. parent `hour`, child `day` is fine; child `minute` is not).
 - The parent must be a valid metrics view in the project. If the parent has an error, fix the parent first.
 
 **Properties you can override**: `display_name`, `description`, `timeseries`, `smallest_time_grain`, `first_day_of_week`, `first_month_of_year`, `ai_instructions`. If omitted, `timeseries` and the time settings are inherited from the parent; `display_name` and `description` are not inherited.
+
+**Overriding field presentation**: list parent fields under `dimensions:` or `measures:` to change how they are shown, without editing the parent (for example when the parent is generated). Keys you set replace the parent's; keys you omit are inherited. Dimensions accept `display_name`, `description` and `tags`; measures also accept `format_preset`, `format_d3`, `format_d3_locale`, `lower_is_better` and `valid_percent_of_total`. Setting `format_preset` replaces the parent's `format_d3` and vice versa. An override cannot clear a value: empty values, and `false` for `lower_is_better` or `valid_percent_of_total`, are errors.
+
+```yaml
+type: metrics_view
+parent: orders
+dimensions:
+  - name: country
+    display_name: Market
+measures:
+  - name: total_revenue
+    display_name: Net Revenue
+    format_preset: currency_eur
+```
 
 **Security**: the parent's security rules are always inherited. If the derived view sets its own `security.access`, it replaces the parent's `access` rule; all other parent rules (`row_filter`, `exclude`, etc.) still apply, and any rules on the derived view are added on top. This makes derived views a good fit for narrowing access for a particular audience:
 
@@ -593,13 +608,8 @@ allOf:
             description: Refers to the description for the metrics view
             type: string
         dimensions:
-            description: Relates to exploring segments or dimensions of your data and filtering the dashboard
+            description: Relates to exploring segments or dimensions of your data and filtering the dashboard. In a derived metrics view, entries override the presentation of the parent's dimensions instead (see [overrides in derived metrics views](#overrides-in-derived-metrics-views))
             items:
-                anyOf:
-                    - required:
-                        - column
-                    - required:
-                        - expression
                 properties:
                     column:
                         description: A categorical column.
@@ -667,7 +677,7 @@ allOf:
             description: The maximum time span any single query against this metrics view may cover, expressed as an ISO 8601 duration with day-or-larger granularity (e.g. `P90D`, `P3M`, `P1Y`). Sub-day durations such as `PT12H` are not supported. Applies independently to the primary and comparison time ranges. If unset, no limit is enforced.
             type: string
         measures:
-            description: Used to define the numeric aggregates of columns from your data model
+            description: Used to define the numeric aggregates of columns from your data model. In a derived metrics view, entries override the presentation of the parent's measures instead (see [overrides in derived metrics views](#overrides-in-derived-metrics-views))
             items:
                 properties:
                     description:
@@ -741,7 +751,7 @@ allOf:
                         description: 'Measure calculation type: "simple" for basic aggregations, "derived" for calculations using other measures, or "time_comparison" for period-over-period analysis. Defaults to "simple" unless dependencies exist.'
                         type: string
                     valid_percent_of_total:
-                        description: Indicates whether percent-of-total values should be rendered for this measure.
+                        description: Indicates whether the measure's values sum across dimension values, which is true of sums and false of averages, ratios and distinct counts. When true, dashboards show percent-of-total values for the measure, and explore time series stack dimension comparisons by default when this is true of every measure in the explore.
                         type: boolean
                     window:
                         anyOf:
@@ -774,7 +784,7 @@ allOf:
             description: Refers to the model powering the dashboard (either model or table is required)
             type: string
         parent:
-            description: Refers to the parent metrics view from which this metrics view is derived. If specified, this will inherit properties from the parent metrics view
+            description: Refers to the parent metrics view from which this metrics view is derived. If specified, this will inherit properties from the parent metrics view, and `dimensions` and `measures` can only override the presentation of the parent's fields (see [overrides in derived metrics views](#overrides-in-derived-metrics-views))
             type: string
         parent_dimensions:
             $ref: '#/definitions/field_selector_properties'
@@ -871,6 +881,91 @@ allOf:
             type: string
       title: Properties
       type: object
+    - else:
+        properties:
+            dimensions:
+                items:
+                    anyOf:
+                        - required:
+                            - column
+                        - required:
+                            - expression
+      if:
+        required:
+            - parent
+        title: Overrides in derived metrics views
+      then:
+        description: |-
+            When `parent` is set, `dimensions` and `measures` don't define new fields.
+            Each entry names a dimension or measure of the parent that `parent_dimensions` or `parent_measures` selects, and overrides how it is presented, for example to relabel a field defined in a generated parent file.
+            Keys that an entry sets replace the parent's values, and keys that it leaves out are inherited.
+            Keys that define a field, such as `column`, `expression`, `type`, `window`, `per` or `requires`, are errors.
+            An override cannot clear a value: empty values, and `false` for `lower_is_better` or `valid_percent_of_total`, are errors.
+            See [Derived metrics views](/developers/build/metrics-view/derived-metrics-views#dimensions-and-measures) for examples.
+        properties:
+            dimensions:
+                description: Overrides of the parent's dimensions
+                items:
+                    additionalProperties: false
+                    properties:
+                        description:
+                            description: Replaces the dimension's description
+                            type: string
+                        display_name:
+                            description: Replaces the dimension's display name
+                            type: string
+                        name:
+                            description: The name of the parent dimension to override
+                            type: string
+                        tags:
+                            description: Replaces the dimension's tags
+                            items:
+                                type: string
+                            type: array
+                    required:
+                        - name
+                    type: object
+                type: array
+            measures:
+                description: Overrides of the parent's measures
+                items:
+                    additionalProperties: false
+                    properties:
+                        description:
+                            description: Replaces the measure's description
+                            type: string
+                        display_name:
+                            description: Replaces the measure's display name
+                            type: string
+                        format_d3:
+                            description: Replaces the measure's d3 format, and drops a `format_preset` set by the parent
+                            type: string
+                        format_d3_locale:
+                            description: Replaces the measure's d3 locale. The measure must have a `format_d3`, set by the parent or by the override
+                            type: object
+                        format_preset:
+                            description: Replaces the measure's format preset, and drops a `format_d3` and `format_d3_locale` set by the parent
+                            type: string
+                        lower_is_better:
+                            const: true
+                            description: Set to `true` to mark decreases in the measure as favorable
+                            type: boolean
+                        name:
+                            description: The name of the parent measure to override
+                            type: string
+                        tags:
+                            description: Replaces the measure's tags
+                            items:
+                                type: string
+                            type: array
+                        valid_percent_of_total:
+                            const: true
+                            description: Set to `true` to render percent-of-total values for the measure
+                            type: boolean
+                    required:
+                        - name
+                    type: object
+                type: array
     - $ref: '#/definitions/common_properties'
 description: In your Rill project directory, create a metrics view, `<metrics_view>.yaml`, file in the `metrics` directory. Rill will ingest the metric view definition next time you run `rill start`.
 id: metrics-views

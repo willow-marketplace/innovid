@@ -2,7 +2,7 @@
   "name": "humanizer",
   "version": "4.0.0",
   "description": "Rewrite AI-sounding text so it reads like the writer without changing what it says.",
-  "updatedAt": "2026-12-07T10:12:09.058Z",
+  "updatedAt": "2026-12-10T09:11:14.728Z",
   "author": {
     "url": "https://github.com/blader",
     "name": "blader"
@@ -15,5 +15,6 @@
     "humanize",
     "prose",
     "style"
-  ]
+  ],
+  "skills": "./skills/"
 }

@@ -2,7 +2,7 @@
   "name": "packer",
   "version": "1.0.0",
   "description": "Packer skills for image building and HCP Packer registry workflows.",
-  "updatedAt": "2026-11-19T00:27:28.942Z",
+  "updatedAt": "2026-12-10T09:10:36.741Z",
   "author": {
     "url": "https://github.com/hashicorp",
     "name": "HashiCorp"

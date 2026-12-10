@@ -2,7 +2,7 @@
   "name": "rootly",
   "version": "2.2.5",
   "description": "Replaced by the new Rootly plugin (rootlyhq/agent-skills), which adds Rootly skills. This legacy version gets no more updates. In Claude Code: /plugin marketplace add rootlyhq/agent-skills, then /plugin install rootly@rootly-agent-skills.",
-  "updatedAt": "2026-12-09T00:07:07.328Z",
+  "updatedAt": "2026-12-10T09:09:28.027Z",
   "author": {
     "url": "https://rootly.com",
     "name": "Rootly AI Labs"

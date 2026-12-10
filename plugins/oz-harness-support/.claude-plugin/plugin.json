@@ -2,7 +2,7 @@
   "name": "oz-harness-support",
   "version": "1.1.3",
   "description": "Warp terminal integration for Claude Code in Oz cloud agent environments, including parent-message delivery hooks",
-  "updatedAt": "2026-11-19T00:27:28.825Z",
+  "updatedAt": "2026-12-10T09:10:32.241Z",
   "author": {
     "url": "https://warp.dev",
     "name": "Warp"
@@ -10,17 +10,6 @@
   "homepage": "https://github.com/warpdotdev/claude-code-warp",
   "skills": "./skills/",
   "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|resume",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/on-session-start.sh"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [
@@ -58,6 +47,17 @@
           {
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/on-session-end.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/on-session-start.sh"
           }
         ]
       }

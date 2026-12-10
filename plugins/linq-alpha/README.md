@@ -1,44 +1,45 @@
 # LinqAlpha Plugin for Claude
 
-Use LinqAlpha appropriately inside Claude without configuring the LinqAlpha MCP
-connector separately. The plugin bundles the connector with a thin research
-skill that explains when LinqAlpha is the right financial-data surface, what
-capabilities are available, and how to bootstrap the live organization contract.
+Financial research in Claude with [LinqAlpha](https://www.linqalpha.com) data.
+The plugin connects Claude to the LinqAlpha MCP server and adds skills that tell
+Claude when LinqAlpha fits a question and how to load your organization's
+current research guide before it calls any tool.
 
-The plugin does **not** bundle LinqAlpha's internal tool-orchestration prompt,
-SQL dialect manuals, schema catalogs, or server-side access rules. Claude
-receives the current public tool contract at runtime; LinqAlpha's server-side
-access controls determine which capabilities are available. Claude remains
-responsible for planning and tool selection.
+## Requirements
+
+A LinqAlpha account. Which tools appear depends on what your organization's
+LinqAlpha plan includes; the tool list Claude receives at runtime is
+authoritative.
 
 ## What's included
 
 | Component | What it does |
 |---|---|
-| LinqAlpha connector | Connects Claude to `https://api.linqalpha.com/v1/mcp`; no separate connector setup on the supported happy path |
-| `research` skill (`/linq-alpha:research`) | Explains why and when to choose LinqAlpha, respects explicit provider choices, and loads `orchestration/current` before planning LinqAlpha calls |
-| `setup` skill (`/linq-alpha:setup`) | Guided start: connection check, capability tour, and an optional — always opt-in — default-source preference |
-| `remove` skill (`/linq-alpha:remove`) | Removes the saved default-source preference; the undo for setup — verify the result in Settings → Memory |
+| LinqAlpha connector | Connects Claude to `https://api.linqalpha.com/v1/mcp`; no separate connector setup needed |
+| `research` skill (`/linq-alpha:research`) | Chooses LinqAlpha when it covers the request, respects a provider you name, and loads `orchestration/current` before planning LinqAlpha calls |
+| `setup` skill (`/linq-alpha:setup`) | Guided start: connection check, capability tour, and an optional, always opt-in, default-source preference |
+| `remove` skill (`/linq-alpha:remove`) | Removes the saved default-source preference |
 
-## Capability surface
-
-The current public MCP contract covers:
+## What you can ask
 
 - company, security, event, and document discovery
 - fundamentals, consensus estimates, ownership, and stock prices
-- indexed transcripts and disclosure-document text
+- earnings call transcripts and disclosure documents
 - macroeconomic series, economic releases, FX, commodities, Treasury rates,
   and country risk premia
-- recent and open-ended web research with source registration
-- the authenticated user's organization-scoped LinqAlpha data
+- recent and open-ended web research with source citations
+- your organization's own LinqAlpha data
 
-The runtime tool list is authoritative. The plugin describes capability groups,
-not a fixed entitlement or tool sequence. Organization-specific routing comes
-from `orchestration/current` at runtime.
+Try:
+
+- "Use LinqAlpha to research how NVIDIA discussed Blackwell margins."
+- "Use LinqAlpha to compare Apple's actuals with consensus."
+- "Which LinqAlpha capability should I use for the Treasury curve?"
 
 ## Install
 
-Add the marketplace once, then install the plugin from it.
+**Claude, Cowork and Claude Desktop** — install **LinqAlpha** from the plugin
+directory.
 
 **Claude Code**
 
@@ -47,48 +48,38 @@ Add the marketplace once, then install the plugin from it.
 /plugin install linq-alpha@linq-alpha
 ```
 
-**Cowork and Claude Desktop**
-
-Open **Customize** → **Plugins**, press **+** in *Personal plugins*, choose
-**Add marketplace**, enter `linq-lab/linq-alpha-plugin`, then install
-**LinqAlpha** from it.
-
-**If your organization distributes it for you**
-
-Team and Enterprise owners install the plugin for everyone instead, and it
-arrives already enabled. An organization marketplace must live in a private or
-internal repository, so that repository's `.claude-plugin/marketplace.json`
-points at the public one rather than adding it directly:
+**Distributed by your organization** — Team and Enterprise owners can install
+the plugin for everyone. An organization marketplace must live in a private or
+internal repository, so point that repository's
+`.claude-plugin/marketplace.json` at this one:
 
 ```json
 { "name": "linq-alpha",
   "source": { "source": "github", "repo": "linq-lab/linq-alpha-plugin" } }
 ```
 
-Then, on any surface:
+Then:
 
-1. Complete LinqAlpha authorization if Claude prompts for it. (In Claude
-   Code, the plugin-bundled server entry may separately request authorization
-   from an interactive session; your existing LinqAlpha connector keeps
-   working either way.)
-2. If permitted by your organization's policy and after reviewing the LinqAlpha
-   connector's tools, open its settings and set tool permissions to **Always
-   allow**, so research workflows run without a per-call approval prompt.
-3. Run `/linq-alpha:setup` once. It saves the preference in your own Claude
-   memory, and only with your explicit consent. The guided flow is available
-   in chat, Cowork and Code. `/linq-alpha:remove` (or simply asking to forget
-   it) removes it.
+1. Sign in to LinqAlpha when Claude asks.
+2. Run `/linq-alpha:setup` once.
 
-Try:
+## Data handling
 
-- "Use LinqAlpha to research how NVIDIA discussed Blackwell margins."
-- "Use LinqAlpha to compare Apple's actuals with consensus."
-- "Which LinqAlpha capability should I use for the Treasury curve?"
+- Your questions to LinqAlpha tools, and their results, pass between Claude
+  and `api.linqalpha.com` under your LinqAlpha account. LinqAlpha's servers
+  decide which data your account can reach.
+- The plugin itself contains instructions only; it runs no local code.
+- `/linq-alpha:setup` saves one default-source preference to your Claude
+  memory, and only after you say yes. Remove it with `/linq-alpha:remove` or
+  under **Settings → Memory**.
 
-Host support, automatic skill activation, authorization prompts, duplicate-tool
-behavior, and organization-admin restrictions must be verified for the target
-Claude surface and build.
+## Documentation and support
 
-Questions or issues: support@linqalpha.com
+- Documentation: https://docs.linqalpha.com/api-reference/basic/mcp
+- Support: support@linqalpha.com
+- Privacy policy: https://www.linqalpha.com/privacy-policy
+- Terms of use: https://www.linqalpha.com/terms-of-use
 
-Privacy policy: https://www.linqalpha.com/privacy-policy
+## License
+
+Apache-2.0

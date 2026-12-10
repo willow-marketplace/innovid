@@ -2,7 +2,7 @@
   "name": "confidence",
   "version": "0.10.2",
   "description": "Access Confidence feature flags, experiments, and migration tools directly from Claude Code.",
-  "updatedAt": "2026-12-09T00:06:29.999Z",
+  "updatedAt": "2026-12-10T09:08:31.618Z",
   "author": {
     "url": "https://confidence.spotify.com",
     "name": "Spotify Confidence"

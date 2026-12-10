@@ -4,7 +4,7 @@ description: "Report which of a fund's audit documents are new, changed, or no l
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.98.12</carta-plugin>
+<carta-plugin>carta-investors:7.102.3</carta-plugin>
 
 # What's new since last check
 

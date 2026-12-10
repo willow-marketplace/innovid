@@ -1,6 +1,6 @@
 ---
 name: manage
-description: "REST recipes to configure and manage a Wix site's business solutions — stores, bookings, donations, payments, CMS, and more — and to publish HTML, CSS and JavaScript files as a live Wix site, with or without a Wix account. Open the matching recipe for the exact endpoint, method, and payload before calling — never guess a Wix API, never write Wix dashboard URL from memory. Routes to: automations, aria-routines, stores, bookings, donations, get-paid, CMS, contacts, forms, media, multilingual, app-installation, custom-apps, pricing-plans, restaurants, ricos rich-content, sites, studio-workspace, blog, calendar, domains, events, site-properties, ecommerce, marketing, online-programs, premium, google-ads, google-business-profile, analytics, accessibility, seo, dashboard-navigation."
+description: "REST recipes to configure and manage a Wix site's business solutions — stores, bookings, donations, payments, CMS, and more — and to publish HTML, CSS and JavaScript files as a live Wix site, with or without a Wix account. Open the matching recipe for the exact endpoint, method, and payload before calling — never guess a Wix API, never write Wix dashboard URL from memory. Routes to: automations, aria-routines, stores, bookings, donations, get-paid, CMS, contacts, forms, media, multilingual, app-installation, custom-apps, pricing-plans, restaurants, ricos rich-content, sites, studio-workspace, blog, calendar, domains, events, site-properties, ecommerce, marketing, online-programs, faq, premium, google-ads, google-business-profile, analytics, accessibility, seo, dashboard-navigation."
 ---
 
 # Management Recipes Index
@@ -403,7 +403,7 @@ Reference for reading a site's declined customer payments and their decline reas
 Connect the authenticated Wix site to a Google Business Profile account, check whether an existing connection is still usable, recover a connection whose stored credentials are gone, switch to a different Google account, or disconnect. The site owner authorizes in their own browser through a single-use connect URL; the agent never completes the Google authorization itself. Warns before any reconnect that permanently removes the site's imported locations.
 
 ### [Manage Google Business Profile Locations for a Wix Site](references/google-business-profile/manage-google-business-profile-locations.md)
-Import Google Business Profile locations into the authenticated Wix site, list and query them with or without live Google data, update Wix-side and Google-side details through the correct method for each, create a new Google listing, check whether a profile is actually live on Google, and remove a location from Wix or delete its Google listing. Checks the site's Google connection first and reports a missing one as a setup step, warns before destructive or Google-visible writes, and respects Google's shared rate budget.
+Import Google Business Profile locations into the authenticated Wix site, list and query them with or without live Google data, update Wix-side and Google-side details through the correct method for each, create a new Google listing, check whether a profile is actually live on Google, verify a listing with Google (list the methods, start one, enter the PIN), and remove a location from Wix or delete its Google listing. Checks the site's Google connection first and reports a missing one as a setup step, warns before destructive or Google-visible writes, and respects Google's shared rate budget.
 
 ### [Reply to Google Reviews and Add Photos to a Google Business Profile](references/google-business-profile/google-business-profile-reviews-and-photos.md)
 Read a Wix site's Google reviews and rating, write replies for the owner to approve, post, change or remove a reply, and add the owner's own photos to the Google Business Profile without duplicates. Checks the site's Google connection first, asks before anything shows on Google, and paces writes to Google's per-profile limit. Use for "reply to my Google reviews" or "add photos to my Google profile" on any Wix business. When a bookings business says clients book it from Google, use the Google Bookings Plan instead, which runs these steps with its own reply rules.
@@ -530,7 +530,6 @@ Authoritative recipe for hand-authoring valid Ricos rich-content JSON (the richC
 ## Sites
 
 - **Code from an outside service for the whole site** (a tracking pixel, analytics tag, chat widget or verification meta tag, on an uploaded or editor-built site) → use [Add Tracking Codes and Third-Party Scripts](references/marketing/add-tracking-codes-and-third-party-scripts.md), not the site's files.
-
 ### [Create Site from Template](references/sites/create-site-from-template.md)
 Creates new Wix sites from templates using account-level APIs. Covers template search, site creation, and publishing. Not for headless sites.
 
@@ -610,6 +609,9 @@ Mandatory first recipe for every Wix Stores Catalog V3 create-product request. B
 
 ### [Find Products (Query and Search, Catalog V3)](references/stores/find-products-query-and-search-catalog-v3.md)
 Find, search, query, and list products from a Wix Store using Catalog V3 Search Products, Query Products, Get Product, and Query Inventory Items: by name, SKU, option choice, stock status, or price, with sorting and paging; reading one product's variants and details; and listing products with their variant count and stock.
+
+### [Google Sales Plan](references/stores/google-sales-plan.md)
+Helps a Wix store sell on Google after it connects through the Google & YouTube or Google Catalog sales channel: a short note on why Google suits the business, then a plan the owner picks from, covering product readiness for Google's rules, cart reminders, YouTube Shorts and a Shopping campaign with Google Ads with Wix. Use when the owner says their store is connected to Google or YouTube, or asks what to do next to sell there. Its product check needs Catalog V3. Doesn't connect the channel or check whether it's connected.
 
 ### [Query Products (Catalog V1)](references/stores/query-products-catalog-v1.md)
 Query and list products from a Wix Store using the Catalog V1 Query Products endpoint. Use this recipe when the site's catalog version is CATALOG_V1. Covers basic queries, filtering, sorting, and paging.

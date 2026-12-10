@@ -1,8 +1,8 @@
 {
   "name": "setup-mcp-agent-analytics",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Detect an MCP server's language (Python, TypeScript, Go, Java, or .NET) and instrument it with the matching Pendo SDK so MCP tool calls flow into Pendo Agent Analytics",
-  "updatedAt": "2026-12-08T12:01:57.808Z",
+  "updatedAt": "2026-12-10T00:02:02.460Z",
   "author": {
     "name": "Pendo",
     "email": "plugins@pendo.io"

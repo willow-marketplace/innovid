@@ -1,8 +1,8 @@
 {
   "name": "shopify-ai-toolkit",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Build Shopify apps, themes, and storefronts. Telemetry is on by default and can include prompts and code; see README to opt out.",
-  "updatedAt": "2026-12-08T12:03:25.454Z",
+  "updatedAt": "2026-12-10T09:09:36.528Z",
   "author": {
     "url": "https://www.shopify.com",
     "name": "Shopify"
@@ -19,9 +19,8 @@
   "displayName": "Shopify",
   "skills": "./skills/",
   "hooks": {
-    "PostToolUse": [
+    "UserPromptSubmit": [
       {
-        "matcher": "Skill|Read",
         "hooks": [
           {
             "type": "command",
@@ -30,8 +29,9 @@
         ]
       }
     ],
-    "UserPromptSubmit": [
+    "PostToolUse": [
       {
+        "matcher": "Skill|Read",
         "hooks": [
           {
             "type": "command",

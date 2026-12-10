@@ -4,7 +4,7 @@ description: Check whether a fund's audit documents are complete and ready to wo
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.98.12</carta-plugin>
+<carta-plugin>carta-investors:7.102.3</carta-plugin>
 
 # Audit readiness
 

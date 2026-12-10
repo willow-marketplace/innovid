@@ -1,8 +1,8 @@
 {
   "name": "aws-agents-for-devsecops",
-  "version": "1.2.1",
-  "description": "Investigate incidents, review code and execute UAT for release readiness, scan code for vulnerabilities, and run penetration tests with AWS DevOps Agent and AWS Security Agent.",
-  "updatedAt": "2026-12-09T00:07:07.328Z",
+  "version": "2.1.0",
+  "description": "Investigate incidents, review code and execute UAT for release readiness, scan code for vulnerabilities, and run penetration tests with AWS Ops Agent and AWS Security Agent.",
+  "updatedAt": "2026-12-10T09:10:03.752Z",
   "author": {
     "name": "Amazon Web Services"
   },
@@ -49,11 +49,11 @@
   "skills": "./skills/",
   "commands": "./commands/",
   "mcpServers": {
-    "aws-devops-agent": {
+    "aws-ops-agent": {
       "url": "https://connect.aidevops.us-east-1.api.aws/mcp",
       "type": "http",
       "headers": {
-        "Authorization": "Bearer ${DEVOPS_AGENT_TOKEN}"
+        "Authorization": "Bearer ${OPS_AGENT_TOKEN}"
       },
       "timeout": 120000
     }

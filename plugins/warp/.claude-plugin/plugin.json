@@ -2,24 +2,13 @@
   "name": "warp",
   "version": "2.4.0",
   "description": "Warp terminal integration for Claude Code - native notifications, and more to come",
-  "updatedAt": "2026-11-19T00:27:28.809Z",
+  "updatedAt": "2026-12-10T09:10:32.241Z",
   "author": {
     "url": "https://warp.dev",
     "name": "Warp"
   },
   "homepage": "https://github.com/warpdotdev/claude-code-warp",
   "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|resume",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/on-session-start.sh"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [
@@ -77,6 +66,17 @@
           {
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/scripts/on-stop-failure.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/on-session-start.sh"
           }
         ]
       }

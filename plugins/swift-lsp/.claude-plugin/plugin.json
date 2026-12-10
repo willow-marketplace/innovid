@@ -2,7 +2,7 @@
   "name": "swift-lsp",
   "version": "1.0.0",
   "description": "Swift language server (SourceKit-LSP) for code intelligence",
-  "updatedAt": "2026-12-09T00:06:53.081Z",
+  "updatedAt": "2026-12-10T00:02:14.013Z",
   "author": {
     "name": "Anthropic",
     "email": "support@anthropic.com"

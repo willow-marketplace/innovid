@@ -1,13 +1,13 @@
 ---
 name: google-business-profile
-description: "Google Business Profile through Windsor.ai: location views, clicks, calls, direction requests and search keywords, reviews and ratings, local posts and photos, and confirmed changes; publish or update a local post, reply to a review, add a photo, update the description, website, phone numbers, categories, attributes, services, service area or address, and set regular hours, holiday hours or temporary closure. Use for questions about a business location on Google Search and Maps. Do not use for Google Ads, Search Console or GA4."
+description: "Google Business Profile through Windsor.ai: location views, clicks, calls, direction requests and search keywords, reviews and ratings, local posts and photos, and confirmed changes; publish, update or delete a local post, reply to a review, add or delete a photo, update the description, website, phone numbers, categories, attributes, services, service area or address, and set regular hours, holiday hours or temporary closure. Use for questions about a business location on Google Search and Maps. Do not use for Google Ads, Search Console or GA4."
 ---
 
 # Google Business Profile via Windsor.ai
 
 The connector id is `google_my_business`. It covers the user's own Google Business Profile locations: performance, reviews, local posts and photos, and listing management. It has no ad or website search data; Google Ads (`google_ads`) and Search Console (`searchconsole`) are separate connectors.
 
-Write actions today are `create_local_post`, `update_local_post`, `reply_to_review`, `upload_media`, `update_location`, `update_categories`, `update_attributes`, `update_service_items`, `update_service_area`, `update_address`, `set_regular_hours`, `set_special_hours` and `set_open_status`. The live set and each action's parameters are whatever `list_actions` returns. New posts follow the social-media-publish skill and review replies follow the social-media-engage skill.
+Write actions today are `create_local_post`, `update_local_post`, `delete_local_post`, `reply_to_review`, `upload_media`, `delete_media`, `update_location`, `update_categories`, `update_attributes`, `update_service_items`, `update_service_area`, `update_address`, `set_regular_hours`, `set_special_hours` and `set_open_status`. The live set and each action's parameters are whatever `list_actions` returns. New posts follow the social-media-publish skill and review replies follow the social-media-engage skill.
 
 ## Reading
 1. Call `get_connectors` to pick the location; ask if several are connected.
@@ -43,6 +43,7 @@ Actions that can unpublish the listing:
 
 Other notes:
 - `upload_media` with category COVER or PROFILE replaces the current cover or profile photo. Photos must be public JPG or PNG URLs, at least 250x250 px and 10 KB.
+- `delete_local_post` and `delete_media` are permanent: a deleted post or photo cannot be restored, only published again as a new one with `create_local_post` or `upload_media`. `delete_media` removes only photos or videos the owner uploaded; take `media_id` from the Media table or from the `upload_media` result. Show the post text or the photo before you ask.
 - `update_location` changes the description (up to 750 characters), website and phone numbers. Additional phone numbers are kept unless `additional_phones` is sent; `[]` removes them.
 - `set_open_status` switches between OPEN and CLOSED_TEMPORARILY; it is reversible.
 - `reply_to_review` replaces an existing reply.

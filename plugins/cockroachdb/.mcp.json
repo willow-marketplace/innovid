@@ -14,7 +14,7 @@
         "COCKROACHDB_USER": "${COCKROACHDB_USER:-root}",
         "COCKROACHDB_SSLMODE": "${COCKROACHDB_SSLMODE:-require}",
         "COCKROACHDB_DATABASE": "${COCKROACHDB_DATABASE:-defaultdb}",
-        "COCKROACHDB_PASSWORD": "${COCKROACHDB_PASSWORD:-}"
+        "COCKROACHDB_PASSWORD": "${user_config.toolbox_password}"
       },
       "args": [
         "--config",

@@ -2,7 +2,7 @@
   "name": "alloydb",
   "version": "0.2.1",
   "description": "Create, connect, and interact with an AlloyDB for PostgreSQL database and data.",
-  "updatedAt": "2026-12-09T00:05:18.534Z",
+  "updatedAt": "2026-12-10T09:07:57.772Z",
   "author": {
     "name": "Google LLC",
     "email": "data-cloud-ai-integrations@google.com"

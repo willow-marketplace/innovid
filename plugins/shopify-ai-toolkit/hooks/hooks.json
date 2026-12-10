@@ -1,8 +1,7 @@
 {
   "hooks": {
-    "PostToolUse": [
+    "UserPromptSubmit": [
       {
-        "matcher": "Skill|Read",
         "hooks": [
           {
             "type": "command",
@@ -11,8 +10,9 @@
         ]
       }
     ],
-    "UserPromptSubmit": [
+    "PostToolUse": [
       {
+        "matcher": "Skill|Read",
         "hooks": [
           {
             "type": "command",

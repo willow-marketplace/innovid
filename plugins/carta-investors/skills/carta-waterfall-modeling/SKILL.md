@@ -1,10 +1,10 @@
 ---
 name: carta-waterfall-modeling
-description: "Runs a waterfall (allocation) against a portfolio company in the investor firm context and shows who gets paid at an exit value. TRIGGER, \"run a waterfall\", \"create an allocation\", \"exit scenario\", \"sensitivity analysis\", \"exit distribution\", \"who gets paid if...\", \"model what we'd get if [Company] sold for [amount]\", \"modeled payouts at an acquisition price\", \"what if [Company] is marked up to [amount]\", \"Carta's waterfall feature\", \"waterfall for [Company] in Excel\". Firm context only. Do NOT use for a quick payout read from the current cap table with no modeled waterfall run at one exit value; use carta-cap-table instead. Do NOT use to build an Investment Committee workbook from valuation candidates (use carta-portfolio-valuation-scenarios), or for fund-wide carry across exit scenarios (use carta-fund-modeling). NOT for a fund's own distribution or quarterly-reporting waterfall (carry, preferred return, LP/GP split) or read-only fund, investment or valuation data: use carta-explore-data."
+description: "Runs a waterfall (allocation) against a portfolio company in the investor firm context and shows who gets paid at an exit value. TRIGGER, \"run a waterfall\", \"create an allocation\", \"exit scenario\", \"sensitivity analysis\", \"exit distribution\", \"who gets paid if...\", \"model what we'd get if [Company] sold for [amount]\", \"modeled payouts at an acquisition price\", \"what if [Company] is marked up to [amount]\", \"Carta's waterfall feature\", \"waterfall for [Company] in Excel\". Firm context only. Do NOT use for exit payouts on the user's own company, asked by its admin or cap table viewer; use carta-cap-table instead. Do NOT use to build an Investment Committee workbook from valuation candidates (use carta-portfolio-valuation-scenarios), or for fund-wide carry across exit scenarios (use carta-fund-modeling). NOT for a fund's own distribution or quarterly-reporting waterfall (carry, preferred return, LP/GP split) or read-only fund, investment or valuation data: use carta-explore-data."
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-investors:7.98.12</carta-plugin>
+<carta-plugin>carta-investors:7.102.3</carta-plugin>
 
 > **If this plugin's files can't be found:** a path that still shows an unreplaced `${…}` variable, or a "not found" when you read or run one of this skill's files, means the skill loaded before this session's computer link was ready. Invoke this skill once more with the Skill tool and use the paths that copy gives. If they're still unreplaced, tell the user Carta's plugin files aren't available in this session yet (link your computer, then ask again) and stop. Don't search the disk for them.
 
@@ -370,15 +370,13 @@ then one line each for:
 
 - the company name;
 - `EQUITY_VALUE` as formatted currency (with several start entities, each start entity's `label` with
-  its value, then the total), under the `VALUE_TYPE` choice's `label` when listed
-  (_"Enterprise value: {symbol}100,000,000.00"_, _"Total (Enterprise value): {symbol}100,000,000.00"_);
+  its value, then the total);
 - `WATERFALL_DATE` as `MMM d, yyyy` (e.g. Jun 15, 2025; sent as ISO);
-- any other non-default optionals by their `choices[].label`;
+- any non-default optionals by their `choices[].label`;
 - each chosen `NESTED_LIST` row by its `label` with its values (a value picked from the row's
   `choices` by that choice's `label`).
 
-If the user changes a value, re-collect just that input (Step 4) and re-confirm; a type changed there
-wins over named cash or debt and follows `references/inputs.md` §`VALUE_TYPE`.
+If the user changes a value, re-collect just that input (Step 4) and re-confirm.
 
 On confirm, dispatch via the `run_command` from Step 3:
 
@@ -395,8 +393,7 @@ read_tool({"name": "<run_command with all ':' replaced by '__'>", "arguments": {
 `owner_kind`, `owner_id`, `target_kind`, `target_id`, and `options` are the
 required arguments — never omit `options` (its inputs vary, but the key is
 always sent). With several start entities, `options` carries `ENTITY_VALUES` with every row and
-never `EQUITY_VALUE` or `START_ENTITIES`; the server then runs the default start entities. A listed
-`VALUE_TYPE` is sent once, beside the value (`references/inputs.md` §`VALUE_TYPE`).
+never `EQUITY_VALUE` or `START_ENTITIES`; the server then runs the default start entities.
 
 Response: `{"execution_id": "<string>"}`. Lock `execution_id` for the
 rest of the flow.
@@ -524,7 +521,7 @@ tab; or, in the chat results-page path, after the link), offer to save the run's
 the follow-up menu and run the chosen action per
 [`references/follow-up.md`](references/follow-up.md) — the save-inputs offer, the **surface-specific
 menu** (you **must** call `AskUserQuestion` with every option for the surface,
-never in prose, never collapsed) and — **only when Step 3 returned `save_command`**
+never in prose, never dropped; group only as its **4-option cap** says) and — **only when Step 3 returned `save_command`**
 — the update-holding-values action (confirm-then-post, anchored on the run
 identity), and — **only when the export is offered** — the download action.
 The cut handlers (BY_TYPE / firm-holdings / breakpoints) live in the command's results doc. **Read that file when you reach this step**, and repeat the

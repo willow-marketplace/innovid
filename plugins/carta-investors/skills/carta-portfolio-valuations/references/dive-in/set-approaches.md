@@ -227,6 +227,8 @@ comps, read `references/dive-in/comps.md`.
 company value would you like to use for **{company name}**?" — and save
 the reply with
 `call_tool({"name": "portfolio_valuations__mutate__custom_value", "arguments": {"ownerId": <ownerId>, "project_id": <project_id>, "candidate_id": <candidate_id>, "companyValue": "<value>"}})`.
+If a value was already captured (e.g. by `add-candidate.md` Step 3), save
+that one instead of asking.
 
 If they ask for a **target** to be solved backwards instead, say in one
 line that this skill doesn't do that, and offer entering a value here or
@@ -248,7 +250,8 @@ table for the post-money value, as for M&A.
 If the table can't be used (that file's **When the view cannot be used**),
 ask "What post-money value would you like to use for **{company name}**?"
 and save the reply with
-`call_tool({"name": "portfolio_valuations__mutate__post_money", "arguments": {"ownerId": <ownerId>, "project_id": <project_id>, "candidate_id": <candidate_id>, "equityValueOverride": <value>}})`.
+`call_tool({"name": "portfolio_valuations__mutate__post_money", "arguments": {"ownerId": <ownerId>, "project_id": <project_id>, "candidate_id": <candidate_id>, "equityValueOverride": "<value>"}})`,
+sending the value as a plain decimal string so cents are kept.
 
 ### Backsolve
 

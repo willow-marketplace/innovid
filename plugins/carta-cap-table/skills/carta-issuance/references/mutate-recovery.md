@@ -71,7 +71,8 @@ Then validate again. With no app, then preview the issue.
 | *"Custom vesting must sum to total quantity"* | Route to the app: *"Custom vesting was set outside the skill. Finish in the Drafts UI."* |
 
 Quantity and option-pool overflows are surfaced verbatim, like every other server message. For
-an option-pool overflow, offer [the pool increase](#fix-it-in-this-chat).
+an option-pool overflow, offer [the pool increase](#fix-it-in-this-chat); for a share class with
+too few authorized shares, offer [the authorized shares change](#fix-it-in-this-chat).
 
 ---
 
@@ -103,13 +104,14 @@ plans, no unit class) ends with the page where the user adds one.
 
 ## Fix it in this chat
 
-Three blockers have a fix Carta can make in this chat, and an RSU set with no 409A, or an expired one, has the first. Offer it once, in one line, and do the fix
+These blockers have a fix Carta can make in this chat, and an RSU set with no 409A, or an expired one, has the first. Offer it once, in one line, and do the fix
 only when the user says yes:
 
 | Blocker | Offer | Preview |
 |---|---|---|
 | No live FMV (`valuation.no_active_fmv`, an expired 409A, *"Fair market value is required for …"*, or *"There is no fair market value on file for share class …"* on an option grant or RSU), on a US company ([engine.md](engine.md#option-grant-resolve-the-fmv-and-the-jurisdiction)); or an RSU set whose `issuance_defaults.latest_409a` is null, once the user says the company has no 409A ([engine.md § 409A checks](engine.md#409a-checks)). Every other company gets no offer: give the link to `BASE_URL/corporations/<CORP_ID>/valuations/international/`, where an admin adds the valuation | *"Enter the company's 409A valuation here? To order a new one from Carta, go to 409A Valuations at \<BASE_URL\>/corporations/\<CORP_ID\>/409A/."* | `cap_table:compute:add_409a_valuation_preview` |
 | The plan's pool is too small for the grants | *"Add shares to the \<plan name\> pool here?"* | `cap_table:compute:increase_equity_plan_pool_preview` |
+| *"There are not enough authorized shares in the share class"* on a certificate | *"Change the authorized shares of \<share class\> here?"* | `cap_table:compute:update_share_class_preview` with `authorized_quantity` |
 | The company has no equity plan, or every plan expired, and `issuance_defaults.setup_urls.equity_plan` is a link ([§ Missing setup](#missing-setup-the-page-that-adds-it)). With `null`, or no `setup_urls`, make no offer | The `equity_plan` line of [§ Missing setup](#missing-setup-the-page-that-adds-it): *"…Or I can create it here with you. Which do you want?"* | `cap_table:compute:create_equity_plan_preview` |
 
 Ask the user for each value the preview's help names; never pick a value yourself. The fix is
@@ -180,7 +182,7 @@ says; its new read and preview decide.
 | Company error | Follow *Company errors* in `${CLAUDE_PLUGIN_ROOT}/references/find-the-company.md`. |
 | 403, `role_required` or access denied | Say the user's role on this company cannot draft or issue. Do not retry. On the issue preview or apply, use [§ 403](#403). |
 | "Nothing was saved" with `Unknown draft field` | For a type this run does not serve (see [§ Resolve `security_type`](../SKILL.md#resolve-security_type)), route to the Drafts UI. Else rename each field as the message says and save again with the same `draft_set_id`. |
-| "Draft set not found", or `not_found` on `draft_set_id` | Say its `message`. `details.draft_set_status` `issued`: ask if the user wants to see the securities or start a new set. `partially_issued` or `pending_board_approval`: send the user to the set's board consent in Carta, and start no new set for those holders. No `details`: the set is discarded or the id is wrong; call `cap_table:list:draft_sets` with `security_type` once and ask which set. Never start a new set without telling the user. |
+| "Draft set not found", or `not_found` on `draft_set_id` | Say its `message`. `details.draft_set_status` `issued`: ask if the user wants to see the securities or start a new set. `partially_issued` or `pending_board_approval`: send the user to the set's board consent in Carta, and start no new set for those holders. No `details`: the set is discarded or the id is wrong. With files at hand, do [companion-surface.md § An existing draft set](companion-surface.md#an-existing-draft-set) step 1 as for files with no set named, as its step 2 says: an open set that matches the files is the set, several are asked as its step 1 says, and with none, build a new set without asking whether to start one (only § 5's questions before the first save come before its save). With no files, call `cap_table:list:draft_sets` with `security_type` once and ask which set. Either way, the reply says the set is gone. |
 | "requires security_type" | Send the run's `security_type` for this set and call again once. |
 | `unauthenticated` ("The Carta session is not valid") | The Carta sign-in of this chat ended. This is Carta's answer, not a connection check. Say: *"Your Carta session ended. Reconnect Carta (Settings → Connectors, or `/mcp` in Claude Code), then say 'continue'."* Make no other Carta call in this turn. After the user replies, make the same call once more, with the same `draft_set_id` and each `draft_pk` ([hard rule 3](../SKILL.md#hard-rules)): what is saved stays saved. |
 | Any other `invalid_argument`, `unknown_param` or `ambiguous` | Carta refused a value you sent, not the run. Fix what its `message`, `field` and `did_you_mean` name; ask the user with `AskUserQuestion` when only they know the value. Then make the same call once more, with the same `draft_set_id` and each `draft_pk` when it has them. Stay on this run. |

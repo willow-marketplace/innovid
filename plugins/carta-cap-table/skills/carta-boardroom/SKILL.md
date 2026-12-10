@@ -4,7 +4,7 @@ description: Board consents and board members in Carta. See consents and who sig
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.129.0</carta-plugin>
+<carta-plugin>carta-cap-table:6.131.1</carta-plugin>
 
 # Boardroom
 

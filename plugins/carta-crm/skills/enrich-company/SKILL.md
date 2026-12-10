@@ -1,97 +1,63 @@
 ---
 name: enrich-company
-description: 'Researches a company by fetching its website and returning structured profile data. Use this skill when the user says things like "enrich this company", "look up company info", "research this company", "what does [domain] do", "get company details for [url]", "find info on [company]", or "/enrich-company". Input: target (domain name or website URL). Output: structured JSON with name, industry, tags, description, and website. Saves the result locally at ~/.carta-crm/enriched-companies/ for auditing.'
+description: Look up a company's full profile. Provide a company name, domain, ticker symbol, or ZoomInfo company ID. Returns firmographics, financials, corporate structure, growth signals, and contact counts. Use when someone asks "tell me about Acme", "enrich this company", or "how big is acme.com".
 ---
 
-<!-- carta:plugin-version -->
-<carta-plugin>carta-crm:1.21.2</carta-plugin>
+# Enrich Company
 
-## Overview
+Look up a single company's full profile in ZoomInfo.
 
-Enrich a company profile by fetching its website and extracting key business information.
-The result is returned as structured JSON and saved locally for auditing.
+## Input
 
-## Step 1 — Normalize the target URL
+The user will provide one of:
+- A domain or website (e.g., `stripe.com` or `https://stripe.com`)
+- A company name (e.g., `Stripe`)
+- A stock ticker (e.g., `SNOW`)
+- A ZoomInfo company ID
 
-Take the `target` input and produce a clean `https://` URL:
-- If it already starts with `http://` or `https://`, use it as-is.
-- If it looks like a bare domain (e.g., `acme.com`), prepend `https://`.
-- Strip any trailing paths — use only the root URL (e.g., `https://acme.com`).
+## Workflow
 
-Also extract the bare domain (e.g., `acme.com`) — you'll need it for the output filename.
+1. **Identify the best match key** from the user's input:
+   - URL or domain → use `domain` or `companyWebsite` parameter
+   - Company name → use `companyName`
+   - Ticker → use `companyTicker`
+   - Company ID → use `companyId`
 
-## Step 2 — Fetch the company website
+2. **Enrich the company** using `enrich_companies` with the identified parameters and `requiredFields` for the profile below: `website`, `industries`, `employeeCount`, `revenue`, `foundedYear`, `city`, `state`, `country`, `type`, `ticker`, `businessModel`, `phone`, `ultimateParentName`, `parentName`, `locationCount`, `totalFundingAmount`, `recentFundingDate`, `numberOfContactsInZoomInfo`. Without them the response holds only name, description, location, revenue and industries.
 
-Use WebFetch to retrieve the homepage. Look for:
-- Page `<title>` and `<meta name="description">` content
-- `<h1>` / `<h2>` headings and hero/tagline text
-- Any "About", "What we do", or "Our mission" sections
+3. **If no match**, try a fallback:
+   - Use `search_companies` with `companyName` for fuzzy matching
+   - Suggest alternatives from the search results
 
-If the homepage returns insufficient content (e.g., a login wall, placeholder, or very sparse text),
-also try fetching `[root-url]/about` as a fallback.
+## Output Format
 
-## Step 3 — Supplement with web search if needed
+**[Company Name]** — [One-line description]
 
-If the website alone doesn't clearly reveal the company's industry or what it does,
-run a WebSearch for:
+| Field | Value |
+|-------|-------|
+| Website | |
+| Industry | |
+| Sub-Industries | |
+| Employee Count | |
+| Revenue | |
+| Founded | |
+| HQ Location | |
+| Company Type | (Public/Private/etc.) |
+| Ticker | |
+| Business Model | (B2B/B2C/B2G) |
+| Phone | |
+| ZoomInfo Company ID | |
 
-```
-"[company name]" company what does it do
-```
+**Corporate Structure**
+- Ultimate Parent: [if applicable]
+- Parent: [if applicable]
+- Locations: [count if available]
 
-Use the top 2–3 results to fill in gaps — especially for `industry` and `description`.
+**Funding**
+- Total Raised: [if available]
+- Most Recent Round: [date, if available]
 
-## Step 4 — Extract structured data
+**ZoomInfo Coverage**
+- Contacts in Database: [count]
 
-From the gathered content, produce the following fields:
-
-| Field | Type | Notes |
-|-------|------|-------|
-| `name` | string | Official company name (not the domain) |
-| `industry` | string | Primary industry, e.g. "FinTech", "SaaS", "Healthcare IT", "Climate Tech" |
-| `tags` | array of strings | 3–6 short topic tags, e.g. `["payments", "B2B", "API", "embedded finance"]` |
-| `description` | string | 1–2 sentence plain-English summary of what the company does |
-| `website` | string | Canonical root URL, e.g. `https://acme.com` |
-
-Use specific, meaningful tags — avoid generic ones like "technology" or "software" on their own.
-
-## Step 5 — Save the enrichment record
-
-Write the JSON to a local audit file:
-
-```bash
-mkdir -p ~/.carta-crm/enriched-companies
-cat > ~/.carta-crm/enriched-companies/[domain].json << 'ENDJSON'
-{
-  "name": "...",
-  "industry": "...",
-  "tags": [...],
-  "description": "...",
-  "website": "..."
-}
-ENDJSON
-```
-
-Replace `[domain]` with the bare domain (e.g., `acme.com`).
-Confirm the file was written with `echo $?` (should be 0).
-
-## Step 6 — Return the result
-
-Return the enrichment record as a JSON block, followed by the save path:
-
-```json
-{
-  "name": "...",
-  "industry": "...",
-  "tags": [...],
-  "description": "...",
-  "website": "..."
-}
-```
-
-State: `Saved to ~/.carta-crm/enriched-companies/[domain].json`
-
-## Handling multiple companies
-
-If the user provides multiple targets, repeat Steps 1–5 for each one, then return all
-results together and summarize: `Enriched N companies — saved to ~/.carta-crm/enriched-companies/`
+Include the ZoomInfo Company ID — users will need it for follow-ups like `buying-committee` or `find-similar`.

@@ -87,6 +87,24 @@
       "files": [
         "references/checks/test-set.md"
       ]
+    },
+    "check: features": {
+      "orchestrator": "SKILL.md",
+      "files": [
+        "references/checks/features-check.md"
+      ]
+    },
+    "check: latency": {
+      "orchestrator": "SKILL.md",
+      "files": [
+        "references/checks/latency-check.md"
+      ]
+    },
+    "check: quality": {
+      "orchestrator": "SKILL.md",
+      "files": [
+        "references/checks/quality-check.md"
+      ]
     }
   }
 }

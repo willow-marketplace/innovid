@@ -4,7 +4,7 @@ description: "Offboard someone who left: stop vesting and set exercise deadlines
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.129.0</carta-plugin>
+<carta-plugin>carta-cap-table:6.131.1</carta-plugin>
 
 <!-- Part of the official Carta AI Agent Plugin -->
 
@@ -81,10 +81,11 @@ to update the cap table."* · *"Process the pending terminations from Rippling."
    Never count on the host's own approval prompt as one of them — it is absent when tools are
    auto-approved. Free text is not a yes: anything but the affirmative option stops the flow.
    One approval covers one `apply_plan` call, never the next.
-4. **Ask repurchase-vs-forfeit for an RSA. Never ask for a PIU — derive it.** The two are
-   materially different for the holder, and the Carta page treats them differently: an RSA is
-   the company's choice, which the user makes, while a PIU's is read from the preview. Asking
-   about a PIU offers a choice Carta does not have. See
+4. **Ask repurchase-vs-forfeit for an RSA, and keep-vs-forfeit for a PIU.** The two are
+   materially different for the holder, and both are the company's choice, which the user
+   makes. A kept PIU needs a last day to repurchase, and Carta computes none for a PIU: **ask
+   the user for that date, never pick one.** Forfeit a PIU only when the user wants that, or
+   when Carta refuses to keep its units. See
    [security-treatment.md](references/security-treatment.md#rsas-and-pius).
 5. **A deadline you override goes into the preview, not a separate check.** Put it in
    `deadlines` and preview again. A date Carta refuses comes back as a failed check naming that
@@ -137,11 +138,13 @@ server's prefix in every call below.
 **Load the connector tools in one call**, so nothing loads at an interactive moment:
 
 ```
-ToolSearch: "select:mcp__carta__read_tool,mcp__carta__welcome,mcp__carta__list_accounts"
+ToolSearch: "select:mcp__carta__read_tool,mcp__carta__call_tool,mcp__carta__welcome,mcp__carta__list_accounts"
 ```
 
 Every command below goes through `read_tool` — including the preview, which saves a plan but
-changes nothing on the cap table. Its argument keys are **`name`** and **`arguments`**, and the
+changes nothing on the cap table. The one exception is the dismiss of a pending termination,
+which writes, so it goes through `call_tool`. Both tools take the argument keys **`name`** and
+**`arguments`**, and `call_tool` also takes a one-sentence **`summary`** of the write. The
 `name` is the command with **double underscores** (`cap_table__list__stakeholders`); the colon
 form below is prose, never the argument. These commands are hidden from `tools/list`, so load
 `read_tool`, never the command names, in the `ToolSearch` above.
@@ -157,6 +160,7 @@ the write ([errors.md](references/errors.md#the-apply-tool-is-not-available)).
 | List the companies on the account | — | `list_accounts` |
 | Resolve a name to a stakeholder | `cap_table:list:stakeholders` | `read_tool` |
 | Who the HR system says has left, not terminated yet | `cap_table:list:stakeholder_hris_terminations` | `read_tool` |
+| Take people off that list without terminating them | `cap_table:mutate:dismiss_hris_terminations` | `call_tool` |
 | Per-stakeholder defaults (relationship, HRIS date, exercise windows) | `cap_table:get:stakeholder_bootstrap` | `read_tool` |
 | Stage the termination: the securities it ends, and a plan | `cap_table:compute:terminate_stakeholders_preview` | `read_tool` |
 | What else the holder holds (warrants, notes, SAFEs) | `cap_table:list:securities` | `read_tool` |
@@ -315,8 +319,10 @@ dismissed: `stakeholder` (the id), `stakeholder_name`, `relationship` (now),
 - **Show the list first**: name · relationship · HR system's last day · equity to end. A row
   with `has_securities_to_terminate: false` changes only the relationship; say so.
 - **Ask whom to terminate now**, with `AskUserQuestion`: *All of them* / *Pick some* /
-  *Not now*. Terminate only the people the user picks. A person the HR system has wrong stays
-  on the list: the user dismisses them on the Carta **Pending terminations** page.
+  *Not now*. Terminate only the people the user picks. A person the HR system lists by mistake
+  (they did not leave) can come off the list without a termination: see
+  [Dismissing a pending termination](#dismissing-a-pending-termination). A wrong date is not a
+  reason to dismiss: terminate them and correct the date in Step 2.
 - **The HR system's date and reason are suggestions** (Hard rule 1). Pull the bootstrap for the
   picked ids, at most 10 per call; it gives each person's prefilled date and Carta reason.
   Confirm them.
@@ -324,6 +330,38 @@ dismissed: `stakeholder` (the id), `stakeholder_name`, `relationship` (now),
   run (the rules above). Show the runs before the first: *"3 runs: 14 Mar 2026 · Voluntary
   (4 people), …"*. Then run them one at a time, each with its own preview and two stops, and
   report each run before you ask about the next.
+
+### Dismissing a pending termination
+
+A dismiss takes people off the HR system's list. It terminates no one and changes no security,
+and there is no preview and no `apply_plan`: `cap_table:mutate:dismiss_hris_terminations`
+writes at once. Nothing in Carta brings a dismissed row back; it comes back only if the HR
+system sends it again.
+
+Offer it only for a person who did not leave. The clear is by HR-system employee id, so anyone
+who shares a named person's id leaves the list too. The list does not show employee ids, so
+the question must say so before the user agrees: *"Anyone else your HR system lists under the
+same employee id comes off the list too, and comes back only if the HR system sends them
+again."* Confirm first with `AskUserQuestion`, naming each person and saying that: **"Dismiss
+2"** / **"Terminate them instead"** / **"Cancel"**. Anything else, free text included, stops.
+Carta can ask its own question on the call as well; that is on top of this one, never instead
+of it.
+
+```
+mcp__carta__call_tool({"name": "cap_table__mutate__dismiss_hris_terminations",
+  "summary": "Take <names> off the HR system's pending terminations", "arguments": {
+  "company": <corporation_id>, "stakeholders": [<stakeholder_id>, ...]}})
+```
+
+- Send only ids that the list read gave. **The answer's `stakeholders` is everyone taken off,
+  with anyone who shares an HR-system employee id: tell the user each of them**, by name from
+  the list.
+- **One bad id refuses the whole call, and nothing is dismissed.** `not_found` names a person
+  who is not on the list now: read it again and send only who is on it. `invalid_argument`: the
+  company has no active HR-system integration, so this cannot dismiss its rows. `out_of_scope`:
+  a named person shares an HR-system employee id with someone the user cannot see, or holds
+  securities outside a limited admin's access; a company admin must dismiss it.
+- A read-only connection refuses it, and so does `read_tool`.
 
 ---
 
@@ -348,9 +386,8 @@ The date is the vesting cutoff and the anchor for every deadline. What the serve
 - **Future dates are allowed** — for options, certificates, and repurchased RSAs/PIUs. This is
   normal for a known last day.
 - **But a future date is rejected when forfeiting** an RSA (`SERVICE` type) or a PIU
-  (`WITHOUT_CAPITAL_INVESTMENT`). Since a PIU is forfeited whenever the preview gives it no
-  last day to repurchase, **a holder with such a PIU cannot be terminated on a future date at
-  all** — surface that conflict rather than picking a way out of it.
+  (`WITHOUT_CAPITAL_INVESTMENT`). Surface that conflict rather than picking a way out of it:
+  the user chooses an earlier date, or keeps the units instead.
 
 There is **no** rule against a date before a prior termination, and no global no-future rule.
 Don't invent constraints; let the server speak (Hard rule 8).
@@ -474,17 +511,24 @@ writing this table. In outline:
 - **Certificates** — nothing moves; a **last day to repurchase** is set.
 - **RSAs** — repurchased (nothing moves, a deadline is set) or forfeited (unvested removed).
   **Ask which** (Hard rule 4), then name the forfeited ones in `forfeit` and preview again.
-- **PIUs** — same two outcomes, but **derive it from the first preview, never ask**: a PIU that
-  comes back with a `deadline` is one Carta repurchases; a `deadline` of null on that first
-  preview is Carta saying it has no repurchase window, so forfeit it — name it in `forfeit` and
-  preview again. Read the signal only from the preview that sent no `forfeit`: afterwards
-  `forfeited` and `deadline` echo what you asked for, not what Carta decided.
+- **PIUs** — kept (vesting stops, nothing moves, a last day to repurchase is set) or forfeited
+  (unvested removed). Carta computes no last day to repurchase for a PIU, so a kept PIU blocks
+  the first preview with *"\<label\>: Last day to repurchase is required when repurchasing
+  PIUs"*. That block asks for a date; it does not mean Carta cannot keep the units. **Ask the
+  user** (Hard rule 4): the date goes in `deadlines`, a forfeit in `forfeit`, then preview
+  again.
 - **A PIU linked to a PIU at another company** (a corresponding interest) — the termination acts
   on the linked PIU too. The preview's `summary` says how, in a clause after that PIU: the linked
   PIU is terminated too, it stops vesting and keeps its unvested units, or a request waits for an
   admin of the other company (when the user cannot change it; `side_effects` then lists that
   company's email). Copy that clause word for word on the PIU's line in 4a. Never terminate the
   linked PIU in a second run.
+
+  **No clause after a linked PIU means Carta leaves the linked PIU as it is**: it has no
+  unvested units, so the termination has nothing to change on it. Say that on the PIU's line in
+  4a and in the [Closing](#closing). The pair is then as Carta's termination rules leave it, even
+  when the two PIUs now show different units: never offer to edit, cancel or repurchase the
+  linked PIU by hand to match.
 
 State the exercise deadline in the holder's terms, because this is what people miss. The
 window closes on the **earlier** of the last day to exercise and the grant's expiration date,
@@ -589,7 +633,7 @@ and sending both blocks the preview.
 
 Two different stops (Hard rule 3). Settle every input that changes what runs **before** the
 first one — the date, reason and relationship, each RSA repurchase-or-forfeit choice, each
-PIU disposition derived from the preview, every answer to a
+PIU keep-or-forfeit choice and each kept PIU's last day to repurchase, every answer to a
 [preview check](#check-the-preview-before-you-present-it) that hit and the override or the
 dropped stakeholder it leaves behind, every deadline override, and whether to send you the
 summary email — so nothing the user approves can change after they approve it. Every one of them
@@ -627,7 +671,7 @@ per stakeholder:
 > - Certificate CS-22 (5,000 shares) — keeps all 5,000; Acme has until **1 Sep 2026** to
 >   repurchase them (you set this date; the plan's was 12 Jun 2026).
 > - RSA-12 — **2,000 unvested shares forfeited**, no payback (your choice).
-> - PIU-4 — **500 unvested units forfeited** (Carta sets this for profits interest units). Carta
+> - PIU-4 — **500 unvested units forfeited** (your choice). Carta
 >   says: *"its linked PIU PIU-9 on Acme Holdings is terminated too: 500 unvested shares are
 >   forfeited"*.
 > - Relationship changes from Employee to **Ex-Employee** (set by Carta from their current one).
@@ -793,3 +837,6 @@ At a terminal state, close briefly:
 When vested equity now has a deadline, add one line so it isn't missed, naming the earlier of
 the deadline and the grant's expiry: *"Jamie's exercise window closes 12 Jun 2026 — they'll
 need to exercise or the options expire."*
+
+When a linked PIU stayed as it is, add one line that says so, and offer no change to it:
+*"Carta left PIU-9 on Acme Holdings as it is, because it has no unvested units to forfeit."*

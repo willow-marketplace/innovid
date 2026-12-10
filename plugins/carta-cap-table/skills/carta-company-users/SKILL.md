@@ -4,7 +4,7 @@ description: "See and change who can use a company's Carta account: list its use
 ---
 
 <!-- carta:plugin-version -->
-<carta-plugin>carta-cap-table:6.129.0</carta-plugin>
+<carta-plugin>carta-cap-table:6.131.1</carta-plugin>
 
 # Company users and roles
 
@@ -88,7 +88,9 @@ Each preview and the apply send that read's `meta.company.id`; the approval ques
    admin, add the share class names. Give the count from `summary`.
 3. **Find the person** for a change, removal or resend. No row matches: say this person is not
    a company user, and offer to invite them (law firm and outsourced firm users are not listed:
-   say to manage them in Carta). Two or more rows match: ask which one in one `AskUserQuestion`,
+   say to manage them in Carta). For a resend, when the person holds equity instead, load
+   carta-cap-table: it resends that stakeholder's Carta invite, also when Carta sent it in the
+   last 7 days. Two or more rows match: ask which one in one `AskUserQuestion`,
    with name and email in each option. For an invite, when a row has the same email, say this
    person is already a company user, and offer a change instead.
 4. **Collect the inputs.** Use the user's words; ask only for what is missing, in one

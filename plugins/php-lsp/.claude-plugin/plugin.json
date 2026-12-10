@@ -2,7 +2,7 @@
   "name": "php-lsp",
   "version": "1.0.0",
   "description": "PHP language server (Intelephense) for code intelligence",
-  "updatedAt": "2026-12-09T00:06:20.674Z",
+  "updatedAt": "2026-12-10T00:01:26.092Z",
   "author": {
     "name": "Anthropic",
     "email": "support@anthropic.com"

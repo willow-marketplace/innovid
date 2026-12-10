@@ -2,7 +2,7 @@
   "name": "dynatrace",
   "version": "11.0.0",
   "description": "Investigate production issues with real Dynatrace data: problems and root causes, logs, metrics, traces, and vulnerabilities, via skills and the MCP server.",
-  "updatedAt": "2026-12-08T12:04:05.224Z",
+  "updatedAt": "2026-12-10T09:10:17.039Z",
   "author": {
     "url": "https://www.dynatrace.com",
     "name": "Dynatrace"

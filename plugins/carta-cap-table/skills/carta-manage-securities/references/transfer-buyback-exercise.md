@@ -1,6 +1,6 @@
 # Transfer, buy back and exercise
 
-Read this for the transfer, buyback, exercise, exercise request and RSA payment actions
+Read this for the transfer, buyback, exercise, exercise request, RSA payment and pending exercise cancel actions
 ([SKILL.md § Actions](../SKILL.md#actions)). Preview, approval, apply and the closing are in
 [SKILL.md § Flow](../SKILL.md#flow).
 
@@ -85,27 +85,60 @@ No money moves: the payment is made outside Carta. For a bank payment through Ca
 
 ## Enter an RSA's payment details
 
-For an RSA with status `waiting_for_payment`: the holder paid for it, and the RSA waits for that
-before it goes on. Bootstrap with `security_type` `rsa`. The action is `rsa:record_payment`. Send
-`security` and `purchase_date`:
+For an RSA that waits for payment: the holder paid for it, and the RSA waits for that before it
+goes on. Bootstrap with `security_type` `rsa`. The action is `rsa:record_payment`.
+
+The bootstrap decides which RSA waits for payment, not the list status: an RSA with an issue date
+can wait for payment and not list as `waiting_for_payment`. When the user names an RSA, bootstrap
+it and read `rsa:record_payment`. Never refuse it from its status alone. When `available` is
+false, quote its `why_not.message`.
+
+Send `security` and `purchase_date`:
 
 - `purchase_date` is the day the company received the payment. It is not before the RSA's board
   approval date. When the user gave no date, ask; never use today by default.
 - There is no amount or payment method: Carta records the date only, and no money moves. To change
   the cash paid, edit the RSA's fields.
 - After the apply, an issued RSA goes to the certificate signatories to sign, and a signed one to
-  the holder to accept. The preview's `side_effects` name who gets an email.
+  the holder to accept. The preview's `side_effects` name who gets an email, and its `summary`
+  says when no email goes out (a paper company, or a company that needs no transfer agent).
 
 ## Record an option exercise
 
-For an exercise that the holder paid in cash outside Carta. Bootstrap with `security_type`
+For an exercise that the holder paid outside Carta, in cash or net. Bootstrap with `security_type`
 `option_grant`. The action is `option_grant:record_exercise`, for company admins only. Send
 `security`, `exercise_date`, `quantity` and `exercise_agreement_file_key`
 ([§ Agreements](#agreements)). For a grant with an ISO/NSO split, send `iso_quantity` and
 `nso_quantity` instead of `quantity`; the preview says which one the grant needs.
 
-A net or cashless exercise goes to the `exercise_link` page (see the rules above). This action is
-for the company: a holder who exercises their own options does it in Carta.
+When the user did not say how the holder paid, ask cash or net before the preview. In a net
+exercise the company buys back some of the new shares at the FMV of the exercise date to pay the
+exercise cost and tax. Also send:
+
+- `repurchased_shares`: the shares the company buys back, fewer than `quantity`. From an amount
+  to cover, divide it by the FMV and show the math; when you do not know the FMV, ask the user.
+- `tax_amount`: the tax that the buyback pays. When the user did not say, ask; `"0"` is a valid
+  answer.
+- `cash_received`: only when the holder also paid cash on top of the shares.
+- `return_shares`: `false` only when the user says the shares do not go back to the plan pool.
+
+A `warn` check of the preview says when the shares pay less or more than the cost. Show it with
+the summary before the approval. A grant with an ISO/NSO split, or a company that does not net
+exercise in Carta, gets a refusal: say so, offer a cash exercise, and make no other preview.
+A refusal about the FMV of the exercise date has a `fix`. With no FMV on file at a US company, offer
+once to enter the 409A valuation that covers the date with
+`cap_table__compute__add_409a_valuation_preview`, with `company` and each value its help names
+(ask the user; never pick one). Make no bootstrap and say no split sentence: show its `summary`
+and `side_effects` and ask its approval as [SKILL.md § Flow](../SKILL.md#flow) steps 5 to 8 say,
+then preview the exercise again on the exercise's `thread_id`; or offer a cash exercise. At any
+other company, say that an admin adds the valuation on the company's Valuations page in Carta, or
+offer a cash exercise.
+With an FMV not above the exercise price, or a share class FMV that is not the company's, offer a
+cash exercise or the `exercise_link` page (see the rules above). An open exercise request, a lock
+or a plan with no common share class gets a refusal on `security`: say what it names and stop.
+A cashless exercise through a broker goes to the `exercise_link` page (see the rules above), and
+so does an exercise that the preview refuses because the company is public. This action is for
+the company: a holder who exercises their own options does it in Carta.
 
 ## Exercise a warrant
 
@@ -123,14 +156,18 @@ it here and make no preview.
 
 Requests that holders make in Carta. There is no bootstrap: call
 `cap_table__list__company_exercise_requests` with `company`, and `status: ["requested"]` for the
-requests that wait for approval. Show the holder, the grant label, the quantity, the exercise
+requests that wait for approval, or the pending statuses of
+[§ Cancel a pending exercise](#cancel-a-pending-exercise) for exercises to cancel. Show the holder, the grant label, the quantity, the exercise
 cost, how the holder pays and the request date. Never show the request id.
 
 - Only the company's exercise approver approves or rejects. When `summary.is_approver` is false,
-  say so and stop: *"Only your company's exercise approver can approve or reject these requests.
-  Ask them to do it in Carta."*
+  say so: *"Only your company's exercise approver can approve or reject these requests. Ask them
+  to do it in Carta."* Then stop, unless the user wants to cancel an exercise.
 - Offer **approve** only for a row with `can_approve: true`, and **reject** only for a row with
-  `can_reject: true`. For other rows, say to do it in the Carta web app.
+  `can_reject: true`. For a row with a pending status of
+  [§ Cancel a pending exercise](#cancel-a-pending-exercise), offer **cancel**. Never send such a
+  row to the web before its cancel preview answers. For any other row, say to do it in the Carta
+  web app.
 - **Approve:** `exercise_request` (the row's `id`) and `signature_line`. Ask the user in plain
   text, not with `AskUserQuestion`, to type their signature as it is in their Carta profile.
   Never write it yourself. Use the same signature for each request of this run. When the plan is
@@ -141,6 +178,42 @@ cost, how the holder pays and the request date. Never show the request id.
   `past_post_termination_window`, any other reason is `other`. Write `details` as one sentence
   from the user's words. The holder gets `details` by email: show the full text before the
   approval, and let the user change it.
+
+## Cancel a pending exercise
+
+An exercise of an option grant, RSU or CBU that is not canceled and not complete, such as an
+approved exercise that waits for the holder's payment. On a row of
+`cap_table__list__company_exercise_requests`, the pending statuses are `requested`,
+`waiting_for_funds`, `waiting_for_tax_adjustment`, `waiting_for_tax_withholding` and `approved`
+(an `approved` exercise can be complete: the preview says so). Only a company admin cancels one. Call
+`cap_table__compute__cancel_pending_exercise_preview` with `company`, `security_type` and
+`security`:
+
+- **From a security the user names:** run [SKILL.md § Flow](../SKILL.md#flow) from the bootstrap
+  of the security. Send no `exercise_request` on the first preview. When it answers `ambiguous`,
+  pick the exercise the user named from its list by quantity and status, or ask which one with
+  `AskUserQuestion`, showing the quantity and the status, never the id. Then preview again with
+  that row's id as `exercise_request`.
+- **From a row of `cap_table__list__company_exercise_requests`:** the row's `id` is
+  `exercise_request`. The row gives the security's `id` and `label`, not its type: call
+  `cap_table__get__security` with the row's `security.label`, then send its `type` as
+  `security_type` and its `id` as `security`.
+
+- For a request that still waits for approval (`status: requested`), offer **reject** first, as
+  [§ Exercise requests](#exercise-requests) says (only for the exercise approver, on a row with
+  `can_reject: true`): only a rejection gives the holder the reason. Otherwise, or when the user
+  asks to cancel, cancel it.
+- The holder gets an email, and the cancel stops a queued ACH debit or a wire payment through
+  Carta. Show each side effect of the preview before the approval.
+- "This exercise is not pending: it is canceled or complete.": quote it and say there is nothing to
+  cancel. Do not retry.
+- An exercise whose ACH debit started, or that has an ACH credit to the company or a certificate,
+  cannot be canceled here: the preview is blocked with Carta's message. Quote it and point the user
+  to Carta support.
+- A public cashless exercise (a broker sale) answers `workflow_unavailable`: say to cancel it in the
+  Carta web app. Do not retry.
+- `cap_table_updating` on apply: Carta is processing a payment step of the exercise. Follow
+  [SKILL.md § Error Handling](../SKILL.md#error-handling).
 
 ## Agreements
 

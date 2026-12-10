@@ -1,8 +1,8 @@
 {
   "name": "buildkite",
   "version": "1.0.0",
-  "description": "Official Buildkite skills for Claude Code, Cursor, and other AI coding agents — pipelines, migration, preflight, agent runtime, CLI, and API",
-  "updatedAt": "2026-12-09T00:06:07.731Z",
+  "description": "Official Buildkite skills for Claude Code, Cursor, and other AI coding agents — pipelines, migration, build failures, preflight, agent runtime, CLI, and API",
+  "updatedAt": "2026-12-10T09:08:15.793Z",
   "skills": "./skills/",
   "mcpServers": {
     "buildkite": {

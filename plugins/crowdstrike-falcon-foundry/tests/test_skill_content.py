@@ -790,6 +790,46 @@ class TestSkillLinksStayInPackage:
 # ── Lessons from a live Next-Gen SIEM app ───────────────────────────────────
 
 
+class TestFunctionExecutionReference:
+    """Behavior of `foundry functions exec`, `test`, and `logs`, checked against CLI 2.1.3 and live runs."""
+
+    REF = "skills/functions-development/references/execution-and-testing.md"
+
+    def _ref(self):
+        return _read_skill(self.REF)
+
+    def test_header_case_distinguishes_cli_from_handler(self):
+        content = self._ref()
+        assert "the CLI sends header names as you type them" in content
+        assert re.search(r"Python and Go FDKs canonicalize them before the handler runs", content)
+
+    def test_ignored_list_does_not_silence_the_deploy_warning(self):
+        assert re.search(r"to `ignored:` doesn't help, because this comparison doesn't apply that list", self._ref())
+
+    def test_new_scope_uses_accept_update_not_reinstall(self):
+        content = self._ref()
+        assert re.search(r"new `auth\.scopes` entry.*Major release.*\*\*Accept update\*\*", content)
+        assert "Don't uninstall and reinstall" in content
+        assert "release and install again" not in content
+
+    def test_ignoring_a_shipped_request_file_does_not_delete_it(self):
+        content = self._ref()
+        assert "- request\\.json`) before the first deploy" in content
+        assert re.search(r"Ignoring a file that already shipped doesn't remove it", content)
+        assert re.search(r"rotate them, move the file out of the app directory", content)
+
+    def test_logs_are_ordered_by_timestamp_not_reversed(self):
+        content = self._ref()
+        assert re.search(r"the CLI doesn't sort them", content)
+        assert "Order them by timestamp" in content
+        assert "reverse them" not in content
+
+    def test_exec_id_is_printed_only_for_assertion_failures(self):
+        content = self._ref()
+        assert re.search(r"fails an assertion.*when it has one, the `exec_id`", content)
+        assert re.search(r"fails before an assertion.*without an `exec_id`", content)
+
+
 class TestFunctionErrorText:
     """Handlers must pass the Falcon API's error back, not a generic message.
 
@@ -1181,9 +1221,91 @@ class TestFunctionIntegrationResponseShape:
         assert 'operation_id="GET__api_now_table_tablename_sys_id"' in section
         assert 'path={"tableName": "incident", "sys_id": incident_id}' in section
 
-    def test_says_the_resources_wrapper_is_foundry_js_only(self):
-        assert re.search(r"`resources\[0\]\.response_body` wrapper is foundry-js only", self._calling_section())
+    def test_ties_the_wrapper_to_the_non_proxy_method(self):
+        """FalconPy's execute_command returns the wrapper too, so it isn't foundry-js only."""
+        section = self._calling_section()
+        assert "foundry-js only" not in section
+        assert re.search(r"`execute_command` returns the foundry-js `resources\[0\]\.response_body` wrapper", section)
 
+    def test_calling_patterns_gives_both_falconpy_shapes(self):
+        content = _read_skill("skills/api-integrations/references/calling-patterns.md")
+        python = content[content.index("## Python Functions"):]
+        intro = python.split("```", 1)[0]
+        assert 'response["body"]["resources"][0]["response_body"]' in intro
+        row = next(line for line in content.splitlines() if line.startswith("| **Response structure**"))
+        assert "`execute_command_proxy`" in row and "`execute_command`" in row
+
+    def test_execute_command_sample_names_its_wrapped_reply(self):
+        line = next(line for line in _read_skill("skills/functions-development/SKILL.md").splitlines()
+                    if "foundry-sample-openrouter-toolkit" in line)
+        assert "`execute_command` variant" in line and "`body.resources[0].response_body`" in line
+
+
+
+class TestUseCaseIntegrationReplies:
+    """An eval agent read only use-cases/python-functions.md, saw the request's resources list, and
+    assumed the reply was wrapped the same way. Every use case that calls execute_command_proxy must
+    show how to read the reply."""
+
+    @staticmethod
+    def _proxy_examples():
+        examples = []
+        for name in sorted(os.listdir(os.path.join(_ROOT, "use-cases"))):
+            if not name.endswith(".md"):
+                continue
+            path = f"use-cases/{name}"
+            for block in re.findall(r"```python\n(.*?)```", _read_skill(path), re.S):
+                if re.search(r"execute_command_proxy\((?!\.\.\.)", block):
+                    examples.append((path, block))
+        return examples
+
+    def test_use_cases_have_a_full_proxy_example(self):
+        assert any(path == "use-cases/python-functions.md" for path, _ in self._proxy_examples())
+
+    def test_every_proxy_example_reads_the_vendor_body(self):
+        missing = [path for path, block in self._proxy_examples() if 'response["body"]' not in block]
+        assert not missing, f"execute_command_proxy examples that don't show the reply: {missing}"
+
+    def test_no_proxy_example_reads_the_foundry_js_wrapper(self):
+        wrapped = [path for path, block in self._proxy_examples() if "response_body" in block]
+        assert not wrapped, f"function examples reading foundry-js's resources[0].response_body: {wrapped}"
+
+    def test_python_functions_checks_the_status_before_the_body(self):
+        block = next(b for p, b in self._proxy_examples() if p == "use-cases/python-functions.md")
+        check = re.search(r'^if response\["status_code"\] >= 400:\n +return ', block, re.M)
+        assert check, "the example must return on response[\"status_code\"] >= 400"
+        assert check.start() < block.index('response["body"]["result"]')
+
+    def test_python_functions_ties_the_wrapper_to_execute_command(self):
+        """The prose after the example must name the wrapper and say which calls return it."""
+        content = _read_skill("use-cases/python-functions.md")
+        after = content[content.index("execute_command_proxy("):]
+        prose = after[after.index("```\n") + 4:].split("```", 1)[0]
+        assert "`resources[0].response_body`" in prose
+        assert "foundry-js" in prose
+        assert "`execute_command`" in prose
+        assert '`response["body"]`' in prose
+
+
+class TestIntegrationRateLimits:
+    """Eval judges flagged functions that call a vendor per indicator with no 429 handling."""
+
+    @pytest.mark.parametrize("path", ["use-cases/python-functions.md",
+                                      "skills/api-integrations/references/calling-patterns.md"])
+    def test_says_how_to_handle_a_vendor_429(self, path):
+        content = _read_skill(path)
+        line = next(l for l in content.splitlines() if "rate limits" in l.lower() and "429" in l)
+        assert 'response["headers"]["Retry-After"]' in line
+        assert "timeout" in line and "cache" in line and "cap" in line
+        assert "_retry_after_seconds" in line
+
+
+    def test_functions_skill_says_the_proxy_passes_vendor_429s_back(self):
+        """An agent read only this line, which used to say the platform manages rate limiting."""
+        line = next(l for l in _read_skill("skills/functions-development/SKILL.md").splitlines()
+                    if l.startswith("**Why the proxy?**"))
+        assert "429" in line and "rate limiting" not in line
+        assert "cache" in line and "cap" in line and "back off" in line
 
 
 class TestFoundryJsExamples:
