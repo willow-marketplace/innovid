@@ -7,25 +7,26 @@ description: 'Master dispatcher for all MLflow workflows. Use this skill when th
 
 Master dispatcher for MLflow workflows. Reads user intent and invokes the right sub-skill.
 
-## Step 1: Identify the workflow
+## Trigger
 
-Use the user's request to choose the relevant skill. Ask at most one clarifying question
-if the intent is unclear.
+Use when the user wants to do anything with MLflow but hasn't specified which skill to use.
 
-## Step 2: Dispatch
+## Process
 
-- Tracing / instrumentation → `mlflow-trace-instrumentation`
-- Debug or explain an agent failure → `mlflow-trace-analysis`
-- Fix or change an agent's behavior → `mlflow-agent-improvement`
-- Evaluation / scoring → `mlflow-evaluation`
-- Debug a trace → `mlflow-trace-analysis`
-- Debug a chat session → `mlflow-trace-analysis`
-- Search traces → `mlflow-trace-retrieval`
-- Metrics / costs → `mlflow-trace-metrics`
-- Getting started → `mlflow-onboarding`
-- Docs / API questions → `mlflow-docs`
-
-Invoke the matched skill using the Skill tool.
+1. Read the user's request and identify intent
+2. Map to the appropriate skill:
+   - Tracing / instrumentation → `instrumenting-with-mlflow-tracing`
+   - Debug or explain an agent failure → `debug-agent`
+   - Fix or change an agent's behavior → `fix-agent-issue`
+   - Evaluation / scoring → `agent-evaluation`
+   - Debug a trace → `analyze-mlflow-trace`
+   - Debug a chat session → `analyze-mlflow-chat-session`
+   - Search traces → `retrieving-mlflow-traces`
+   - Metrics / costs → `querying-mlflow-metrics`
+   - Getting started → `mlflow-onboarding`
+   - Docs / API questions → `searching-mlflow-docs`
+3. If intent is unclear, ask ONE clarifying question, then dispatch
+4. Invoke the matched skill using the Skill tool
 
 ## Key Rules
 

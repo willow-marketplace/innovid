@@ -27,6 +27,10 @@ import pandas as pd
 logging.basicConfig(format="[%(levelname)s] %(message)s", level=logging.INFO)
 log = logging.getLogger(__name__)
 
+# Pre-import modules that scorer threads will need. Without this, concurrent
+# lazy imports of litellm/openai from scorer threads deadlock on Python's
+# import lock (see deadlock-thread-dump-analysis.md).
+import litellm  # noqa: F401
 import mlflow.server.jobs.utils  # noqa: F401
 
 judge_paths = json.loads(os.environ["JUDGE_PATHS"])
@@ -40,8 +44,7 @@ for i, module_path in enumerate(judge_paths):
     spec = importlib.util.spec_from_file_location(f"judges_{i}", module_path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    with contextlib.redirect_stdout(sys.stderr):
-        judges.extend(module.get_judges())
+    judges.extend(module.get_judges())
 
 log.info(f"Loaded {len(judges)} judge(s)")
 if not judges:

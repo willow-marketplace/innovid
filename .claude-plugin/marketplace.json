@@ -3710,7 +3710,7 @@
       "repository": "https://github.com/hostinger/claude-plugin",
       "category": "deployment",
       "displayName": "Hostinger",
-      "updatedAt": "2026-12-10T12:49:51.996Z"
+      "updatedAt": "2026-12-10T09:08:48.490Z"
     },
     {
       "name": "dropbox",
@@ -6377,7 +6377,7 @@
       "homepage": "https://github.com/mlflow/skills",
       "category": "monitoring",
       "displayName": "MLflow Skills",
-      "updatedAt": "2026-12-10T09:09:01.833Z"
+      "updatedAt": "2026-12-10T12:49:51.674Z"
     },
     {
       "name": "modern-web-guidance",
