@@ -2,7 +2,7 @@
   "name": "hostinger",
   "version": "1.4.11",
   "description": "Deploy, manage and monitor Hostinger services — Websites, Domains & DNS, Ecommerce, Email, Email Marketing, WordPress, Subscriptions & Payments, and VPS. Runs as a remote MCP server with browser (OAuth) sign-in — nothing to install locally.",
-  "updatedAt": "2026-12-10T12:50:23.136Z",
+  "updatedAt": "2026-12-10T12:50:02.584Z",
   "author": {
     "url": "https://www.hostinger.com",
     "name": "Hostinger"

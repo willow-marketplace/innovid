@@ -3710,7 +3710,7 @@
       "repository": "https://github.com/hostinger/claude-plugin",
       "category": "deployment",
       "displayName": "Hostinger",
-      "updatedAt": "2026-12-10T09:08:48.490Z"
+      "updatedAt": "2026-12-10T12:50:02.584Z"
     },
     {
       "name": "dropbox",
@@ -6947,7 +6947,7 @@
       ],
       "category": "development",
       "displayName": "Unity",
-      "updatedAt": "2026-12-10T12:50:22.932Z"
+      "updatedAt": "2026-12-10T09:10:04.880Z"
     },
     {
       "name": "activecampaign",
