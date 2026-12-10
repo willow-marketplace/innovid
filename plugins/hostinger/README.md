@@ -20,64 +20,36 @@ A single remote Hostinger MCP server at `https://mcp.hostinger.com`, covering:
 | Subscriptions & Payments | Subscriptions, payment methods, catalog, orders |
 | VPS | Virtual servers, firewalls, snapshots, monitoring |
 
-Plus seven **web hosting skills** for Shared, Cloud and Agency plans:
+Plus seven **deployment skills** that let the agent push your project files to
+Hostinger and deploy them:
 
 | Skill | Use for |
 |---|---|
-| `troubleshoot-website` | A site that is down, slow, erroring, insecure or failing to build — cause and fix |
-| `connect-domain` | Attach a domain, point DNS without losing email records, install SSL |
-| `deploy-to-hosting` | Deploy static sites, Node.js apps, PHP apps, WordPress plugins and themes; Git auto-deploy, environment variables, databases |
-| `maintain-wordpress` | Updates and vulnerability checks across one or all WordPress sites |
-| `audit-hosting` | Read-only review of the whole hosting account with a prioritised to-do list |
-| `migrate-to-hosting` | Move a site from another host, tested before DNS moves |
-| `hostinger-headless` | Build a new site from a prompt, optionally with a store or a WordPress backend |
+| `hosting-deploy-static-site` | Pre-built static site (no build step) |
+| `hosting-deploy-nodejs-app` | Node.js app — built on Hostinger |
+| `hosting-deploy-wordpress-site` | Import a WordPress site (archive + SQL dump) |
+| `hosting-deploy-wordpress-plugin` | Deploy a WordPress plugin |
+| `hosting-deploy-wordpress-theme` | Deploy a WordPress theme |
+| `agency-hosting-deploy-static-site` | Agency Plan static / node-static site |
+| `agency-hosting-deploy-php-site` | Agency Plan PHP app, deployed as-is |
 
-And five **VPS skills** for KVM plans:
-
-| Skill | Use for |
-|---|---|
-| `deploy-to-vps` | Deploy a project to a VPS: SSH access, firewall, Docker Compose through the Docker Manager or a systemd service behind nginx with Let's Encrypt, domain, verify |
-| `troubleshoot-vps` | A server that is unreachable, down, slow, out of disk or running a broken service — cause and fix, with recovery mode and restore as last resorts |
-| `provision-vps` | Pick plan, location and template, buy only after confirmation, set up or reinstall, first SSH login |
-| `secure-vps` | Firewall with only the ports in use, SSH keys instead of passwords, Monarx malware scanning, backup status |
-| `audit-vps` | Read-only review of every VPS with a prioritised to-do list |
-
-Every VPS skill asks before an action that stops, wipes, overwrites or deletes,
-and before a purchase.
-
-The agent picks the right one from your request; you can also name a skill. The
-skills come from [hostinger/api-mcp-server](https://github.com/hostinger/api-mcp-server)
-and are synced into `skills/` with `node scripts/sync-skills.mjs` — change them
-upstream, not here.
+The agent picks the right one from your request — you don't invoke them by name.
 
 ## Installation
 
 ```bash
-/plugin marketplace add anthropics/claude-plugins-official
 /plugin install hostinger@claude-plugins-official
-```
-
-The first line is needed once, on installs that don't list `claude-plugins-official`
-yet. The official marketplace can lag behind this repository; to install the latest
-version straight from here:
-
-```bash
-/plugin marketplace add hostinger/claude-plugin
-/plugin install hostinger@hostinger
 ```
 
 ## Authentication
 
-Sign in through your browser once: run `/mcp`, pick **hostinger** and choose
-**Authenticate**. No API token needed.
+On first use, the MCP server opens your browser for OAuth sign-in. No API token
+needed.
 
-The hosted server signs in with OAuth only, so `HOSTINGER_API_TOKEN` has no effect
-on it. To use an API token from [hPanel](https://hpanel.hostinger.com/api) instead
-(CI, scripts), add the local server from npm. It has the same tools, so the skills
-work with it too:
+Alternatively, set an API token from [hPanel](https://hpanel.hostinger.com/api):
 
 ```bash
-claude mcp add hostinger-api -e HOSTINGER_API_TOKEN=your-token -- npx -y -p @hostinger/mcp hostinger-api-mcp
+export HOSTINGER_API_TOKEN="your-token-here"
 ```
 
 ## Examples
@@ -87,8 +59,6 @@ claude mcp add hostinger-api -e HOSTINGER_API_TOKEN=your-token -- npx -y -p @hos
 > Deploy this Next.js app to example.com
 > List all my domains
 > Show VPS server metrics for the last 24 hours
-> Deploy this docker-compose app to my VPS
-> Audit my VPS servers and tell me what needs attention
 > Create an A record pointing example.com to 1.2.3.4
 > What hosting plans do I have?
 ```
@@ -98,18 +68,16 @@ claude mcp add hostinger-api -e HOSTINGER_API_TOKEN=your-token -- npx -y -p @hos
 The remote server can't read files off your machine, so deploys run in three
 stages, all driven by the agent:
 
-1. **Get a short-lived upload URL** — `hosting_files_generate-upload-url` (or
-   `agency-hosting_files_generate-upload-url`) returns a URL plus `auth_key` /
-   `rest_auth_key`.
+1. **Get a short-lived upload URL** — `hosting_generateUploadURLV1` (or the
+   `agency-hosting` equivalent) returns a URL plus `auth_key` / `rest_auth_key`.
 2. **Upload the archive over TUS** — plain `curl`, authenticated with those keys.
    This is the one step with no tool wrapper, because it talks to the file-storage
    host directly.
 3. **Trigger the deploy or build** — an MCP tool call referencing the uploaded
-   file, e.g. `hosting_websites_deploy-static-site-archive` or
-   `hosting_nodejs_start-build`.
+   filename.
 
-The `deploy-to-hosting` skill documents each variant of this flow, including the
-destructive steps that overwrite a site's contents.
+The skills document each variant of this flow, including the destructive steps
+that overwrite a site's contents.
 
 > **Deployment requires an agent with shell access**, since the upload step runs
 > `curl`. Everything else — domains, DNS, VPS, WordPress management, email —
